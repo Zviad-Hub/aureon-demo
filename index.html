@@ -187,7 +187,7 @@ body.menu-open{overflow:hidden}
  <div class="wallet-head"><h3 id="walletTitle">AUREON WALLET</h3><span class="wallet-status" id="walletStatus">არ არის დაკავშირებული</span></div>
  <p class="wallet-copy">დააკავშირე საკუთარი EVM საფულე მისამართისა და ქსელის სანახავად. დაკავშირება არაფერს გადარიცხავს და არც თანხაზე წვდომას იძლევა.</p>
  <label id="walletProviderWrap" class="wallet-provider-wrap" hidden for="walletProviderSelect">საფულის არჩევა<select id="walletProviderSelect" class="wallet-provider-select" aria-label="აირჩიე საფულე"></select></label>
- <div class="wallet-buttons"><button type="button" class="wallet-connect" id="walletConnectBtn">საფულის დაკავშირება</button><button type="button" class="wallet-connect" id="walletDisconnectBtn" disabled>კავშირის გასუფთავება</button></div>
+ <div class="wallet-buttons"><button type="button" class="wallet-connect" id="walletConnectBtn">საფულის დაკავშირება</button><button type="button" class="wallet-connect" id="walletSepoliaBtn" hidden>Sepolia ქსელზე გადასვლა</button><button type="button" class="wallet-connect" id="walletDisconnectBtn" disabled>კავშირის გასუფთავება</button></div>
  <div class="wallet-detail" id="walletDetail" aria-live="polite"><div>მისამართი: <strong id="walletAddress">—</strong></div><div>ქსელი: <strong id="walletNetwork">—</strong></div></div>
  <div class="wallet-foot">სატესტო ეტაპი: მხოლოდ მისამართისა და ქსელის ნახვა. დეპოზიტი, USDT, ტრანზაქციის ხელმოწერა და გატანა გამორთულია. „კავშირის გასუფთავება“ მხოლოდ AUREON-ის ეკრანს ასუფთავებს; საფულის ნებართვის გაუქმება თავად საფულის პარამეტრებიდან ხდება.</div>
 </section>
@@ -305,7 +305,7 @@ function getInjectedWallet(){
 }
 function walletNetworkName(chainId){const names={'0x1':'Ethereum Mainnet','0xaa36a7':'Sepolia Testnet','0x89':'Polygon','0x13882':'Polygon Amoy Testnet','0x38':'BNB Smart Chain','0x61':'BNB Testnet','0xa4b1':'Arbitrum One','0x2105':'Base','0xaa37dc':'OP Sepolia Testnet','0x14a34':'Base Sepolia Testnet'};return names[String(chainId).toLowerCase()]||('უცნობი ქსელი ('+chainId+')');}
 function shortWalletAddress(address){return address?address.slice(0,8)+'…'+address.slice(-6):'—';}
-function renderWallet(address,chainId){connectedWallet=address||null;$('walletStatus').textContent=address?'დაკავშირებულია':'არ არის დაკავშირებული';$('walletAddress').textContent=address?shortWalletAddress(address):'—';$('walletAddress').title=address||'';$('walletNetwork').textContent=chainId?walletNetworkName(chainId):'—';$('walletDetail').classList.toggle('show',!!address);$('walletConnectBtn').disabled=!!address;$('walletDisconnectBtn').disabled=!address;}
+function renderWallet(address,chainId){connectedWallet=address||null;$('walletStatus').textContent=address?'დაკავშირებულია':'არ არის დაკავშირებული';$('walletAddress').textContent=address?shortWalletAddress(address):'—';$('walletAddress').title=address||'';$('walletNetwork').textContent=chainId?walletNetworkName(chainId):'—';$('walletDetail').classList.toggle('show',!!address);$('walletConnectBtn').disabled=!!address;$('walletSepoliaBtn').hidden=!address||String(chainId).toLowerCase()==='0xaa36a7';$('walletDisconnectBtn').disabled=!address;}
 let reownAppKit=null;
 try{
  if(window.AppKit?.createAppKit && window.AppKit?.WagmiAdapter && window.AppKit?.networks){
@@ -335,6 +335,34 @@ try{
 }
 async function connectAureonWallet(){if(reownAppKit){try{$('walletConnectBtn').disabled=true;$('walletStatus').textContent='საფულის არჩევა…';reownAppKit.open({namespace:'eip155'});return;}catch(e){$('walletStatus').textContent='AppKit ვერ გაიხსნა — ვცდი ჩაშენებულ საფულეს.';$('walletConnectBtn').disabled=false;}}const provider=getInjectedWallet();if(!provider){$('walletStatus').textContent='საფულე ვერ მოიძებნა';$('walletDetail').classList.add('show');$('walletAddress').textContent='გახსენი AUREON საფულის აპის ჩაშენებულ ბრაუზერში.';$('walletNetwork').textContent='—';return;}try{$('walletConnectBtn').disabled=true;$('walletStatus').textContent='დაკავშირება…';const accounts=await provider.request({method:'eth_requestAccounts'});const chainId=await provider.request({method:'eth_chainId'});if(!accounts||!accounts.length)throw new Error('საფულის ანგარიში ვერ მოიძებნა');activeWalletProvider=provider;renderWallet(accounts[0],chainId);provider.on?.('accountsChanged',async a=>{if(provider!==activeWalletProvider)return;if(!a||!a.length){renderWallet(null,null);return;}const c=await provider.request({method:'eth_chainId'});renderWallet(a[0],c);});provider.on?.('chainChanged',c=>{if(provider===activeWalletProvider&&connectedWallet)renderWallet(connectedWallet,c);});}catch(e){$('walletStatus').textContent='კავშირი ვერ მოხერხდა';$('walletConnectBtn').disabled=false;$('walletDetail').classList.add('show');$('walletAddress').textContent=e?.code===4001?'მომხმარებელმა უარყო კავშირი.':(e?.message||'უცნობი შეცდომა');$('walletNetwork').textContent='—';}}
 $('walletConnectBtn').addEventListener('click',connectAureonWallet);
+async function switchAureonToSepolia(){
+ const button=$('walletSepoliaBtn');
+ button.disabled=true;
+ $('walletStatus').textContent='Sepolia ქსელზე გადასვლის მოთხოვნა…';
+ const provider=activeWalletProvider||getInjectedWallet();
+ try{
+  if(provider){
+   try{
+    await provider.request({method:'wallet_switchEthereumChain',params:[{chainId:'0xaa36a7'}]});
+   }catch(error){
+    if(error?.code!==4902)throw error;
+    await provider.request({method:'wallet_addEthereumChain',params:[{chainId:'0xaa36a7',chainName:'Sepolia',nativeCurrency:{name:'Sepolia ETH',symbol:'ETH',decimals:18},rpcUrls:['https://ethereum-sepolia-rpc.publicnode.com'],blockExplorerUrls:['https://sepolia.etherscan.io']}]});
+   }
+   const chainId=await provider.request({method:'eth_chainId'});
+   const accounts=await provider.request({method:'eth_accounts'});
+   if(accounts?.length){activeWalletProvider=provider;renderWallet(accounts[0],chainId);}
+   $('walletStatus').textContent=String(chainId).toLowerCase()==='0xaa36a7'?'Sepolia ქსელთან დაკავშირებულია':'საფულემ ქსელი ვერ შეცვალა — გადაამოწმე OKX-ში.';
+  }else if(reownAppKit?.switchNetwork&&window.AppKit?.networks?.sepolia){
+   await reownAppKit.switchNetwork(window.AppKit.networks.sepolia);
+   $('walletStatus').textContent='ქსელის შეცვლის მოთხოვნა გაიგზავნა. შეამოწმე ქსელის სახელი.';
+  }else{
+   $('walletStatus').textContent='საფულის ქსელის შეცვლის ფუნქცია მიუწვდომელია. ხელახლა დააკავშირე OKX.';
+  }
+ }catch(error){
+  $('walletStatus').textContent=error?.code===4001?'ქსელის შეცვლა უარყავი.':('ქსელის შეცვლა ვერ მოხერხდა: '+(error?.message||'უცნობი შეცდომა'));
+ }finally{button.disabled=false;}
+}
+$('walletSepoliaBtn').addEventListener('click',switchAureonToSepolia);
 $('walletDisconnectBtn').addEventListener('click',()=>{activeWalletProvider=null;renderWallet(null,null);$('walletStatus').textContent='AUREON-ის ეკრანი გასუფთავებულია';$('walletAddress').title='';});
 
 $('registerForm').addEventListener('submit',async e=>{e.preventDefault();if(!supabaseClient){authMessage('registerMessage','Supabase კონფიგურაცია ვერ ჩაიტვირთა.');return;}const email=$('registerEmail').value.trim(),password=$('registerPassword').value,name=$('displayName').value.trim();if(name.length<3){authMessage('registerMessage','სახელი მინიმუმ 3 სიმბოლო უნდა იყოს.');return;}authMessage('registerMessage','ანგარიში იქმნება…');const {data,error}=await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:'https://zviad-hub.github.io/aureon-demo/',data:{username:name,country_code:$('country').value,wallet_preference:$('walletPreference').value}}});if(error){authMessage('registerMessage','შეცდომა: '+error.message);return;}if(data.session&&data.user){saveGameState();currentUser=data.user;await loadPlayerProfile(data.user);$('registerDialog').close();showAccount();}else{authMessage('registerMessage','რეგისტრაცია მიღებულია. ელფოსტაზე გამოგზავნილ ბმულზე დააჭირე ანგარიშის გასააქტიურებლად, შემდეგ შედი სისტემაში.');}});
