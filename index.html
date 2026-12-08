@@ -129,14 +129,49 @@ body[data-world="2"] .world-badge{border-color:#d49a5c;color:#ffdaa1}
 .wallet-disconnect{margin-top:8px;border:1px solid #5c5260;background:#241e2a;color:#e9d9e8;border-radius:8px;padding:7px 10px;font-size:10px}
 @media(max-width:600px){.wallet-panel{padding:12px}.wallet-buttons{gap:7px}.wallet-connect{font-size:11px;padding:10px 5px}}
 .account-dialog{width:min(520px,calc(100% - 24px));max-height:85vh;overflow:auto;padding:22px;background:#111e32;color:#f4f0e6;border:1px solid #b88e4c;border-radius:16px}.account-dialog h2{color:#f3d58f}.account-dialog label{display:block;margin:12px 0;font-size:12px}.account-dialog input,.account-dialog select{display:block;width:100%;padding:10px;margin-top:5px;background:#0b1627;color:white;border:1px solid #435875;border-radius:8px}.account-dialog button{padding:10px;margin:8px 6px 0 0;border-radius:8px}
+
+/* AUREON compact mobile-first navigation */
+.menu-toggle{width:44px;height:44px;border:1px solid #8d7045;border-radius:12px;background:linear-gradient(145deg,#1b2b43,#101827);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 0 18px #d6ad5520}
+.menu-toggle span{display:block;width:19px;height:2px;border-radius:2px;background:#f2d58e;transition:transform .2s,opacity .2s}
+.menu-overlay{position:fixed;inset:0;z-index:80}
+.menu-overlay[hidden]{display:none}
+.menu-backdrop{position:absolute;inset:0;width:100%;height:100%;border:0;background:#020610bd;backdrop-filter:blur(4px)}
+.menu-drawer{position:absolute;right:0;top:0;bottom:0;width:min(88vw,390px);overflow-y:auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));background:linear-gradient(165deg,#17253b,#0a1220 72%);border-left:1px solid #80663e;box-shadow:-18px 0 55px #0009;animation:menuSlide .22s ease-out}
+@keyframes menuSlide{from{transform:translateX(28px);opacity:.6}to{transform:translateX(0);opacity:1}}
+.menu-drawer-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #34445d}
+.menu-kicker{font-size:10px;letter-spacing:.25em;color:var(--gold);font-weight:800}
+.menu-drawer-head h2{font:500 25px Georgia,serif;color:#fff0bd;margin:4px 0 0}
+.menu-close{width:40px;height:40px;border:1px solid #455873;border-radius:11px;background:#142239;color:#f4e3b8;font-size:27px;line-height:1}
+.menu-quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 0}
+.menu-quick-actions button{min-width:0;width:100%;padding:11px 8px}
+.menu-content{display:grid;gap:12px}
+.menu-content .wallet-panel,.menu-content .helpbar,.menu-content .worlds,.menu-content .extras,.menu-content .notice,.menu-content .footer{margin:0}
+.menu-content .wallet-panel{padding:13px}
+.menu-content .stats{grid-template-columns:1fr 1fr;margin:0}
+.menu-content .stats .balance-stat{display:none}
+.menu-content .worlds{margin:0}
+.menu-content .extras{grid-template-columns:1fr}
+.menu-content .helpbar{align-items:flex-start;flex-direction:column}
+body.menu-open{overflow:hidden}
+@media(max-width:600px){.shell{padding-top:10px}.top{margin-bottom:9px}.hero{padding:5px 0 12px}.hero-art{height:78px;margin:0 auto}.hero h1{font-size:clamp(30px,8vw,42px);margin:5px 0}.hero p{font-size:12px}.stats{grid-template-columns:1fr;margin:8px 0 10px}.stats>.stat:not(.balance-stat){display:none}.game{padding:9px 7px}.world-head{margin-bottom:8px}.world-title{font-size:19px}}
+@media(min-width:601px){.menu-content .stats{grid-template-columns:1fr 1fr}}
+
 </style>
 </head>
 <body>
 <div class="shell">
 <header class="top">
  <div class="brand"><div class="mark">✧</div><div><div class="wordmark">AUREON</div><div class="tag">THE ART OF DISCOVERY</div></div></div>
- <div class="top-actions"><button class="small-btn" id="accountBtn" type="button">👤 კაბინეტი</button><button class="sound-btn" id="soundBtn" aria-pressed="false">♫ ხმა: გამორთ.</button><button class="small-btn" id="langBtn" aria-label="Change language">EN</button></div>
+ <div class="top-actions"><button class="menu-toggle" id="menuToggle" type="button" aria-label="მენიუს გახსნა" aria-expanded="false" aria-controls="menuOverlay"><span></span><span></span><span></span></button></div>
 </header>
+<div class="menu-overlay" id="menuOverlay" hidden>
+ <button class="menu-backdrop" id="menuBackdrop" type="button" aria-label="მენიუს დახურვა"></button>
+ <aside class="menu-drawer" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+  <div class="menu-drawer-head"><div><div class="menu-kicker">AUREON</div><h2 id="menuTitle">მენიუ</h2></div><button class="menu-close" id="menuClose" type="button" aria-label="დახურვა">×</button></div>
+  <div class="menu-quick-actions" id="menuQuickActions"></div>
+  <div class="menu-content" id="menuContent"></div>
+ </aside>
+</div>
 <section class="hero"><div class="eyebrow">✦ &nbsp; A WORLD BEYOND THE ORDINARY &nbsp; ✦</div>
 <div class="hero-art" aria-hidden="true"><svg viewBox="0 0 720 190" role="img"><defs><linearGradient id="horizonGold" x1="0" x2="1"><stop stop-color="#8d642d"/><stop offset=".5" stop-color="#ffe7a0"/><stop offset="1" stop-color="#8d642d"/></linearGradient><radialGradient id="horizonGlow"><stop stop-color="#f5d98b" stop-opacity=".8"/><stop offset="1" stop-color="#f5d98b" stop-opacity="0"/></radialGradient><linearGradient id="crystalFill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff4c9"/><stop offset=".35" stop-color="#d9ad59"/><stop offset=".7" stop-color="#4f9b8c"/><stop offset="1" stop-color="#17394b"/></linearGradient></defs><ellipse cx="360" cy="148" rx="260" ry="35" fill="url(#horizonGlow)"/><path d="M0 150 Q100 105 190 145 T360 140 T540 140 T720 145" fill="none" stroke="#9a7845" stroke-opacity=".45"/><path d="M0 164 Q120 130 240 160 T480 155 T720 160" fill="none" stroke="#d6b56e" stroke-opacity=".3"/><path d="M360 22 L395 91 L360 151 L325 91Z" fill="url(#crystalFill)" stroke="#f6df9b" stroke-width="1.2"/><path d="M360 22 L360 151 L325 91Z" fill="#f8e4a7" fill-opacity=".28"/><path d="M360 22 L395 91 L360 151Z" fill="#68c6b0" fill-opacity=".24"/><path d="M250 87 L269 123 L250 151 L231 123Z" fill="url(#crystalFill)" opacity=".68"/><path d="M470 82 L488 119 L470 145 L452 119Z" fill="url(#crystalFill)" opacity=".68"/><g fill="#f5d98b"><circle cx="174" cy="67" r="2"/><circle cx="550" cy="55" r="2"/><circle cx="210" cy="35" r="1.5"/><circle cx="510" cy="28" r="1.5"/><circle cx="300" cy="65" r="1.4"/><circle cx="430" cy="42" r="1.4"/></g><path d="M360 0V18 M340 91H380" stroke="url(#horizonGold)" stroke-opacity=".6"/></svg></div>
 <h1>Discover the Unknown</h1><p data-i="subtitle">აღმოაჩინე სამი სამყარო. ითამაშე მარტივად — მხოლოდ ვირტუალური კრედიტებით.</p></section>
@@ -214,6 +249,20 @@ body[data-world="2"] .world-badge{border-color:#d49a5c;color:#ffdaa1}
 <script type="module">
 (()=>{
 const $=id=>document.getElementById(id);
+
+const menuOverlay=$('menuOverlay'),menuToggle=$('menuToggle');
+const openMenu=()=>{menuOverlay.hidden=false;document.body.classList.add('menu-open');menuToggle.setAttribute('aria-expanded','true');menuToggle.setAttribute('aria-label','მენიუს დახურვა');$('menuClose').focus();};
+const closeMenu=()=>{menuOverlay.hidden=true;document.body.classList.remove('menu-open');menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label','მენიუს გახსნა');menuToggle.focus();};
+menuToggle.addEventListener('click',()=>menuOverlay.hidden?openMenu():closeMenu());
+$('menuClose').addEventListener('click',closeMenu);
+$('menuBackdrop').addEventListener('click',closeMenu);
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!menuOverlay.hidden)closeMenu();});
+const quickActions=$('menuQuickActions'),menuContent=$('menuContent');
+['accountBtn','soundBtn','langBtn'].forEach(id=>quickActions.appendChild($(id)));
+const statsNode=document.querySelector('.stats');
+if(statsNode){const secondaryStats=[...statsNode.children].filter(node=>!node.classList.contains('balance-stat'));const menuStats=document.createElement('div');menuStats.className='stats';secondaryStats.forEach(node=>menuStats.appendChild(node));menuContent.appendChild(menuStats);}
+['wallet-panel','helpbar','worlds','extras','notice','footer'].forEach(cls=>{const node=document.querySelector('.'+cls);if(node)menuContent.appendChild(node);});
+
 const cfg=window.AUREON_SUPABASE_CONFIG||{};
 const supabaseClient=(window.supabase&&cfg.url&&cfg.anonKey)?window.supabase.createClient(cfg.url,cfg.anonKey):null;
 let currentUser=null,currentProfile=null;
