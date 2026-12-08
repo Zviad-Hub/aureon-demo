@@ -222,7 +222,7 @@ $('openRegisterBtn').addEventListener('click',()=>{$('loginDialog').close();$('r
 $('registerCancel').addEventListener('click',()=>$('registerDialog').close());
 $('loginCancel').addEventListener('click',()=>$('loginDialog').close());
 $('accountClose').addEventListener('click',()=>$('accountDialog').close());
-$('logoutBtn').addEventListener('click',async()=>{saveGameState();const {error}=await supabaseClient.auth.signOut();if(error){$('result').textContent='გასვლა ვერ მოხერხდა: '+error.message;return;}currentUser=null;currentProfile=null;resetSessionState();refreshAccountButton();$('accountDialog').close();$('result').textContent='სესიიდან გამოხვედი. ხელახლა შესასვლელად გამოიყენე ელფოსტა და პაროლი.';});
+$('logoutBtn').addEventListener('click',async()=>{await persistGameStateNow();const {error}=await supabaseClient.auth.signOut();if(error){$('result').textContent='გასვლა ვერ მოხერხდა: '+error.message;return;}currentUser=null;currentProfile=null;resetSessionState();refreshAccountButton();$('accountDialog').close();$('result').textContent='სესიიდან გამოხვედი. ხელახლა შესასვლელად გამოიყენე ელფოსტა და პაროლი.';});
 if(supabaseClient){supabaseClient.auth.onAuthStateChange((event,session)=>{currentUser=session?.user||null;if(event==='PASSWORD_RECOVERY')$('passwordUpdateDialog').showModal();if(!currentUser){currentProfile=null;refreshAccountButton();}else{Promise.resolve().then(()=>loadPlayerProfile(currentUser));}});supabaseClient.auth.getSession().then(({data})=>{if(data.session?.user){currentUser=data.session.user;loadPlayerProfile(currentUser);}else{currentUser=null;currentProfile=null;refreshAccountButton();}}).catch(err=>console.error('AUREON auth session:',err));}
 refreshAccountButton();
 
