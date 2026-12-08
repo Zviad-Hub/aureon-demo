@@ -40,9 +40,18 @@ create policy "Players can read own game state"
   on public.player_game_state for select
   to authenticated using (auth.uid() = user_id);
 
--- Intentionally no client INSERT/UPDATE/DELETE policies for player_game_state.
--- The browser must not be allowed to award itself credits or edit its balance.
--- Authoritative game-state writes will be added through trusted server-side functions.
+-- This demo stores non-redeemable virtual progress only. A player may save
+-- their own demo state; never use this client-writable balance for real-money play.
+drop policy if exists "Players can insert own demo state" on public.player_game_state;
+create policy "Players can insert own demo state"
+  on public.player_game_state for insert
+  to authenticated with check (auth.uid() = user_id);
+
+drop policy if exists "Players can update own demo state" on public.player_game_state;
+create policy "Players can update own demo state"
+  on public.player_game_state for update
+  to authenticated using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
 
 create or replace function public.handle_new_aureon_user()
 returns trigger
