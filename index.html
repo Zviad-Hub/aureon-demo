@@ -282,7 +282,7 @@ async function connectWallet(kind){
 }
 document.querySelectorAll('[data-wallet]').forEach(btn=>btn.addEventListener('click',()=>connectWallet(btn.dataset.wallet)));
 $('walletClear').addEventListener('click',()=>{$('walletStatus').textContent='არ არის დაკავშირებული';$('walletDetail').classList.remove('show');$('walletDetail').textContent='';$('walletClear').hidden=true;});
-\nrenderGrid(randomGrid());update();if(!sessionStorage.getItem('aureon_tutorial_seen')){$('tutorial').showModal();sessionStorage.setItem('aureon_tutorial_seen','1');}
+renderGrid(randomGrid());update();if(!sessionStorage.getItem('aureon_tutorial_seen')){$('tutorial').showModal();sessionStorage.setItem('aureon_tutorial_seen','1');}
 })();
 </script>
 </body></html>
