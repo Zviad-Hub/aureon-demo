@@ -148,7 +148,7 @@ body[data-world="2"] .world-badge{border-color:#d49a5c;color:#ffdaa1}
 .menu-content .wallet-panel,.menu-content .helpbar,.menu-content .worlds,.menu-content .extras,.menu-content .notice,.menu-content .footer{margin:0}
 .menu-content .wallet-panel{padding:13px}
 .menu-content .stats{grid-template-columns:1fr 1fr;margin:0}
-.menu-content .stats .balance-stat{display:none}
+.menu-content .stats .balance-stat{display:none} .menu-content .stats>.stat:not(.balance-stat){display:block}
 .menu-content .worlds{margin:0}
 .menu-content .extras{grid-template-columns:1fr}
 .menu-content .helpbar{align-items:flex-start;flex-direction:column}
@@ -168,7 +168,7 @@ body.menu-open{overflow:hidden}
  <button class="menu-backdrop" id="menuBackdrop" type="button" aria-label="მენიუს დახურვა"></button>
  <aside class="menu-drawer" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
   <div class="menu-drawer-head"><div><div class="menu-kicker">AUREON</div><h2 id="menuTitle">მენიუ</h2></div><button class="menu-close" id="menuClose" type="button" aria-label="დახურვა">×</button></div>
-  <div class="menu-quick-actions" id="menuQuickActions"></div>
+  <div class="menu-quick-actions" id="menuQuickActions"><button class="small-btn" id="accountBtn" type="button">👤 კაბინეტი</button><button class="sound-btn" id="soundBtn" type="button" aria-pressed="false">♫ ხმა: გამორთ.</button><button class="small-btn" id="langBtn" type="button">EN</button></div>
   <div class="menu-content" id="menuContent"></div>
  </aside>
 </div>
@@ -258,7 +258,7 @@ $('menuClose').addEventListener('click',closeMenu);
 $('menuBackdrop').addEventListener('click',closeMenu);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!menuOverlay.hidden)closeMenu();});
 const quickActions=$('menuQuickActions'),menuContent=$('menuContent');
-['accountBtn','soundBtn','langBtn'].forEach(id=>quickActions.appendChild($(id)));
+// Quick-action buttons are already inside the drawer; keep their IDs stable for app handlers.
 const statsNode=document.querySelector('.stats');
 if(statsNode){const secondaryStats=[...statsNode.children].filter(node=>!node.classList.contains('balance-stat'));const menuStats=document.createElement('div');menuStats.className='stats';secondaryStats.forEach(node=>menuStats.appendChild(node));menuContent.appendChild(menuStats);}
 ['wallet-panel','helpbar','worlds','extras','notice','footer'].forEach(cls=>{const node=document.querySelector('.'+cls);if(node)menuContent.appendChild(node);});
