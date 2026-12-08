@@ -210,8 +210,8 @@ body[data-world="2"] .world-badge{border-color:#d49a5c;color:#ffdaa1}
 <dialog id="tutorial"><h2>როგორ ვითამაშო?</h2><p>თამაში არის 5×3 დაფა და იყენებს მხოლოდ ვირტუალურ კრედიტებს.</p><ol><li><strong>აირჩიე ფსონი</strong> — აირჩიე კრედიტების რაოდენობა ერთი დატრიალებისთვის.</li><li><strong>აირჩიე სათამაშო ზოლები</strong> — ჩართე 1, 2 ან 3 ჰორიზონტალური ზოლი. ფსონი მთლიანად ერთ დატრიალებაზეა და ზოლების რაოდენობა ფასს არ ზრდის.</li><li><strong>დაატრიალე</strong> — დააჭირე ოქროს ღილაკს „დატრიალება“.</li><li><strong>ნახე შედეგი</strong> — ერთ ჰორიზონტალურ ზოლზე გვერდიგვერდ 3 ან მეტი შესაბამისი სიმბოლო ვირტუალურ ჯილდოს იძლევა.</li></ol><p><strong>სიმბოლოების კოეფიციენტები:</strong> 💎 ბრილიანტი ×8 · 🔮 სფერო ×6 · 🌙 მთვარე ×5 · 🗝️ გასაღები ×4 · 🪙 მონეტა ×3 · ⭐ ვარსკვლავი ×2.</p><p><strong>🃏 ჯოკერი</strong> ცვლის ჩვეულებრივ სიმბოლოს და ამ ხაზის ჯილდოს აორმაგებს.</p><p>საწყისი ბალანსია 1,000 ვირტუალური კრედიტი. მათი შეძენა ან განაღდება შეუძლებელია. შედეგები დემო-გენერატორით იქმნება; მოგების ალბათობები და RTP სერტიფიცირებული არ არის.</p><div class="tutorial-actions"><button class="primary" id="startTutorial">უფასო საცდელი დატრიალება</button><button class="close" id="skipTutorial">დახურვა</button></div></dialog>
 <script src="supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.reown.com/appkit/latest/wagmi.js"></script>
-<script>
+<script type="module" src="https://cdn.reown.com/appkit/latest/wagmi.js"></script>
+<script type="module">
 (()=>{
 const $=id=>document.getElementById(id);
 const cfg=window.AUREON_SUPABASE_CONFIG||{};
