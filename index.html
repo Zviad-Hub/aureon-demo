@@ -115,6 +115,16 @@ body[data-world="2"] .world-badge{border-color:#d49a5c;color:#ffdaa1}
 
 
 /* AUREON wallet connection prototype — read-only */
+.account-dialog{width:min(590px,calc(100% - 24px));max-width:590px;max-height:88vh;overflow:auto;padding:22px;background:linear-gradient(145deg,#111e32,#0a1321);border:1px solid #9b7b46;color:var(--text)}
+.account-dialog h2{margin:8px 0;color:#f3d58f;font:500 25px Georgia,serif}
+.account-brand{font-size:10px;letter-spacing:.2em;color:var(--gold);font-weight:800}
+.account-intro,.account-foot{color:var(--muted);font-size:11px;line-height:1.55}
+.account-label{display:block;margin:13px 0 6px;color:#e9d7ad;font-size:11px;font-weight:750}
+.account-input{display:block;width:100%;padding:12px;border:1px solid #435875;border-radius:10px;background:#0b1627;color:#fff;font:inherit;font-size:13px}
+.account-actions{display:flex;gap:8px;margin-top:15px}.account-actions>*{flex:1}
+.account-profile{display:flex;align-items:center;gap:12px;margin:16px 0}.account-avatar{width:46px;height:46px;display:grid;place-items:center;border:1px solid #b88e4c;border-radius:14px;color:var(--gold);font-size:24px;background:#202c40}.account-profile h2{margin:0}.account-profile p{margin:4px 0;color:var(--muted);font-size:11px}
+.account-balance{padding:13px;border:1px solid #9b7b46;border-radius:12px;background:#1a2638;display:flex;justify-content:space-between;align-items:center;gap:8px}.account-balance span{font-size:11px;color:var(--muted)}.account-balance strong{font-size:24px;color:#ffe7a0}
+.cabinet-wallet-choice{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:15px 0 8px;padding:11px;border:1px solid var(--line);border-radius:11px;background:#0d192a;font-size:11px}.cabinet-wallet-choice span{color:#f2d58e;flex:1}
 .wallet-panel{margin:14px 0;background:linear-gradient(145deg,#101d30,#0b1423);border:1px solid #3a506b;border-radius:16px;padding:15px;box-shadow:0 12px 30px #0004}
 .wallet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .wallet-head h3{margin:0;color:var(--gold);font-size:14px;letter-spacing:.06em}
@@ -122,19 +132,20 @@ body[data-world="2"] .world-badge{border-color:#d49a5c;color:#ffdaa1}
 .wallet-copy{color:var(--muted);font-size:11px;line-height:1.5;margin:7px 0 12px}
 .wallet-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .wallet-connect{border:1px solid #435875;border-radius:10px;padding:11px 9px;background:linear-gradient(145deg,#1a2b43,#111c2d);color:#f3e6c2;font-weight:750;font-size:12px;text-align:center}
-.wallet-connect:disabled{opacity:.5;cursor:not-allowed}
+.wallet-connect:disabled{opacity:.5;cursor:not-allowed}.wallet-connect.preferred-wallet{border-color:#ffe7a0;box-shadow:0 0 20px #e8c77888;animation:bonusPop .45s ease both}
 .wallet-detail{display:none;margin-top:11px;padding:10px;border:1px solid #3d695e;background:#102a27;border-radius:10px;font-size:11px;color:#c5f2df;line-height:1.6;overflow-wrap:anywhere}
 .wallet-detail.show{display:block}
 .wallet-foot{margin-top:10px;color:#8292a8;font-size:10px;line-height:1.5}
 .wallet-disconnect{margin-top:8px;border:1px solid #5c5260;background:#241e2a;color:#e9d9e8;border-radius:8px;padding:7px 10px;font-size:10px}
 @media(max-width:600px){.wallet-panel{padding:12px}.wallet-buttons{gap:7px}.wallet-connect{font-size:11px;padding:10px 5px}}
+@media(max-width:600px){.account-dialog{padding:17px}.account-actions{flex-direction:column}.top-actions{gap:5px}.top-actions .small-btn{padding:8px 9px;font-size:10px}}
 </style>
 </head>
 <body>
 <div class="shell">
 <header class="top">
  <div class="brand"><div class="mark">✧</div><div><div class="wordmark">AUREON</div><div class="tag">THE ART OF DISCOVERY</div></div></div>
- <div class="top-actions"><button class="sound-btn" id="soundBtn" aria-pressed="false">♫ ხმა: გამორთ.</button><button class="small-btn" id="langBtn" aria-label="Change language">EN</button><button class="small-btn" id="rulesBtn">ⓘ <span data-i="rules">წესები</span></button></div>
+ <div class="top-actions"><button class="small-btn" id="accountBtn">👤 კაბინეტი</button><button class="sound-btn" id="soundBtn" aria-pressed="false">♫ ხმა: გამორთ.</button><button class="small-btn" id="langBtn" aria-label="Change language">EN</button><button class="small-btn" id="rulesBtn">ⓘ <span data-i="rules">წესები</span></button></div>
 </header>
 <section class="hero"><div class="eyebrow">✦ &nbsp; A WORLD BEYOND THE ORDINARY &nbsp; ✦</div>
 <div class="hero-art" aria-hidden="true"><svg viewBox="0 0 720 190" role="img"><defs><linearGradient id="horizonGold" x1="0" x2="1"><stop stop-color="#8d642d"/><stop offset=".5" stop-color="#ffe7a0"/><stop offset="1" stop-color="#8d642d"/></linearGradient><radialGradient id="horizonGlow"><stop stop-color="#f5d98b" stop-opacity=".8"/><stop offset="1" stop-color="#f5d98b" stop-opacity="0"/></radialGradient><linearGradient id="crystalFill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff4c9"/><stop offset=".35" stop-color="#d9ad59"/><stop offset=".7" stop-color="#4f9b8c"/><stop offset="1" stop-color="#17394b"/></linearGradient></defs><ellipse cx="360" cy="148" rx="260" ry="35" fill="url(#horizonGlow)"/><path d="M0 150 Q100 105 190 145 T360 140 T540 140 T720 145" fill="none" stroke="#9a7845" stroke-opacity=".45"/><path d="M0 164 Q120 130 240 160 T480 155 T720 160" fill="none" stroke="#d6b56e" stroke-opacity=".3"/><path d="M360 22 L395 91 L360 151 L325 91Z" fill="url(#crystalFill)" stroke="#f6df9b" stroke-width="1.2"/><path d="M360 22 L360 151 L325 91Z" fill="#f8e4a7" fill-opacity=".28"/><path d="M360 22 L395 91 L360 151Z" fill="#68c6b0" fill-opacity=".24"/><path d="M250 87 L269 123 L250 151 L231 123Z" fill="url(#crystalFill)" opacity=".68"/><path d="M470 82 L488 119 L470 145 L452 119Z" fill="url(#crystalFill)" opacity=".68"/><g fill="#f5d98b"><circle cx="174" cy="67" r="2"/><circle cx="550" cy="55" r="2"/><circle cx="210" cy="35" r="1.5"/><circle cx="510" cy="28" r="1.5"/><circle cx="300" cy="65" r="1.4"/><circle cx="430" cy="42" r="1.4"/></g><path d="M360 0V18 M340 91H380" stroke="url(#horizonGold)" stroke-opacity=".6"/></svg></div>
@@ -147,20 +158,8 @@ body[data-world="2"] .world-badge{border-color:#d49a5c;color:#ffdaa1}
  <div class="stat"><small data-i="totalWin">მოგებული კრედიტები</small><strong id="totalWin">0</strong></div>
 </div>
 
-<section class="wallet-panel" aria-labelledby="walletTitle">
- <div class="wallet-head"><h3 id="walletTitle">AUREON · CRYPTO WALLET</h3><span class="wallet-status" id="walletStatus">არ არის დაკავშირებული</span></div>
- <p class="wallet-copy">დააკავშირე შენი საფულე მისამართისა და ქსელის სანახავად. ამ დემო ვერსიაში ტრანზაქციები და კრიპტოს კრედიტებად გადაცვლა გამორთულია.</p>
- <div class="wallet-buttons">
-  <button class="wallet-connect" type="button" data-wallet="binance">🟡 Binance Wallet</button>
-  <button class="wallet-connect" type="button" data-wallet="okx">⚫ OKX Wallet</button>
-  <button class="wallet-connect" type="button" data-wallet="metamask">🦊 MetaMask</button>
-  <button class="wallet-connect" type="button" data-wallet="injected">◇ სხვა EVM საფულე</button>
- </div>
- <div class="wallet-detail" id="walletDetail" aria-live="polite"></div>
- <div class="wallet-foot">უსაფრთხოება: არასოდეს შეიყვანო Seed Phrase ან პირადი გასაღები AUREON-ში. დაკავშირება მხოლოდ საჯარო მისამართსა და ქსელს კითხულობს; ხელმოწერას ან თანხის გადარიცხვას არ ითხოვს. WalletConnect-ის QR/Deep Link ინტეგრაცია დაემატება ოფიციალური Project ID-ის შექმნის შემდეგ.</div>
- <button class="wallet-disconnect" id="walletClear" type="button" hidden>კავშირის ინფორმაციის გასუფთავება</button>
-</section>
-\n<main class="game">
+
+<main class="game">
  <div class="world-head"><div><div class="world-title" id="worldTitle">The Origin</div><div class="world-sub" id="worldDesc">Where every journey begins</div></div><div class="world-badge" id="worldLevel">WORLD 01 / 03</div></div>
  <div class="world-scene" id="worldScene" aria-hidden="true"></div>
  <div class="reels-wrap"><div class="reels" id="reels" aria-label="5 by 3 game grid"></div></div>
@@ -182,6 +181,42 @@ body[data-world="2"] .world-badge{border-color:#d49a5c;color:#ffdaa1}
 <div class="notice"><strong data-i="demoNotice">სადემონსტრაციო ვერსია:</strong> <span data-i="demoText">მხოლოდ ვირტუალური კრედიტებია. რეალური ფული, დეპოზიტი ან განაღდება არ გამოიყენება. ეს დემო არ არის სერტიფიცირებული სათამაშო პროდუქტი და მოგების ალბათობებს არ წარმოადგენს.</span></div>
 <footer class="footer"><strong>AUREON</strong> · Discover the Unknown<br>Entertainment prototype · Virtual credits only · 18+ concept</footer>
 </div>
+<dialog id="registerDialog" class="account-dialog">
+ <div class="account-brand">✧ AUREON ACCOUNT</div>
+ <h2>შექმენი შენი კაბინეტი</h2>
+ <p class="account-intro">აირჩიე პროფილის ქვეყანა და საფულე. საფულის დაკავშირება შემდეგ ეტაპზე, შენი თანხმობით მოხდება.</p>
+ <form id="registerForm">
+  <label class="account-label" for="displayName">მომხმარებლის სახელი</label>
+  <input class="account-input" id="displayName" name="displayName" maxlength="24" placeholder="მაგ. Explorer" required>
+  <label class="account-label" for="country">ქვეყანა</label>
+  <select class="account-input" id="country" name="country"><option value="GE">საქართველო</option><option value="TR">თურქეთი</option><option value="RU">რუსეთი</option><option value="OTHER">სხვა ქვეყანა</option></select>
+  <label class="account-label" for="walletPreference">რომელი საფულის გამოყენება გსურს?</label>
+  <select class="account-input" id="walletPreference" name="walletPreference"><option value="binance">Binance Wallet</option><option value="okx">OKX Wallet</option><option value="metamask">MetaMask</option><option value="injected">სხვა EVM საფულე</option><option value="later">ჯერ არ მაქვს საფულე</option></select>
+  <div class="account-actions"><button class="primary" type="submit">კაბინეტის შექმნა</button><button class="close" type="button" id="registerCancel">დახურვა</button></div>
+ </form>
+ <p class="account-foot">დემო რეგისტრაცია ინახება მხოლოდ ამ ბრაუზერში. ეს ჯერ არ არის რეალური ანგარიში ან საფულის გადახდის ფუნქცია.</p>
+</dialog>
+<dialog id="accountDialog" class="account-dialog">
+ <div class="account-brand">✧ AUREON · MY CABINET</div>
+ <div class="account-profile"><div class="account-avatar">✧</div><div><h2 id="profileName">მომხმარებელი</h2><p id="profileCountry">საქართველო</p></div></div>
+ <div class="account-balance"><span>ვირტუალური კრედიტები</span><strong id="cabinetBalance">1,000</strong></div>
+ <div class="account-actions"><button class="primary" id="editProfile" type="button">პროფილის შეცვლა</button><button class="close" id="accountClose" type="button">დახურვა</button></div>
+ <div class="cabinet-wallet-choice"><strong>სასურველი საფულე</strong><span id="cabinetWalletPreference">Binance Wallet</span><button class="close" id="changeWalletPreference" type="button">შეცვლა</button></div>
+ <section class="wallet-panel" aria-labelledby="walletTitle">
+ <div class="wallet-head"><h3 id="walletTitle">AUREON · CRYPTO WALLET</h3><span class="wallet-status" id="walletStatus">არ არის დაკავშირებული</span></div>
+ <p class="wallet-copy">დააკავშირე შენი საფულე მისამართისა და ქსელის სანახავად. ამ დემო ვერსიაში ტრანზაქციები და კრიპტოს კრედიტებად გადაცვლა გამორთულია.</p>
+ <div class="wallet-buttons">
+  <button class="wallet-connect" type="button" data-wallet="binance">🟡 Binance Wallet</button>
+  <button class="wallet-connect" type="button" data-wallet="okx">⚫ OKX Wallet</button>
+  <button class="wallet-connect" type="button" data-wallet="metamask">🦊 MetaMask</button>
+  <button class="wallet-connect" type="button" data-wallet="injected">◇ სხვა EVM საფულე</button>
+ </div>
+ <div class="wallet-detail" id="walletDetail" aria-live="polite"></div>
+ <div class="wallet-foot">უსაფრთხოება: არასოდეს შეიყვანო Seed Phrase ან პირადი გასაღები AUREON-ში. დაკავშირება მხოლოდ საჯარო მისამართსა და ქსელს კითხულობს; ხელმოწერას ან თანხის გადარიცხვას არ ითხოვს. WalletConnect-ის QR/Deep Link ინტეგრაცია დაემატება ოფიციალური Project ID-ის შექმნის შემდეგ.</div>
+ <button class="wallet-disconnect" id="walletClear" type="button" hidden>კავშირის ინფორმაციის გასუფთავება</button>
+</section>
+ <div class="account-foot">საფულის დაკავშირება მხოლოდ მისამართისა და ქსელის წაკითხვას ემსახურება. Seed Phrase-ს ან პირად გასაღებს არასოდეს ვითხოვთ. რეალური დეპოზიტი და კრიპტოს კრედიტებად გადაცვლა ამ დემოში გამორთულია.</div>
+</dialog>
 <div class="portal-choice" id="portalChoice" role="dialog" aria-modal="true" aria-labelledby="portalChoiceTitle">
  <div class="portal-card"><div class="portal-kicker">✧ AUREON · MYSTERY PORTAL ✧</div><h2 id="portalChoiceTitle">საგანძურის პორტალი გაიხსნა!</h2><p>აირჩიე ერთი იდუმალი სკივრი და აღმოაჩინე შენი ვირტუალური ჯილდო.</p>
  <div class="portal-chests"><button class="portal-chest" data-chest="0" aria-label="აირჩიე პირველი სკივრი"><span>♜</span><small>სკივრი I</small></button><button class="portal-chest" data-chest="1" aria-label="აირჩიე მეორე სკივრი"><span>♜</span><small>სკივრი II</small></button><button class="portal-chest" data-chest="2" aria-label="აირჩიე მესამე სკივრი"><span>♜</span><small>სკივრი III</small></button></div>
@@ -266,8 +301,18 @@ async function connectWallet(kind){
  }catch(error){status.textContent='კავშირი ვერ შედგა';detail.textContent=error&&error.code===4001?'მომხმარებელმა უარყო დაკავშირების მოთხოვნა.':'საფულესთან დაკავშირება ვერ მოხერხდა. სცადე ხელახლა.';detail.classList.add('show');}
 }
 document.querySelectorAll('[data-wallet]').forEach(btn=>btn.addEventListener('click',()=>connectWallet(btn.dataset.wallet)));
+const walletNames={binance:'Binance Wallet',okx:'OKX Wallet',metamask:'MetaMask',injected:'სხვა EVM საფულე',later:'ჯერ არ მაქვს საფულე'};
+function readProfile(){try{return JSON.parse(localStorage.getItem('aureon_profile')||'null')}catch(e){return null}}
+function openAccount(){const p=readProfile();if(p){$('profileName').textContent=p.name;$('profileCountry').textContent=({GE:'საქართველო',TR:'თურქეთი',RU:'რუსეთი',OTHER:'სხვა ქვეყანა'})[p.country]||'სხვა ქვეყანა';$('cabinetWalletPreference').textContent=walletNames[p.wallet]||walletNames.later;$('cabinetBalance').textContent=format(balance);$('accountDialog').showModal()}else{$('registerDialog').showModal()}}
+$('accountBtn').addEventListener('click',openAccount);
+$('registerForm').addEventListener('submit',e=>{e.preventDefault();const profile={name:$('displayName').value.trim(),country:$('country').value,wallet:$('walletPreference').value};if(!profile.name)return;try{localStorage.setItem('aureon_profile',JSON.stringify(profile))}catch(err){}$('registerDialog').close();openAccount();if(profile.wallet!=='later'){const target=document.querySelector('[data-wallet="'+profile.wallet+'"]');if(target){target.classList.add('preferred-wallet');setTimeout(()=>target.classList.remove('preferred-wallet'),1800)}}});
+$('registerCancel').addEventListener('click',()=>$('registerDialog').close());
+$('accountClose').addEventListener('click',()=>$('accountDialog').close());
+$('editProfile').addEventListener('click',()=>{const p=readProfile();if(p){$('displayName').value=p.name;$('country').value=p.country;$('walletPreference').value=p.wallet}$('accountDialog').close();$('registerDialog').showModal()});
+$('changeWalletPreference').addEventListener('click',()=>{$('accountDialog').close();$('editProfile').click()});
+
 $('walletClear').addEventListener('click',()=>{$('walletStatus').textContent='არ არის დაკავშირებული';$('walletDetail').classList.remove('show');$('walletDetail').textContent='';$('walletClear').hidden=true;});
-\nrenderGrid(randomGrid());update();if(!sessionStorage.getItem('aureon_tutorial_seen')){$('tutorial').showModal();sessionStorage.setItem('aureon_tutorial_seen','1');}
+\nrenderGrid(randomGrid());update();if(readProfile())$('accountBtn').textContent='👤 კაბინეტი';if(!sessionStorage.getItem('aureon_tutorial_seen')){$('tutorial').showModal();sessionStorage.setItem('aureon_tutorial_seen','1');}
 })();
 </script>
 </body></html>
