@@ -148,20 +148,7 @@ body[data-world="2"] .world-badge{border-color:#d49a5c;color:#ffdaa1}
  <div class="stat"><small data-i="totalWin">მოგებული კრედიტები</small><strong id="totalWin">0</strong></div>
 </div>
 
-<section class="wallet-panel" aria-labelledby="walletTitle">
- <div class="wallet-head"><h3 id="walletTitle">AUREON · CRYPTO WALLET</h3><span class="wallet-status" id="walletStatus">არ არის დაკავშირებული</span></div>
- <p class="wallet-copy">დააკავშირე შენი საფულე მისამართისა და ქსელის სანახავად. ამ დემო ვერსიაში ტრანზაქციები და კრიპტოს კრედიტებად გადაცვლა გამორთულია.</p>
- <div class="wallet-buttons">
-  <button class="wallet-connect" type="button" data-wallet="binance">🟡 Binance Wallet</button>
-  <button class="wallet-connect" type="button" data-wallet="okx">⚫ OKX Wallet</button>
-  <button class="wallet-connect" type="button" data-wallet="metamask">🦊 MetaMask</button>
-  <button class="wallet-connect" type="button" data-wallet="injected">◇ სხვა EVM საფულე</button>
- </div>
- <div class="wallet-detail" id="walletDetail" aria-live="polite"></div>
- <div class="wallet-foot">უსაფრთხოება: არასოდეს შეიყვანო Seed Phrase ან პირადი გასაღები AUREON-ში. დაკავშირება მხოლოდ საჯარო მისამართსა და ქსელს კითხულობს; ხელმოწერას ან თანხის გადარიცხვას არ ითხოვს. WalletConnect-ის QR/Deep Link ინტეგრაცია დაემატება ოფიციალური Project ID-ის შექმნის შემდეგ.</div>
- <button class="wallet-disconnect" id="walletClear" type="button" hidden>კავშირის ინფორმაციის გასუფთავება</button>
-</section>
-\n<main class="game">
+<main class="game">
  <div class="world-head"><div><div class="world-title" id="worldTitle">The Origin</div><div class="world-sub" id="worldDesc">Where every journey begins</div></div><div class="world-badge" id="worldLevel">WORLD 01 / 03</div></div>
  <div class="world-scene" id="worldScene" aria-hidden="true"></div>
  <div class="reels-wrap"><div class="reels" id="reels" aria-label="5 by 3 game grid"></div></div>
@@ -202,8 +189,10 @@ body[data-world="2"] .world-badge{border-color:#d49a5c;color:#ffdaa1}
 (()=>{
 const $=id=>document.getElementById(id);
 const accountRead=()=>{try{return JSON.parse(localStorage.getItem('aureon_profile')||'null')}catch(e){return null}};
+const refreshAccountButton=()=>{const p=accountRead();$('accountBtn').textContent=p?'👤 '+p.name:'👤 კაბინეტი'};
+refreshAccountButton();
 $('accountBtn').addEventListener('click',()=>{const p=accountRead();if(!p){$('registerDialog').showModal();return;}$('profileName').textContent=p.name;$('profileCountry').textContent=p.country;$('cabinetWalletPreference').textContent=p.wallet;$('accountDialog').showModal()});
-$('registerForm').addEventListener('submit',e=>{e.preventDefault();const p={name:$('displayName').value.trim(),country:$('country').value,wallet:$('walletPreference').value};if(!p.name)return;localStorage.setItem('aureon_profile',JSON.stringify(p));$('registerDialog').close();$('accountBtn').click()});
+$('registerForm').addEventListener('submit',e=>{e.preventDefault();const p={name:$('displayName').value.trim(),country:$('country').value,wallet:$('walletPreference').value};if(!p.name)return;localStorage.setItem('aureon_profile',JSON.stringify(p));refreshAccountButton();$('registerDialog').close();$('accountBtn').click()});
 $('registerCancel').addEventListener('click',()=>$('registerDialog').close());
 $('accountClose').addEventListener('click',()=>$('accountDialog').close());
 
@@ -253,35 +242,6 @@ document.querySelectorAll('.line-choice').forEach(btn=>btn.addEventListener('cli
 $('rulesBtn').addEventListener('click',()=>$('rules').showModal());$('closeRules').addEventListener('click',()=>$('rules').close());$('guideBtn').addEventListener('click',()=>$('tutorial').showModal());$('startTutorial').addEventListener('click',()=>{$('tutorial').close();freeTutorialSpin=true;$('result').textContent='უფასო საცდელი დატრიალება მზადაა — დააჭირე ოქროს ღილაკს.';update();});$('skipTutorial').addEventListener('click',()=>$('tutorial').close());
 $('langBtn').addEventListener('click',()=>{language=language==='ka'?'en':'ka';$('langBtn').textContent=language==='ka'?'EN':'ქარ';document.documentElement.lang=language;document.querySelectorAll('[data-i]').forEach(el=>{const key=el.dataset.i;if(translations[language][key])el.textContent=translations[language][key]});$('rulesBtn').querySelector('span').textContent=translations[language].rules;$('worldTitle').textContent=worlds[world].title;$('worldDesc').textContent=worlds[world].desc;update()});
 
-async function connectWallet(kind){
- const status=$('walletStatus'),detail=$('walletDetail');
- const injected=window.ethereum;
- const providers=(injected&&Array.isArray(injected.providers))?injected.providers:(injected?[injected]:[]);
- let provider=null,label='';
- if(kind==='binance'){provider=providers.find(p=>p.isBinance)||window.BinanceChain||null;label='Binance Wallet';}
- else if(kind==='okx'){provider=providers.find(p=>p.isOKX)||window.okxwallet?.ethereum||window.okxwallet||null;label='OKX Wallet';}
- else if(kind==='metamask'){provider=providers.find(p=>p.isMetaMask&&!p.isBinance&&!p.isOKX)||null;label='MetaMask';}
- else{provider=providers[0]||window.okxwallet?.ethereum||window.BinanceChain||null;label='EVM Wallet';}
- if(!provider||typeof provider.request!=='function'){status.textContent='საფულე ვერ მოიძებნა';detail.textContent=label+' ვერ მოიძებნა ამ ბრაუზერში. გახსენი AUREON შესაბამისი საფულის აპის DApp ბრაუზერიდან ან გამოიყენე WalletConnect-ის მომდევნო ვერსია.';detail.classList.add('show');return;}
- status.textContent='დაკავშირება…';
- try{
-  const accounts=await provider.request({method:'eth_requestAccounts'});
-  if(!accounts||!accounts.length)throw new Error('No account returned');
-  const chainId=await provider.request({method:'eth_chainId'});
-  const chainNames={'0x1':'Ethereum Mainnet','0x89':'Polygon','0xa':'Optimism','0xa4b1':'Arbitrum One','0x2105':'Base','0x38':'BNB Smart Chain','0x64':'Gnosis','0x5':'Goerli Testnet','0xaa36a7':'Sepolia Testnet'};
-  const address=accounts[0],short=address.slice(0,6)+'…'+address.slice(-4);
-  const network=chainNames[String(chainId).toLowerCase()]||('Chain ID '+parseInt(chainId,16));
-  status.textContent='დაკავშირებულია';
-  detail.innerHTML='<strong>'+label+'</strong><br>მისამართი: <code>'+short+'</code><br>ქსელი: '+network+'<br><span style="color:#9ddfc4">მხოლოდ წაკითხვის რეჟიმი · ტრანზაქციები გამორთულია</span>';
-  detail.classList.add('show');$('walletClear').hidden=false;
-  if(provider.on){
-   provider.on('accountsChanged',acc=>{if(!acc||!acc.length){status.textContent='კავშირი შეწყდა';detail.classList.remove('show');$('walletClear').hidden=true;}else{detail.innerHTML='<strong>'+label+'</strong><br>მისამართი: <code>'+acc[0].slice(0,6)+'…'+acc[0].slice(-4)+'</code><br>ქსელი: '+network+'<br><span style="color:#9ddfc4">მხოლოდ წაკითხვის რეჟიმი · ტრანზაქციები გამორთულია</span>';}});
-   provider.on('chainChanged',()=>{status.textContent='ქსელი შეიცვალა — ხელახლა დააკავშირე';});
-  }
- }catch(error){status.textContent='კავშირი ვერ შედგა';detail.textContent=error&&error.code===4001?'მომხმარებელმა უარყო დაკავშირების მოთხოვნა.':'საფულესთან დაკავშირება ვერ მოხერხდა. სცადე ხელახლა.';detail.classList.add('show');}
-}
-document.querySelectorAll('[data-wallet]').forEach(btn=>btn.addEventListener('click',()=>connectWallet(btn.dataset.wallet)));
-$('walletClear').addEventListener('click',()=>{$('walletStatus').textContent='არ არის დაკავშირებული';$('walletDetail').classList.remove('show');$('walletDetail').textContent='';$('walletClear').hidden=true;});
 renderGrid(randomGrid());update();if(!sessionStorage.getItem('aureon_tutorial_seen')){$('tutorial').showModal();sessionStorage.setItem('aureon_tutorial_seen','1');}
 })();
 </script>
