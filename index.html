@@ -171,13 +171,27 @@ body[data-world="2"] .world-badge{border-color:#d49a5c;color:#ffdaa1}
 <footer class="footer"><strong>AUREON</strong> · Discover the Unknown<br>Entertainment prototype · Virtual credits only · 18+ concept</footer>
 </div>
 <dialog id="registerDialog" class="account-dialog">
- <h2>შექმენი AUREON კაბინეტი</h2><p>აირჩიე სახელი, ქვეყანა და სასურველი საფულე.</p>
+ <h2>AUREON — ანგარიშის შექმნა</h2><p>რეგისტრაცია ელფოსტითა და პაროლით.</p>
  <form id="registerForm">
- <label>მომხმარებლის სახელი<input id="displayName" required maxlength="24" placeholder="Explorer"></label>
+ <label>მომხმარებლის სახელი<input id="displayName" required minlength="3" maxlength="24" placeholder="Explorer"></label>
+ <label>ელფოსტა<input id="registerEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+ <label>პაროლი<input id="registerPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="მინიმუმ 8 სიმბოლო"></label>
  <label>ქვეყანა<select id="country"><option value="GE">საქართველო</option><option value="TR">თურქეთი</option><option value="RU">რუსეთი</option><option value="OTHER">სხვა ქვეყანა</option></select></label>
- <label>საფულე<select id="walletPreference"><option value="binance">Binance Wallet</option><option value="okx">OKX Wallet</option><option value="metamask">MetaMask</option><option value="injected">სხვა EVM საფულე</option><option value="later">ჯერ არ მაქვს</option></select></label>
- <button type="submit">რეგისტრაცია</button><button type="button" id="registerCancel">დახურვა</button></form></dialog>
-<dialog id="accountDialog" class="account-dialog"><h2 id="profileName">AUREON</h2><p id="profileCountry"></p><p>სასურველი საფულე: <strong id="cabinetWalletPreference"></strong></p><button type="button" id="logoutBtn" class="close">გასვლა</button><button type="button" id="accountClose">დახურვა</button></dialog>
+ <label>სასურველი საფულე<select id="walletPreference"><option value="binance">Binance Wallet</option><option value="okx">OKX Wallet</option><option value="metamask">MetaMask</option><option value="injected">სხვა EVM საფულე</option><option value="later">ჯერ არ მაქვს</option></select></label>
+ <p id="registerMessage" role="status"></p>
+ <button type="submit">ანგარიშის შექმნა</button><button type="button" id="openLoginBtn" class="close">უკვე მაქვს ანგარიში — შესვლა</button><button type="button" id="registerCancel" class="close">დახურვა</button></form></dialog>
+<dialog id="loginDialog" class="account-dialog">
+ <h2>AUREON — შესვლა</h2><form id="loginForm">
+ <label>ელფოსტა<input id="loginEmail" type="email" required autocomplete="email"></label>
+ <label>პაროლი<input id="loginPassword" type="password" required autocomplete="current-password"></label>
+ <p id="loginMessage" role="status"></p>
+ <button type="submit">შესვლა</button><button type="button" id="forgotPasswordBtn" class="close">პაროლის აღდგენა</button><button type="button" id="openRegisterBtn" class="close">ახალი ანგარიშის შექმნა</button><button type="button" id="loginCancel" class="close">დახურვა</button></form></dialog>
+<dialog id="passwordUpdateDialog" class="account-dialog">
+ <h2>ახალი პაროლი</h2><form id="passwordUpdateForm">
+ <label>ახალი პაროლი<input id="newPassword" type="password" required minlength="8" autocomplete="new-password"></label>
+ <p id="passwordUpdateMessage" role="status"></p><button type="submit">პაროლის შეცვლა</button>
+ </form></dialog>
+<dialog id="accountDialog" class="account-dialog"><h2 id="profileName">AUREON</h2><p id="profileCountry"></p><p>ელფოსტა: <strong id="profileEmail"></strong></p><p>სასურველი საფულე: <strong id="cabinetWalletPreference"></strong></p><button type="button" id="logoutBtn" class="close">გასვლა</button><button type="button" id="accountClose" class="close">დახურვა</button></dialog>
 <div class="portal-choice" id="portalChoice" role="dialog" aria-modal="true" aria-labelledby="portalChoiceTitle">
  <div class="portal-card"><div class="portal-kicker">✧ AUREON · MYSTERY PORTAL ✧</div><h2 id="portalChoiceTitle">საგანძურის პორტალი გაიხსნა!</h2><p>აირჩიე ერთი იდუმალი სკივრი და აღმოაჩინე შენი ვირტუალური ჯილდო.</p>
  <div class="portal-chests"><button class="portal-chest" data-chest="0" aria-label="აირჩიე პირველი სკივრი"><span>♜</span><small>სკივრი I</small></button><button class="portal-chest" data-chest="1" aria-label="აირჩიე მეორე სკივრი"><span>♜</span><small>სკივრი II</small></button><button class="portal-chest" data-chest="2" aria-label="აირჩიე მესამე სკივრი"><span>♜</span><small>სკივრი III</small></button></div>
@@ -185,16 +199,32 @@ body[data-world="2"] .world-badge{border-color:#d49a5c;color:#ffdaa1}
  <div class="fx-layer" id="fxLayer" aria-hidden="true"></div><div class="bigwin" id="bigWin" role="dialog" aria-modal="true"><div class="bigwin-card"><strong id="bigWinTitle">BIG WIN!</strong><span id="bigWinSubtitle" style="display:none">საგანძური შენია!</span><span id="bigWinAmount">+0 კრედიტი</span><button id="closeBigWin">გაგრძელება</button></div></div>
 
 <dialog id="tutorial"><h2>როგორ ვითამაშო?</h2><p>თამაში არის 5×3 დაფა და იყენებს მხოლოდ ვირტუალურ კრედიტებს.</p><ol><li><strong>აირჩიე ფსონი</strong> — აირჩიე კრედიტების რაოდენობა ერთი დატრიალებისთვის.</li><li><strong>აირჩიე სათამაშო ზოლები</strong> — ჩართე 1, 2 ან 3 ჰორიზონტალური ზოლი. ფსონი მთლიანად ერთ დატრიალებაზეა და ზოლების რაოდენობა ფასს არ ზრდის.</li><li><strong>დაატრიალე</strong> — დააჭირე ოქროს ღილაკს „დატრიალება“.</li><li><strong>ნახე შედეგი</strong> — ერთ ჰორიზონტალურ ზოლზე გვერდიგვერდ 3 ან მეტი შესაბამისი სიმბოლო ვირტუალურ ჯილდოს იძლევა.</li></ol><p><strong>სიმბოლოების კოეფიციენტები:</strong> 💎 ბრილიანტი ×8 · 🔮 სფერო ×6 · 🌙 მთვარე ×5 · 🗝️ გასაღები ×4 · 🪙 მონეტა ×3 · ⭐ ვარსკვლავი ×2.</p><p><strong>🃏 ჯოკერი</strong> ცვლის ჩვეულებრივ სიმბოლოს და ამ ხაზის ჯილდოს აორმაგებს.</p><p>საწყისი ბალანსია 1,000 ვირტუალური კრედიტი. მათი შეძენა ან განაღდება შეუძლებელია. შედეგები დემო-გენერატორით იქმნება; მოგების ალბათობები და RTP სერტიფიცირებული არ არის.</p><div class="tutorial-actions"><button class="primary" id="startTutorial">უფასო საცდელი დატრიალება</button><button class="close" id="skipTutorial">დახურვა</button></div></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const accountRead=()=>{try{return JSON.parse(localStorage.getItem('aureon_profile')||'null')}catch(e){return null}};
+const cfg=window.AUREON_SUPABASE_CONFIG||{};
+const supabaseClient=(window.supabase&&cfg.url&&cfg.anonKey)?window.supabase.createClient(cfg.url,cfg.anonKey):null;
+let currentUser=null,currentProfile=null;
+const accountRead=()=>currentProfile?{name:currentProfile.username||currentUser?.email?.split('@')[0]||'Explorer',country:currentProfile.country_code||'OTHER',wallet:currentProfile.wallet_preference||'later'}:null;
+const authMessage=(id,msg)=>{const el=$(id);if(el)el.textContent=msg||''};
 const refreshAccountButton=()=>{const p=accountRead();$('accountBtn').textContent=p?'👤 '+p.name:'👤 კაბინეტი'};
-refreshAccountButton();
-$('accountBtn').addEventListener('click',()=>{const p=accountRead();if(!p){$('registerDialog').showModal();return;}$('profileName').textContent=p.name;$('profileCountry').textContent=p.country;$('cabinetWalletPreference').textContent=p.wallet;$('accountDialog').showModal()});
-$('registerForm').addEventListener('submit',e=>{e.preventDefault();const p={name:$('displayName').value.trim(),country:$('country').value,wallet:$('walletPreference').value};if(!p.name)return;saveGameState();localStorage.setItem('aureon_profile',JSON.stringify(p));loadGameState();update();refreshAccountButton();$('registerDialog').close();$('accountBtn').click()});
+async function loadPlayerProfile(user){if(!supabaseClient||!user)return;const {data,error}=await supabaseClient.from('player_profiles').select('username,country_code,wallet_preference').eq('user_id',user.id).maybeSingle();if(error){console.error('AUREON profile load:',error.message);currentProfile={username:user.user_metadata?.username||user.email?.split('@')[0]||'Explorer',country_code:user.user_metadata?.country_code||'OTHER',wallet_preference:user.user_metadata?.wallet_preference||'later'};}else{currentProfile=data||{username:user.user_metadata?.username||user.email?.split('@')[0]||'Explorer',country_code:'OTHER',wallet_preference:'later'};}loadGameState();update();refreshAccountButton();}
+function showAccount(){const p=accountRead();if(!p){$('loginDialog').showModal();return;}$('profileName').textContent=p.name;$('profileCountry').textContent=p.country;$('profileEmail').textContent=currentUser?.email||'';$('cabinetWalletPreference').textContent=p.wallet;$('accountDialog').showModal();}
+if(!supabaseClient){$('accountBtn').disabled=true;$('accountBtn').textContent='Supabase config missing';}
+$('accountBtn').addEventListener('click',showAccount);
+$('registerForm').addEventListener('submit',async e=>{e.preventDefault();if(!supabaseClient){authMessage('registerMessage','Supabase კონფიგურაცია ვერ ჩაიტვირთა.');return;}const email=$('registerEmail').value.trim(),password=$('registerPassword').value,name=$('displayName').value.trim();if(name.length<3){authMessage('registerMessage','სახელი მინიმუმ 3 სიმბოლო უნდა იყოს.');return;}authMessage('registerMessage','ანგარიში იქმნება…');const {data,error}=await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:location.href,data:{username:name,country_code:$('country').value,wallet_preference:$('walletPreference').value}}});if(error){authMessage('registerMessage','შეცდომა: '+error.message);return;}if(data.session&&data.user){saveGameState();currentUser=data.user;await loadPlayerProfile(data.user);$('registerDialog').close();showAccount();}else{authMessage('registerMessage','რეგისტრაცია მიღებულია. ელფოსტაზე გამოგზავნილ ბმულზე დააჭირე ანგარიშის გასააქტიურებლად, შემდეგ შედი სისტემაში.');}});
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();if(!supabaseClient){authMessage('loginMessage','Supabase კონფიგურაცია ვერ ჩაიტვირთა.');return;}authMessage('loginMessage','მიმდინარეობს შესვლა…');const {data,error}=await supabaseClient.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});if(error){authMessage('loginMessage','შესვლა ვერ მოხერხდა: '+error.message);return;}currentUser=data.user;await loadPlayerProfile(data.user);$('loginDialog').close();showAccount();});
+$('forgotPasswordBtn').addEventListener('click',async()=>{if(!supabaseClient)return;const email=$('loginEmail').value.trim();if(!email){authMessage('loginMessage','ჯერ ელფოსტა ჩაწერე.');return;}authMessage('loginMessage','აღდგენის ბმული იგზავნება…');const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:location.href});authMessage('loginMessage',error?'შეცდომა: '+error.message:'თუ ეს ელფოსტა რეგისტრირებულია, პაროლის აღდგენის ბმული გამოგზავნილია.');});
+$('passwordUpdateForm').addEventListener('submit',async e=>{e.preventDefault();const password=$('newPassword').value;if(password.length<8){authMessage('passwordUpdateMessage','პაროლი მინიმუმ 8 სიმბოლო უნდა იყოს.');return;}const {error}=await supabaseClient.auth.updateUser({password});if(error){authMessage('passwordUpdateMessage','შეცდომა: '+error.message);return;}authMessage('passwordUpdateMessage','პაროლი წარმატებით შეიცვალა.');setTimeout(()=>$('passwordUpdateDialog').close(),900);});
+$('openLoginBtn').addEventListener('click',()=>{$('registerDialog').close();$('loginDialog').showModal()});
+$('openRegisterBtn').addEventListener('click',()=>{$('loginDialog').close();$('registerDialog').showModal()});
 $('registerCancel').addEventListener('click',()=>$('registerDialog').close());
-$('accountClose').addEventListener('click',()=>$('accountDialog').close());$('logoutBtn').addEventListener('click',()=>{saveGameState();localStorage.removeItem('aureon_profile');resetSessionState();refreshAccountButton();$('accountDialog').close();$('result').textContent='ანგარიშიდან გამოხვედი. შენი ბალანსი შენახულია ანგარიშში; ხელახლა შესასვლელად დააჭირე „კაბინეტს“.';});
+$('loginCancel').addEventListener('click',()=>$('loginDialog').close());
+$('accountClose').addEventListener('click',()=>$('accountDialog').close());
+$('logoutBtn').addEventListener('click',async()=>{saveGameState();const {error}=await supabaseClient.auth.signOut();if(error){$('result').textContent='გასვლა ვერ მოხერხდა: '+error.message;return;}currentUser=null;currentProfile=null;resetSessionState();refreshAccountButton();$('accountDialog').close();$('result').textContent='სესიიდან გამოხვედი. ხელახლა შესასვლელად გამოიყენე ელფოსტა და პაროლი.';});
+if(supabaseClient){supabaseClient.auth.onAuthStateChange((event,session)=>{currentUser=session?.user||null;if(event==='PASSWORD_RECOVERY')$('passwordUpdateDialog').showModal();if(!currentUser){currentProfile=null;refreshAccountButton();}else{Promise.resolve().then(()=>loadPlayerProfile(currentUser));}});supabaseClient.auth.getSession().then(({data})=>{if(data.session?.user){currentUser=data.session.user;loadPlayerProfile(currentUser);}else{currentUser=null;currentProfile=null;refreshAccountButton();}}).catch(err=>console.error('AUREON auth session:',err));}
+refreshAccountButton();
 
 const symbols=['diamond','orb','moon','key','coin','star','joker'];
 const symbolArt={
