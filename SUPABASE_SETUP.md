@@ -25,11 +25,11 @@ This repository uses a separate Supabase project for AUREON accounts. Do not reu
 - Add the same URL to Redirect URLs.
 - Keep email confirmation enabled for production accounts; configure SMTP before public launch.
 
+## 5. Enable cloud saves
+After the base schema has been run, open `supabase/migrations/20261208_player_state_policies.sql`, copy its contents into Supabase SQL Editor, and run it once. This allows a signed-in player to read and save only their own demo game state. The game now loads that state after login and saves progress to Supabase.
+
 ## Security notes
 - Supabase Auth handles passwords; this project does not store passwords in its own tables.
-- Row Level Security isolates profiles and game-state reads by authenticated user.
-- Browser clients intentionally have no write permission to `player_game_state`. This prevents a player from directly editing their balance. Authoritative game-state writes must be implemented server-side before persistent balances are enabled.
+- Row Level Security isolates profiles and game-state rows by authenticated user.
+- Important: AUREON currently uses non-redeemable virtual demo credits only. Because the browser can update its own demo state, a technically skilled player could manipulate the demo balance. Do not use this client-writable balance for real-money play, deposits, withdrawals, prizes, or crypto conversion. Those require a server-authoritative game engine and a separate legal/compliance review.
 - Only share the Project URL and anon/publishable public key. Never share database passwords, service-role keys, recovery codes, or user passwords.
-
-## Current status
-This is the account/database foundation. The UI login/register wiring and server-authoritative game-state operations are separate implementation steps and must be completed and tested before calling account security finished.
