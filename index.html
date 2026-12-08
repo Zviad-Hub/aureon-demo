@@ -113,6 +113,21 @@ body[data-world="2"] .world-badge{border-color:#d49a5c;color:#ffdaa1}
 .portal-reward-note{margin-top:17px;color:#e9c979;font-size:11px;letter-spacing:.08em}
 @media(max-width:600px){.shell{padding:12px 10px 28px}.game{padding:10px 8px}.reels-wrap{padding:7px}.reels{gap:4px}.cell{border-radius:8px}}
 
+
+/* AUREON wallet connection prototype — read-only */
+.wallet-panel{margin:14px 0;background:linear-gradient(145deg,#101d30,#0b1423);border:1px solid #3a506b;border-radius:16px;padding:15px;box-shadow:0 12px 30px #0004}
+.wallet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.wallet-head h3{margin:0;color:var(--gold);font-size:14px;letter-spacing:.06em}
+.wallet-status{font-size:10px;color:var(--muted);border:1px solid var(--line);padding:5px 8px;border-radius:99px}
+.wallet-copy{color:var(--muted);font-size:11px;line-height:1.5;margin:7px 0 12px}
+.wallet-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.wallet-connect{border:1px solid #435875;border-radius:10px;padding:11px 9px;background:linear-gradient(145deg,#1a2b43,#111c2d);color:#f3e6c2;font-weight:750;font-size:12px;text-align:center}
+.wallet-connect:disabled{opacity:.5;cursor:not-allowed}
+.wallet-detail{display:none;margin-top:11px;padding:10px;border:1px solid #3d695e;background:#102a27;border-radius:10px;font-size:11px;color:#c5f2df;line-height:1.6;overflow-wrap:anywhere}
+.wallet-detail.show{display:block}
+.wallet-foot{margin-top:10px;color:#8292a8;font-size:10px;line-height:1.5}
+.wallet-disconnect{margin-top:8px;border:1px solid #5c5260;background:#241e2a;color:#e9d9e8;border-radius:8px;padding:7px 10px;font-size:10px}
+@media(max-width:600px){.wallet-panel{padding:12px}.wallet-buttons{gap:7px}.wallet-connect{font-size:11px;padding:10px 5px}}
 </style>
 </head>
 <body>
@@ -131,7 +146,21 @@ body[data-world="2"] .world-badge{border-color:#d49a5c;color:#ffdaa1}
  <div class="stat"><small data-i="spins">თამაშები</small><strong id="spins">0</strong></div>
  <div class="stat"><small data-i="totalWin">მოგებული კრედიტები</small><strong id="totalWin">0</strong></div>
 </div>
-<main class="game">
+
+<section class="wallet-panel" aria-labelledby="walletTitle">
+ <div class="wallet-head"><h3 id="walletTitle">AUREON · CRYPTO WALLET</h3><span class="wallet-status" id="walletStatus">არ არის დაკავშირებული</span></div>
+ <p class="wallet-copy">დააკავშირე შენი საფულე მისამართისა და ქსელის სანახავად. ამ დემო ვერსიაში ტრანზაქციები და კრიპტოს კრედიტებად გადაცვლა გამორთულია.</p>
+ <div class="wallet-buttons">
+  <button class="wallet-connect" type="button" data-wallet="binance">🟡 Binance Wallet</button>
+  <button class="wallet-connect" type="button" data-wallet="okx">⚫ OKX Wallet</button>
+  <button class="wallet-connect" type="button" data-wallet="metamask">🦊 MetaMask</button>
+  <button class="wallet-connect" type="button" data-wallet="injected">◇ სხვა EVM საფულე</button>
+ </div>
+ <div class="wallet-detail" id="walletDetail" aria-live="polite"></div>
+ <div class="wallet-foot">უსაფრთხოება: არასოდეს შეიყვანო Seed Phrase ან პირადი გასაღები AUREON-ში. დაკავშირება მხოლოდ საჯარო მისამართსა და ქსელს კითხულობს; ხელმოწერას ან თანხის გადარიცხვას არ ითხოვს. WalletConnect-ის QR/Deep Link ინტეგრაცია დაემატება ოფიციალური Project ID-ის შექმნის შემდეგ.</div>
+ <button class="wallet-disconnect" id="walletClear" type="button" hidden>კავშირის ინფორმაციის გასუფთავება</button>
+</section>
+\n<main class="game">
  <div class="world-head"><div><div class="world-title" id="worldTitle">The Origin</div><div class="world-sub" id="worldDesc">Where every journey begins</div></div><div class="world-badge" id="worldLevel">WORLD 01 / 03</div></div>
  <div class="world-scene" id="worldScene" aria-hidden="true"></div>
  <div class="reels-wrap"><div class="reels" id="reels" aria-label="5 by 3 game grid"></div></div>
@@ -208,7 +237,37 @@ function chooseChest(i){if(!portalOpen)return;portalOpen=false;$('portalChoice')
 document.querySelectorAll('.line-choice').forEach(btn=>btn.addEventListener('click',()=>{if(busy)return;const row=Number(btn.dataset.line);if(selectedLines.includes(row)){if(selectedLines.length===1){$('result').textContent='მინიმუმ ერთი სათამაშო ზოლი უნდა იყოს ჩართული.';return}selectedLines=selectedLines.filter(x=>x!==row)}else{selectedLines.push(row);selectedLines.sort()}document.querySelectorAll('.line-choice').forEach(b=>{const on=selectedLines.includes(Number(b.dataset.line));b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});$('result').textContent='ჩართულია '+selectedLines.length+' სათამაშო ზოლი.';update()}));$('spinBtn').addEventListener('click',spin);$('bet').addEventListener('change',update);$('soundBtn').addEventListener('click',async()=>{soundOn=!soundOn;$('soundBtn').textContent=soundOn?'♫ ხმა: ჩართულია':'♫ ხმა: გამორთ.';$('soundBtn').setAttribute('aria-pressed',String(soundOn));if(soundOn){try{const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)throw new Error('Web Audio unavailable');audioCtx=audioCtx||new AudioContextClass();if(audioCtx.state==='suspended')await audioCtx.resume();if(audioCtx.state!=='running')throw new Error('Audio context did not start');await playTone(660,.24,'sine',.09);setTimeout(()=>playTone(880,.2,'triangle',.07),170)}catch(e){soundOn=false;$('soundBtn').textContent='♫ ხმა მიუწვდომელია';$('soundBtn').setAttribute('aria-pressed','false')}}});$('closeBigWin').addEventListener('click',closeWinCelebration);$('bigWin').addEventListener('click',e=>{if(e.target===$('bigWin'))closeWinCelebration()});document.querySelectorAll('.world').forEach((b,i)=>b.addEventListener('click',()=>{if(i<=unlocked){world=i;update()}else{$('result').textContent=language==='ka'?'ეს სამყარო ჯერ ჩაკეტილია.':'This world is not unlocked yet.'}}));document.querySelectorAll('.portal-chest').forEach((b)=>b.addEventListener('click',()=>chooseChest(Number(b.dataset.chest))));
 $('rulesBtn').addEventListener('click',()=>$('rules').showModal());$('closeRules').addEventListener('click',()=>$('rules').close());$('guideBtn').addEventListener('click',()=>$('tutorial').showModal());$('startTutorial').addEventListener('click',()=>{$('tutorial').close();freeTutorialSpin=true;$('result').textContent='უფასო საცდელი დატრიალება მზადაა — დააჭირე ოქროს ღილაკს.';update();});$('skipTutorial').addEventListener('click',()=>$('tutorial').close());
 $('langBtn').addEventListener('click',()=>{language=language==='ka'?'en':'ka';$('langBtn').textContent=language==='ka'?'EN':'ქარ';document.documentElement.lang=language;document.querySelectorAll('[data-i]').forEach(el=>{const key=el.dataset.i;if(translations[language][key])el.textContent=translations[language][key]});$('rulesBtn').querySelector('span').textContent=translations[language].rules;$('worldTitle').textContent=worlds[world].title;$('worldDesc').textContent=worlds[world].desc;update()});
-renderGrid(randomGrid());update();if(!sessionStorage.getItem('aureon_tutorial_seen')){$('tutorial').showModal();sessionStorage.setItem('aureon_tutorial_seen','1');}
+
+async function connectWallet(kind){
+ const status=$('walletStatus'),detail=$('walletDetail');
+ const injected=window.ethereum;
+ const providers=(injected&&Array.isArray(injected.providers))?injected.providers:(injected?[injected]:[]);
+ let provider=null,label='';
+ if(kind==='binance'){provider=providers.find(p=>p.isBinance)||window.BinanceChain||null;label='Binance Wallet';}
+ else if(kind==='okx'){provider=providers.find(p=>p.isOKX)||window.okxwallet?.ethereum||window.okxwallet||null;label='OKX Wallet';}
+ else if(kind==='metamask'){provider=providers.find(p=>p.isMetaMask&&!p.isBinance&&!p.isOKX)||null;label='MetaMask';}
+ else{provider=providers[0]||window.okxwallet?.ethereum||window.BinanceChain||null;label='EVM Wallet';}
+ if(!provider||typeof provider.request!=='function'){status.textContent='საფულე ვერ მოიძებნა';detail.textContent=label+' ვერ მოიძებნა ამ ბრაუზერში. გახსენი AUREON შესაბამისი საფულის აპის DApp ბრაუზერიდან ან გამოიყენე WalletConnect-ის მომდევნო ვერსია.';detail.classList.add('show');return;}
+ status.textContent='დაკავშირება…';
+ try{
+  const accounts=await provider.request({method:'eth_requestAccounts'});
+  if(!accounts||!accounts.length)throw new Error('No account returned');
+  const chainId=await provider.request({method:'eth_chainId'});
+  const chainNames={'0x1':'Ethereum Mainnet','0x89':'Polygon','0xa':'Optimism','0xa4b1':'Arbitrum One','0x2105':'Base','0x38':'BNB Smart Chain','0x64':'Gnosis','0x5':'Goerli Testnet','0xaa36a7':'Sepolia Testnet'};
+  const address=accounts[0],short=address.slice(0,6)+'…'+address.slice(-4);
+  const network=chainNames[String(chainId).toLowerCase()]||('Chain ID '+parseInt(chainId,16));
+  status.textContent='დაკავშირებულია';
+  detail.innerHTML='<strong>'+label+'</strong><br>მისამართი: <code>'+short+'</code><br>ქსელი: '+network+'<br><span style="color:#9ddfc4">მხოლოდ წაკითხვის რეჟიმი · ტრანზაქციები გამორთულია</span>';
+  detail.classList.add('show');$('walletClear').hidden=false;
+  if(provider.on){
+   provider.on('accountsChanged',acc=>{if(!acc||!acc.length){status.textContent='კავშირი შეწყდა';detail.classList.remove('show');$('walletClear').hidden=true;}else{detail.innerHTML='<strong>'+label+'</strong><br>მისამართი: <code>'+acc[0].slice(0,6)+'…'+acc[0].slice(-4)+'</code><br>ქსელი: '+network+'<br><span style="color:#9ddfc4">მხოლოდ წაკითხვის რეჟიმი · ტრანზაქციები გამორთულია</span>';}});
+   provider.on('chainChanged',()=>{status.textContent='ქსელი შეიცვალა — ხელახლა დააკავშირე';});
+  }
+ }catch(error){status.textContent='კავშირი ვერ შედგა';detail.textContent=error&&error.code===4001?'მომხმარებელმა უარყო დაკავშირების მოთხოვნა.':'საფულესთან დაკავშირება ვერ მოხერხდა. სცადე ხელახლა.';detail.classList.add('show');}
+}
+document.querySelectorAll('[data-wallet]').forEach(btn=>btn.addEventListener('click',()=>connectWallet(btn.dataset.wallet)));
+$('walletClear').addEventListener('click',()=>{$('walletStatus').textContent='არ არის დაკავშირებული';$('walletDetail').classList.remove('show');$('walletDetail').textContent='';$('walletClear').hidden=true;});
+\nrenderGrid(randomGrid());update();if(!sessionStorage.getItem('aureon_tutorial_seen')){$('tutorial').showModal();sessionStorage.setItem('aureon_tutorial_seen','1');}
 })();
 </script>
 </body></html>
