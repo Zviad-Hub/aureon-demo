@@ -33,3 +33,14 @@ After the base schema has been run, open `supabase/migrations/20261208_player_st
 - Row Level Security isolates profiles and game-state rows by authenticated user.
 - Important: AUREON currently uses non-redeemable virtual demo credits only. Because the browser can update its own demo state, a technically skilled player could manipulate the demo balance. Do not use this client-writable balance for real-money play, deposits, withdrawals, prizes, or crypto conversion. Those require a server-authoritative game engine and a separate legal/compliance review.
 - Only share the Project URL and anon/publishable public key. Never share database passwords, service-role keys, recovery codes, or user passwords.
+
+
+## 6. Prepare the server-authoritative demo credit ledger
+1. Open `supabase/migrations/20261209_demo_credit_ledger.sql` in this repository.
+2. Copy the complete SQL into the AUREON Supabase project's SQL Editor and run it once.
+3. Confirm that `demo_credit_accounts` and `demo_credit_ledger` appear in Table Editor.
+4. This migration is only the protected ledger foundation. It does not credit any account by itself.
+5. The browser must never call `credit_verified_sepolia_demo`. A trusted server-side verifier must first validate the Sepolia transaction and then call this function using the server-only service-role credential.
+6. Never paste a service-role key, database password, wallet private key, or seed phrase into GitHub files, browser code, or ChatGPT.
+
+The current browser-only Sepolia checker is a display/verification prototype, not a secure deposit processor. Do not treat its success message as authorization to credit an account. The existing `player_game_state` balance remains a client-writable demo value and must not be used for redeemable value or cash-out.
