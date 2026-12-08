@@ -4,5 +4,5 @@
 // Never put a service_role key in this file or in browser code.
 window.AUREON_SUPABASE_CONFIG = {
   url: "https://ftfntbkpksjjyrpillmq.supabase.co",
-  anonKey: "YOUR_SUPABASE_ANON_PUBLIC_KEY"
+  anonKey: "sb_publishable_QXQeoBBP-I4mbVqI1Ky5mA_vI05--vt"
 };
