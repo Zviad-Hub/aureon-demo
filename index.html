@@ -534,10 +534,10 @@ function setWalletOwnershipResult(message,kind=''){
 }
 async function verifyAureonWalletOwnership(){
  if(!connectedWallet){setWalletOwnershipResult('ჯერ დააკავშირე საფულე AUREON-თან.','error');return;}
- if(!$('walletNetwork').textContent.toLowerCase().includes('sepolia')){setWalletOwnershipResult('ხელმოწერამდე საფულე Sepolia Testnet-ზე გადაიყვანე.','error');return;}
  if(!supabaseClient||!currentUser){setWalletOwnershipResult('ჯერ შედი AUREON-ის ანგარიშში.','error');return;}
  const provider=activeWalletProvider||getInjectedWallet();
- if(!provider||typeof provider.request!=='function'){setWalletOwnershipResult('საფულის ხელმოწერის პროვაიდერი ვერ მოიძებნა. გახსენი AUREON OKX-ის ჩაშენებულ ბრაუზერში და ხელახლა დააკავშირე საფულე.','error');return;}
+ if(!provider||typeof provider.request!=='function'){setWalletOwnershipResult('საფულის ხელმოწერის პროვაიდერი ვერ მოიძებნა. გახსენი საფულე და ხელახლა დააკავშირე.','error');return;}
+ try{const actualChainId=normalizeChainId(await provider.request({method:'eth_chainId'}));if(actualChainId!=='0xaa36a7'){setWalletOwnershipResult('ხელმოწერამდე საფულე Sepolia Testnet-ზე გადაიყვანე. მიმდინარე ქსელი: '+walletNetworkName(actualChainId),'error');return;}}catch(networkError){setWalletOwnershipResult('საფულის ქსელის შემოწმება ვერ მოხერხდა: '+(networkError?.message||'უცნობი შეცდომა'),'error');return;}
  walletOwnershipBtn.disabled=true;
  setWalletOwnershipResult('ვქმნი ერთჯერად დადასტურების შეტყობინებას…');
  try{
