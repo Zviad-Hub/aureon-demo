@@ -197,12 +197,16 @@ body.menu-open{overflow:hidden}
  <div class="wallet-buttons"><button type="button" class="wallet-connect" id="walletConnectBtn">საფულის დაკავშირება</button><button type="button" class="wallet-connect" id="walletSepoliaBtn" hidden>Sepolia ქსელზე გადასვლა</button><button type="button" class="wallet-connect" id="walletDisconnectBtn" disabled>კავშირის გასუფთავება</button></div>
  <div class="wallet-detail" id="walletDetail" aria-live="polite"><div>მისამართი: <strong id="walletAddress">—</strong></div><div>ქსელი: <strong id="walletNetwork">—</strong></div></div>
  <div class="wallet-check">
+  <button type="button" class="wallet-connect" id="walletOwnershipBtn">საფულის მფლობელობის დადასტურება</button>
+  <div id="walletOwnershipResult" class="wallet-check-result" role="status" aria-live="polite">დაადასტურე, რომ ეს საფულე შენ გეკუთვნის. საჭიროა მხოლოდ ტექსტური ხელმოწერა — ტრანზაქცია არ შესრულდება.</div>
+ </div>
+ <div class="wallet-check">
   <label for="sepoliaTxHash">Sepolia ტრანზაქციის Hash</label>
   <input id="sepoliaTxHash" class="wallet-check-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="66">
   <button type="button" class="wallet-connect" id="sepoliaCheckBtn">ტრანზაქციის შემოწმება</button>
   <div id="sepoliaCheckResult" class="wallet-check-result" role="status" aria-live="polite">შეიყვანე მიღებული ტრანზაქციის Hash. შემოწმება მხოლოდ Sepolia Testnet-ზე მუშაობს.</div>
  </div>
- <div class="wallet-foot">სატესტო ეტაპი: მხოლოდ მისამართისა და ქსელის ნახვა. დეპოზიტი, USDT, ტრანზაქციის ხელმოწერა და გატანა გამორთულია. „კავშირის გასუფთავება“ მხოლოდ AUREON-ის ეკრანს ასუფთავებს; საფულის ნებართვის გაუქმება თავად საფულის პარამეტრებიდან ხდება.</div>
+ <div class="wallet-foot">სატესტო ეტაპი: საფულის მფლობელობა მოწმდება მხოლოდ ტექსტური ხელმოწერით (personal_sign); ეს არ არის ტრანზაქცია და თანხას არ გადაადგილებს. დეპოზიტი, USDT და გატანა გამორთულია. „კავშირის გასუფთავება“ მხოლოდ AUREON-ის ეკრანს ასუფთავებს; საფულის ნებართვის გაუქმება თავად საფულის პარამეტრებიდან ხდება.</div>
 </section>
 
 <main class="game">
@@ -390,6 +394,47 @@ async function checkSepoliaTransaction(){
  }
 }
 sepoliaCheckBtn.addEventListener('click',checkSepoliaTransaction);
+
+// Prove wallet ownership with a short-lived server challenge and a text-only personal_sign.
+const walletOwnershipBtn=$('walletOwnershipBtn');
+const walletOwnershipResult=$('walletOwnershipResult');
+function setWalletOwnershipResult(message,kind=''){
+ walletOwnershipResult.textContent=message;
+ walletOwnershipResult.className='wallet-check-result'+(kind?' '+kind:'');
+}
+async function verifyAureonWalletOwnership(){
+ if(!connectedWallet){setWalletOwnershipResult('ჯერ დააკავშირე საფულე AUREON-თან.','error');return;}
+ if(!$('walletNetwork').textContent.toLowerCase().includes('sepolia')){setWalletOwnershipResult('ხელმოწერამდე საფულე Sepolia Testnet-ზე გადაიყვანე.','error');return;}
+ if(!supabaseClient||!currentUser){setWalletOwnershipResult('ჯერ შედი AUREON-ის ანგარიშში.','error');return;}
+ const provider=activeWalletProvider||getInjectedWallet();
+ if(!provider||typeof provider.request!=='function'){setWalletOwnershipResult('საფულის ხელმოწერის პროვაიდერი ვერ მოიძებნა. გახსენი AUREON OKX-ის ჩაშენებულ ბრაუზერში და ხელახლა დააკავშირე საფულე.','error');return;}
+ walletOwnershipBtn.disabled=true;
+ setWalletOwnershipResult('ვქმნი ერთჯერად დადასტურების შეტყობინებას…');
+ try{
+  const {data:challenge,error:challengeError}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'create_wallet_challenge',walletAddress:connectedWallet}});
+  if(challengeError||!challenge?.nonce||!challenge?.message){
+   throw new Error(challenge?.error||challengeError?.message||'სერვერმა ვერ შექმნა დადასტურების შეტყობინება.');
+  }
+  const currentAccounts=await provider.request({method:'eth_accounts'});
+  if(!currentAccounts?.length||currentAccounts[0].toLowerCase()!==connectedWallet.toLowerCase()){
+   throw new Error('საფულის აქტიური ანგარიში შეიცვალა. ხელახლა დააკავშირე სწორი საფულე.');
+  }
+  const messageHex='0x'+Array.from(new TextEncoder().encode(challenge.message)).map(b=>b.toString(16).padStart(2,'0')).join('');
+  setWalletOwnershipResult('OKX-ში დაადასტურე მხოლოდ ტექსტური ხელმოწერა. ტრანზაქცია არ იგზავნება.');
+  const signature=await provider.request({method:'personal_sign',params:[messageHex,connectedWallet]});
+  const {data:verification,error:verificationError}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'verify_wallet_signature',walletAddress:connectedWallet,nonce:challenge.nonce,signature}});
+  if(verificationError||verification?.walletVerified!==true){
+   throw new Error(verification?.error||verificationError?.message||'ხელმოწერა ვერ დადასტურდა.');
+  }
+  setWalletOwnershipResult('დადასტურებულია ✓ ეს საფულე მიბმულია შენს AUREON ანგარიშზე. თანხა არ გადარიცხულა.','success');
+ }catch(error){
+  console.error('AUREON wallet ownership verification:',error);
+  setWalletOwnershipResult(error?.code===4001?'ხელმოწერა უარყავი — საფულე არ შეცვლილა.':(error?.message||'მფლობელობის დადასტურება ვერ შესრულდა.'),'error');
+ }finally{
+  walletOwnershipBtn.disabled=false;
+ }
+}
+walletOwnershipBtn.addEventListener('click',verifyAureonWalletOwnership);
 $('walletConnectBtn').addEventListener('click',connectAureonWallet);
 async function switchAureonToSepolia(){
  const button=$('walletSepoliaBtn');
