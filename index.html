@@ -499,11 +499,13 @@ img,svg,video,canvas{max-width:100%}
  if(game&&shell&&!shell.contains(game))shell.appendChild(game);
  document.body.appendChild(overlay);
  document.body.appendChild(toggle);
- toggle.style.cssText += ';position:fixed!important;top:max(12px,env(safe-area-inset-top))!important;right:max(12px,env(safe-area-inset-right))!important;left:auto!important;bottom:auto!important;z-index:2147483647!important;display:flex!important;pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important;';
- overlay.style.cssText += ';position:fixed!important;inset:0!important;z-index:2147483646!important;';
+ toggle.style.cssText += ';position:fixed!important;top:max(12px,env(safe-area-inset-top))!important;right:max(12px,env(safe-area-inset-right))!important;left:auto!important;bottom:auto!important;z-index:10001!important;display:flex!important;pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important;';
+ overlay.style.cssText += ';position:fixed!important;inset:0!important;z-index:10000!important;';
  toggle.setAttribute('aria-haspopup','dialog');
  const openMenu=()=>{
   overlay.hidden=false;
+  toggle.style.visibility='hidden';
+  toggle.style.pointerEvents='none';
   document.body.classList.add('menu-open');
   toggle.setAttribute('aria-expanded','true');
   toggle.setAttribute('aria-label','მენიუს დახურვა');
@@ -511,6 +513,8 @@ img,svg,video,canvas{max-width:100%}
  };
  const closeMenu=()=>{
   overlay.hidden=true;
+  toggle.style.visibility='visible';
+  toggle.style.pointerEvents='auto';
   document.body.classList.remove('menu-open');
   toggle.setAttribute('aria-expanded','false');
   toggle.setAttribute('aria-label','მენიუს გახსნა');
