@@ -375,6 +375,59 @@ img,svg,video,canvas{max-width:100%}
 .stats{display:grid!important;visibility:visible!important;opacity:1!important}
 .stats>.stat{display:block!important;visibility:visible!important}
 .game{display:block!important;visibility:visible!important;opacity:1!important}
+ 
+/* Compact dashboard directly beneath the reels */
+.game .stats.game-stats{
+ position:relative;z-index:2;
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:7px;margin:8px 0;padding:0;max-width:none;
+}
+.game .stats.game-stats>.stat{
+ display:flex!important;align-items:center;justify-content:space-between;
+ gap:8px;min-width:0;min-height:0;padding:7px 10px;
+ border-radius:10px;text-align:left;
+}
+.game .stats.game-stats .stat small{
+ display:block;min-width:0;font-size:9px;line-height:1.2;
+ letter-spacing:.035em;text-transform:none;
+}
+.game .stats.game-stats .stat strong{
+ display:block;flex:0 0 auto;margin:0;font-size:17px;line-height:1.15;
+}
+.game .stats.game-stats .balance-stat strong{font-size:19px}
+.game .stats.game-stats .balance-feedback{display:none}
+.game .line-picker{
+ position:relative;z-index:2;display:grid;
+ grid-template-columns:auto minmax(0,1fr);align-items:center;
+ gap:6px 10px;margin:7px 0 9px;padding:8px 10px;
+}
+.game .line-label{margin:0;white-space:nowrap;font-size:11px;line-height:1.2}
+.game .line-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;min-width:0}
+.game .line-choice{
+ min-width:0;min-height:34px;padding:7px 4px;
+ display:flex;align-items:center;justify-content:center;
+ border-radius:8px;font-size:11px;line-height:1.1;white-space:nowrap;
+}
+.game .line-hint{grid-column:1/-1;margin:0;text-align:center;font-size:9px;line-height:1.25}
+.game .controls{position:relative;z-index:2;margin-top:7px;gap:8px}
+.game .spin{padding:11px 14px}
+.game .betbox{gap:6px;padding:6px 8px}
+.game .cost-note{margin-top:6px;font-size:10px}
+.reels{position:relative}
+.cell.row-win:after{display:none!important}
+.payline-overlay{
+ position:absolute;z-index:5;height:3px;transform:translateY(-50%);
+ border-radius:999px;pointer-events:none;
+ background:linear-gradient(90deg,#fff9d7,#ffd45c 48%,#fff4b0);
+ box-shadow:0 0 5px #fff,0 0 12px #ffc84c,0 0 20px #ffb52e;
+}
+@media(max-width:380px){
+ .game .line-picker{grid-template-columns:1fr;gap:6px}
+ .game .line-label{text-align:center}
+ .game .stats.game-stats>.stat{padding:7px 8px}
+ .game .stats.game-stats .stat small{font-size:8px}
+ .game .stats.game-stats .stat strong{font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -395,11 +448,6 @@ img,svg,video,canvas{max-width:100%}
 <div class="hero-art" aria-hidden="true"><svg viewBox="0 0 720 190" role="img"><defs><linearGradient id="horizonGold" x1="0" x2="1"><stop stop-color="#8d642d"/><stop offset=".5" stop-color="#ffe7a0"/><stop offset="1" stop-color="#8d642d"/></linearGradient><radialGradient id="horizonGlow"><stop stop-color="#f5d98b" stop-opacity=".8"/><stop offset="1" stop-color="#f5d98b" stop-opacity="0"/></radialGradient><linearGradient id="crystalFill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff4c9"/><stop offset=".35" stop-color="#d9ad59"/><stop offset=".7" stop-color="#4f9b8c"/><stop offset="1" stop-color="#17394b"/></linearGradient></defs><ellipse cx="360" cy="148" rx="260" ry="35" fill="url(#horizonGlow)"/><path d="M0 150 Q100 105 190 145 T360 140 T540 140 T720 145" fill="none" stroke="#9a7845" stroke-opacity=".45"/><path d="M0 164 Q120 130 240 160 T480 155 T720 160" fill="none" stroke="#d6b56e" stroke-opacity=".3"/><path d="M360 22 L395 91 L360 151 L325 91Z" fill="url(#crystalFill)" stroke="#f6df9b" stroke-width="1.2"/><path d="M360 22 L360 151 L325 91Z" fill="#f8e4a7" fill-opacity=".28"/><path d="M360 22 L395 91 L360 151Z" fill="#68c6b0" fill-opacity=".24"/><path d="M250 87 L269 123 L250 151 L231 123Z" fill="url(#crystalFill)" opacity=".68"/><path d="M470 82 L488 119 L470 145 L452 119Z" fill="url(#crystalFill)" opacity=".68"/><g fill="#f5d98b"><circle cx="174" cy="67" r="2"/><circle cx="550" cy="55" r="2"/><circle cx="210" cy="35" r="1.5"/><circle cx="510" cy="28" r="1.5"/><circle cx="300" cy="65" r="1.4"/><circle cx="430" cy="42" r="1.4"/></g><path d="M360 0V18 M340 91H380" stroke="url(#horizonGold)" stroke-opacity=".6"/></svg></div>
 <h1>Discover the Unknown</h1><p data-i="subtitle">აღმოაჩინე სამი სამყარო. ითამაშე მარტივად — მხოლოდ ვირტუალური კრედიტებით.</p></section>
 <div class="helpbar"><span><strong>პირველად თამაშობ?</strong> აქ ყველაფერი საცდელია — რეალური ფული არ გამოიყენება.</span><button class="small-btn" id="guideBtn">როგორ ვითამაშო?</button></div>
-
-<div class="stats">
- <div class="stat balance-stat" id="balanceCard"><small data-i="balance">ვირტუალური ბალანსი</small><strong id="balance">1,000</strong><div class="balance-feedback" id="balanceFeedback">ვირტუალური კრედიტები</div></div>
- <div class="stat"><small data-i="totalWin">მოგებული კრედიტები</small><strong id="totalWin">0</strong></div>
-</div>
 
 <section class="wallet-panel" aria-labelledby="walletTitle">
  <div class="wallet-head"><h3 id="walletTitle">AUREON WALLET</h3><span class="wallet-status" id="walletStatus">არ არის დაკავშირებული</span></div>
@@ -457,8 +505,12 @@ img,svg,video,canvas{max-width:100%}
  <div class="world-head"><div><div class="world-title" id="worldTitle">The Origin</div><div class="world-sub" id="worldDesc">Where every journey begins</div></div><div class="world-badge" id="worldLevel">WORLD 01 / 03</div></div>
  <div class="world-scene" id="worldScene" aria-hidden="true"></div>
  <div class="reels-wrap"><div class="reels" id="reels" aria-label="5 by 3 game grid"></div></div>
-  <div class="controls"><button class="spin" id="spinBtn">დატრიალება</button><div class="betbox"><label for="bet" data-i="stake">ერთი დატრიალების ფასი</label><select id="bet"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option><option value="25">25</option></select><span style="font-size:10px;color:#9ba8bc">კრედიტი</span></div></div><div class="cost-note" id="costNote">სრული ღირებულება: 30 კრედიტი · 10 × 3 ზოლი</div>
+ <div class="stats game-stats">
+  <div class="stat balance-stat" id="balanceCard"><small data-i="balance">ვირტუალური ბალანსი</small><strong id="balance">1,000</strong><div class="balance-feedback" id="balanceFeedback">ვირტუალური კრედიტები</div></div>
+  <div class="stat"><small data-i="totalWin">მოგებული კრედიტები</small><strong id="totalWin">0</strong></div>
+ </div>
  <div class="line-picker" id="linePicker"><span class="line-label">აირჩიე სათამაშო ზოლები</span><div class="line-options"><button type="button" class="line-choice active" data-line="0" aria-pressed="true">ზოლი 1</button><button type="button" class="line-choice active" data-line="1" aria-pressed="true">ზოლი 2</button><button type="button" class="line-choice active" data-line="2" aria-pressed="true">ზოლი 3</button></div><div class="line-hint">ჩართული ზოლები ოქროსფერია. მოგებული ზოლი დატრიალების შემდეგ გადაიხაზება.</div></div>
+ <div class="controls"><button class="spin" id="spinBtn">დატრიალება</button><div class="betbox"><label for="bet" data-i="stake">ერთი დატრიალების ფასი</label><select id="bet"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option><option value="25">25</option></select><span style="font-size:10px;color:#9ba8bc">კრედიტი</span></div></div><div class="cost-note" id="costNote">სრული ღირებულება: 30 კრედიტი · 10 × 3 ზოლი</div>
 <div class="bonus-banner" id="bonusBanner" role="status"></div><div class="result" id="result" aria-live="polite">აირჩიე ფსონი და დააჭირე „დატრიალებას“</div>
  <div class="world-sub" style="text-align:center;margin:0 0 8px">მიზანი: ერთ ჰორიზონტალურ ხაზზე შეაგროვე 3 ან მეტი ერთნაირი სიმბოლო.</div>
  
@@ -1143,7 +1195,31 @@ const translations={
  en:{rules:'Rules',subtitle:'Explore three worlds. Test your luck. Play with virtual credits.',balance:'Virtual balance',spins:'Spins',totalWin:'Credits won',stake:'STAKE',journey:'YOUR JOURNEY',journeyText:'Every spin adds to your discovery progress. Unlock new worlds as you explore.',portal:'MYSTERY PORTAL',portalText:'Reach 8 discoveries to unlock a treasure choice.',demoNotice:'DEMO VERSION:',demoText:'Virtual credits only. No real money, deposits, or withdrawals. This prototype is not a certified gambling product and does not represent verified winning probabilities.',rulesTitle:'How to play',rulesBody:'This is a 5×3 slot-style demo. Choose a virtual stake and press SPIN. Three or more matching symbols on a horizontal line award virtual credits. Rewards are in-demo points only.',rule1:'Starting balance: 500 virtual credits.',rule2:'Credits cannot be purchased or withdrawn.',rule3:'Outcomes use a demo random generator; RTP and probabilities are not certified.',close:'Close'},
  ka:{rules:'წესები',subtitle:'აღმოაჩინე სამი სამყარო. გამოსცადე იღბალი. ითამაშე ვირტუალური კრედიტებით.',balance:'ვირტუალური ბალანსი',spins:'თამაშები',totalWin:'მოგებული კრედიტები',stake:'ფსონი',journey:'შენი მოგზაურობა',journeyText:'ყოველი თამაში გაძლევს პროგრესს. გახსენი შემდეგი სამყარო დაგროვილი გამოცდილებით.',portal:'საიდუმლო პორტალი',portalText:'მიაღწიე 8 აღმოჩენას და გახსენი საგანძურის არჩევანი.',demoNotice:'სადემონსტრაციო ვერსია:',demoText:'მხოლოდ ვირტუალური კრედიტებია. რეალური ფული, დეპოზიტი ან განაღდება არ გამოიყენება. ეს დემო არ არის სერტიფიცირებული სათამაშო პროდუქტი და მოგების ალბათობებს არ წარმოადგენს.',rulesTitle:'თამაშის წესები',rulesBody:'ეს არის 5×3 სლოტის სტილის სადემონსტრაციო თამაში. აირჩიე ვირტუალური ფსონი და დააჭირე SPIN-ს. სამი ან მეტი ერთნაირი სიმბოლო ჰორიზონტალურ ხაზზე იძლევა ვირტუალურ ჯილდოს. ჯილდოები მხოლოდ ამ დემოს შიდა ქულებია.',rule1:'საწყისი საჩუქარი: 500 ვირტუალური კრედიტი.',rule2:'კრედიტების შეძენა ან განაღდება შეუძლებელია.',rule3:'შედეგები შემთხვევითი დემო-გენერაციით იქმნება; RTP/ალბათობები სერტიფიცირებული არ არის.',close:'დახურვა'}
 };
-function renderGrid(grid,winning=[],winningRows=[]){const root=$('reels');root.innerHTML='';for(let r=0;r<3;r++)for(let c=0;c<5;c++){const d=document.createElement('div');d.className='cell'+(winning.includes(r+':'+c)?' win':'')+(winningRows.includes(r)?' row-win':'');const art=document.createElement('span');art.className='symbol-art';art.innerHTML=symbolArt[grid[r][c]];d.appendChild(art);root.appendChild(d)}}
+function renderGrid(grid,winning=[],winningRows=[]){
+ const root=$('reels');root.innerHTML='';
+ for(let r=0;r<3;r++)for(let c=0;c<5;c++){
+  const d=document.createElement('div');
+  d.className='cell'+(winning.includes(r+':'+c)?' win':'')+(winningRows.includes(r)?' row-win':'');
+  const art=document.createElement('span');art.className='symbol-art';art.innerHTML=symbolArt[grid[r][c]];
+  d.appendChild(art);root.appendChild(d);
+ }
+ if(winning.length&&winningRows.length){
+  const rootRect=root.getBoundingClientRect();
+  winningRows.forEach(r=>{
+   const cols=winning.filter(key=>Number(key.split(':')[0])===r).map(key=>Number(key.split(':')[1])).filter(Number.isFinite);
+   if(!cols.length)return;
+   const firstCol=Math.min(...cols),lastCol=Math.max(...cols);
+   const first=root.children[r*5+firstCol],last=root.children[r*5+lastCol];
+   if(!first||!last)return;
+   const a=first.getBoundingClientRect(),b=last.getBoundingClientRect();
+   const line=document.createElement('span');line.className='payline-overlay';
+   line.style.left=(a.left-rootRect.left+a.width/2)+'px';
+   line.style.top=(a.top-rootRect.top+a.height/2)+'px';
+   line.style.width=(b.left+b.width/2-(a.left+a.width/2))+'px';
+   root.appendChild(line);
+  });
+ }
+}
 function randomGrid(){return Array.from({length:3},()=>Array.from({length:5},()=>{const roll=Math.random();if(world===1&&roll<0.09)return 'joker';if(world===2){if(roll<0.09)return 'diamond';if(roll<0.145)return 'joker'}if(world===0&&roll<0.055)return 'joker';return symbols[Math.floor(Math.random()*(symbols.length-1))]}))}
 function format(n){return Number(n).toLocaleString(language==='ka'?'ka-GE':'en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
 function update(){ $('balance').textContent=format(balance);$('totalWin').textContent=format(totalWin);$('progressBar').style.width=Math.min(100,discoveries/8*100)+'%';$('progressNote').textContent=discoveries+' / 8 აღმოჩენა';$('worldTitle').textContent=worlds[world].title;$('worldDesc').textContent=worlds[world].desc;$('worldLevel').textContent='WORLD 0'+(world+1)+' / 03';document.body.dataset.world=String(world);document.querySelectorAll('.world').forEach((b,i)=>b.classList.toggle('active',i===world));$('spinBtn').textContent=freeTutorialSpin?'უფასო ცდა':freeBonusSpins?'ბონუს ცდა ('+freeBonusSpins+')':'დატრიალება';$('costNote').textContent=freeTutorialSpin?'უფასო საცდელი დატრიალება':freeBonusSpins?'შემდეგი დატრიალება უფასოა · ბონუს ცდები: '+freeBonusSpins:'ერთი დატრიალების სრული ფასი: '+Number($('bet').value)+' კრედიტი — ზოლების რაოდენობა ფასს არ ზრდის.';saveGameState();}
