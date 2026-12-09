@@ -558,7 +558,7 @@ img,svg,video,canvas{max-width:100%}
  <div class="portal-reward-note" id="portalRewardNote">ჯილდო დამოკიდებულია არჩეულ ფსონზე</div></div></div>
  <div class="fx-layer" id="fxLayer" aria-hidden="true"></div><div class="bigwin" id="bigWin" role="dialog" aria-modal="true"><div class="bigwin-card"><strong id="bigWinTitle">BIG WIN!</strong><span id="bigWinSubtitle" style="display:none">საგანძური შენია!</span><span id="bigWinAmount">+0 AUC</span><button id="closeBigWin">გაგრძელება</button></div></div>
 
-<dialog id="tutorial"><h2>როგორ ვითამაშო?</h2><p>თამაში არის 5×3 დაფა და იყენებს მხოლოდ ვირტუალურ AUC.</p><ol><li><strong>აირჩიე ფსონი</strong> — აირჩიე AUC რაოდენობა ერთი დატრიალებისთვის.</li><li><strong>აირჩიე სათამაშო ზოლები</strong> — ჩართე 1, 2 ან 3 ჰორიზონტალური ზოლი. ფსონი მთლიანად ერთ დატრიალებაზეა და ზოლების რაოდენობა ფასს არ ზრდის.</li><li><strong>დაატრიალე</strong> — დააჭირე ოქროს ღილაკს „დატრიალება“.</li><li><strong>ნახე შედეგი</strong> — ერთ ჰორიზონტალურ ზოლზე გვერდიგვერდ 3 ან მეტი შესაბამისი სიმბოლო ვირტუალურ ჯილდოს იძლევა.</li></ol><p><strong>სიმბოლოების კოეფიციენტები:</strong> 💎 ბრილიანტი ×5.2 · 🔮 სფერო ×3.9 · 🌙 მთვარე ×3.25 · 🗝️ გასაღები ×2.6 · 🪙 მონეტა ×1.95 · ⭐ ვარსკვლავი ×1.3.</p><p><strong>🃏 ჯოკერი</strong> ცვლის ჩვეულებრივ სიმბოლოს და ამ ხაზის ჯილდოს აორმაგებს. ბონუს დატრიალება გაიცემა მხოლოდ მერვე დატრიალებაზე, თუ ის მომგებიანია; სკივრის ჯილდო არჩეულ ფსონზეა დამოკიდებული.</p><p>საწყისი ბალანსია 500 AUC. მათი შეძენა ან განაღდება შეუძლებელია. შედეგები დემო-გენერატორით იქმნება; მოგების ალბათობები და RTP სერტიფიცირებული არ არის.</p><div class="tutorial-actions"><button class="primary" id="startTutorial">უფასო საცდელი დატრიალება</button><button class="close" id="skipTutorial">დახურვა</button></div></dialog>
+<dialog id="tutorial"><h2>როგორ ვითამაშო?</h2><p>თამაში არის 5×3 დაფა და იყენებს მხოლოდ ვირტუალურ AUC.</p><ol><li><strong>აირჩიე ფსონი</strong> — აირჩიე AUC რაოდენობა ერთი დატრიალებისთვის.</li><li><strong>აირჩიე სათამაშო ზოლები</strong> — ჩართე 1, 2 ან 3 ჰორიზონტალური ზოლი. ფსონი მთლიანად ერთ დატრიალებაზეა და ზოლების რაოდენობა ფასს არ ზრდის.</li><li><strong>დაატრიალე</strong> — დააჭირე ოქროს ღილაკს „დატრიალება“.</li><li><strong>ნახე შედეგი</strong> — ერთ ჰორიზონტალურ ზოლზე გვერდიგვერდ 3 ან მეტი შესაბამისი სიმბოლო ვირტუალურ ჯილდოს იძლევა.</li></ol><p><strong>სიმბოლოების კოეფიციენტები:</strong> 💎 ბრილიანტი ×5.2 · 🔮 სფერო ×3.9 · 🌙 მთვარე ×3.25 · 🗝️ გასაღები ×2.6 · 🪙 მონეტა ×1.95 · ⭐ ვარსკვლავი ×1.3.</p><p><strong>🃏 ჯოკერი</strong> ცვლის ჩვეულებრივ სიმბოლოს და ამ ხაზის ჯილდოს აორმაგებს. ბონუს დატრიალება გაიცემა მხოლოდ მერვე დატრიალებაზე, თუ ის მომგებიანია; სკივრის ჯილდო დამოკიდებულია ბოლო მოგებული თამაშის ფსონზე და ჩაირიცხება ბალანსზე.</p><p>საწყისი ბალანსია 500 AUC. მათი შეძენა ან განაღდება შეუძლებელია. შედეგები დემო-გენერატორით იქმნება; მოგების ალბათობები და RTP სერტიფიცირებული არ არის.</p><div class="tutorial-actions"><button class="primary" id="startTutorial">უფასო საცდელი დატრიალება</button><button class="close" id="skipTutorial">დახურვა</button></div></dialog>
 <script src="supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -1242,7 +1242,7 @@ function applyAureonLanguage(){
  document.querySelectorAll('.line-choice').forEach((e,i)=>e.textContent=en?'Line '+(i+1):'ზოლი '+(i+1));
  const d=$('tutorial');if(d)d.innerHTML=en?
  '<h2>How to play</h2><p>This is a 5×3 demo game using AUC only.</p><ol><li><strong>Choose your stake</strong> — select AUC for one spin.</li><li><strong>Choose paylines</strong> — enable 1, 2, or 3 horizontal lines. The stake is charged once per spin; lines do not increase the cost.</li><li><strong>Spin</strong> — press the gold SPIN button.</li><li><strong>Check the result</strong> — 3 or more matching symbols in a row award AUC.</li></ol><p><strong>Multipliers:</strong> 💎 Diamond ×5.2 · 🔮 Orb ×3.9 · 🌙 Moon ×3.25 · 🗝️ Key ×2.6 · 🪙 Coin ×1.95 · ⭐ Star ×1.3.</p><p><strong>🃏 Joker</strong> substitutes for a regular symbol and doubles that line reward. A bonus spin is awarded on every eighth spin if it wins; chest rewards depend on the stake.</p><p>Starting balance: 1,000 AUC. AUC cannot be purchased or withdrawn. Outcomes use a demo random generator; RTP and probabilities are not certified.</p><div class="tutorial-actions"><button class="primary" id="startTutorial">Free demo spin</button><button class="close" id="skipTutorial">Close</button></div>':
- '<h2>როგორ ვითამაშო?</h2><p>თამაში არის 5×3 დაფა და იყენებს მხოლოდ ვირტუალურ AUC.</p><ol><li><strong>აირჩიე ფსონი</strong> — აირჩიე AUC რაოდენობა ერთი დატრიალებისთვის.</li><li><strong>აირჩიე სათამაშო ზოლები</strong> — ჩართე 1, 2 ან 3 ჰორიზონტალური ზოლი. ფსონი მთლიანად ერთ დატრიალებაზეა და ზოლების რაოდენობა ფასს არ ზრდის.</li><li><strong>დაატრიალე</strong> — დააჭირე ოქროს ღილაკს „დატრიალება“.</li><li><strong>ნახე შედეგი</strong> — ერთ ჰორიზონტალურ ზოლზე გვერდიგვერდ 3 ან მეტი შესაბამისი სიმბოლო ვირტუალურ ჯილდოს იძლევა.</li></ol><p><strong>სიმბოლოების კოეფიციენტები:</strong> 💎 ბრილიანტი ×5.2 · 🔮 სფერო ×3.9 · 🌙 მთვარე ×3.25 · 🗝️ გასაღები ×2.6 · 🪙 მონეტა ×1.95 · ⭐ ვარსკვლავი ×1.3.</p><p><strong>🃏 ჯოკერი</strong> ცვლის ჩვეულებრივ სიმბოლოს და ამ ხაზის ჯილდოს აორმაგებს. ბონუს დატრიალება გაიცემა მხოლოდ მერვე დატრიალებაზე, თუ ის მომგებიანია; სკივრის ჯილდო არჩეულ ფსონზეა დამოკიდებული.</p><p>საწყისი ბალანსია 500 AUC. მათი შეძენა ან განაღდება შეუძლებელია. შედეგები დემო-გენერატორით იქმნება; მოგების ალბათობები და RTP სერტიფიცირებული არ არის.</p><div class="tutorial-actions"><button class="primary" id="startTutorial">უფასო საცდელი დატრიალება</button><button class="close" id="skipTutorial">დახურვა</button></div>';
+ '<h2>როგორ ვითამაშო?</h2><p>თამაში არის 5×3 დაფა და იყენებს მხოლოდ ვირტუალურ AUC.</p><ol><li><strong>აირჩიე ფსონი</strong> — აირჩიე AUC რაოდენობა ერთი დატრიალებისთვის.</li><li><strong>აირჩიე სათამაშო ზოლები</strong> — ჩართე 1, 2 ან 3 ჰორიზონტალური ზოლი. ფსონი მთლიანად ერთ დატრიალებაზეა და ზოლების რაოდენობა ფასს არ ზრდის.</li><li><strong>დაატრიალე</strong> — დააჭირე ოქროს ღილაკს „დატრიალება“.</li><li><strong>ნახე შედეგი</strong> — ერთ ჰორიზონტალურ ზოლზე გვერდიგვერდ 3 ან მეტი შესაბამისი სიმბოლო ვირტუალურ ჯილდოს იძლევა.</li></ol><p><strong>სიმბოლოების კოეფიციენტები:</strong> 💎 ბრილიანტი ×5.2 · 🔮 სფერო ×3.9 · 🌙 მთვარე ×3.25 · 🗝️ გასაღები ×2.6 · 🪙 მონეტა ×1.95 · ⭐ ვარსკვლავი ×1.3.</p><p><strong>🃏 ჯოკერი</strong> ცვლის ჩვეულებრივ სიმბოლოს და ამ ხაზის ჯილდოს აორმაგებს. ბონუს დატრიალება გაიცემა მხოლოდ მერვე დატრიალებაზე, თუ ის მომგებიანია; სკივრის ჯილდო დამოკიდებულია ბოლო მოგებული თამაშის ფსონზე და ჩაირიცხება ბალანსზე.</p><p>საწყისი ბალანსია 500 AUC. მათი შეძენა ან განაღდება შეუძლებელია. შედეგები დემო-გენერატორით იქმნება; მოგების ალბათობები და RTP სერტიფიცირებული არ არის.</p><div class="tutorial-actions"><button class="primary" id="startTutorial">უფასო საცდელი დატრიალება</button><button class="close" id="skipTutorial">დახურვა</button></div>';
  document.querySelectorAll('[data-i]').forEach(e=>{const k=e.dataset.i;if(translations[language][k])e.textContent=translations[language][k];});
 
  // Complete the visible wallet, game controls, world cards and footer localization.
@@ -1370,7 +1370,7 @@ let selectedLines=[0,1,2];
   consecutiveMisses=num(v.consecutiveMisses,0);
   world=Math.min(2,Math.floor(num(v.world,0)));
   unlocked=Math.min(2,Math.floor(num(v.unlocked,0)));
-  portalOpen=!!v.portalOpen;
+  portalOpen=false;
   freeTutorialSpin=false;
   freeBonusSpins=0;
   if(Array.isArray(v.selectedLines)){
@@ -1415,7 +1415,7 @@ function showBoardWin(amount){const wrap=document.querySelector('.reels-wrap');c
 function showBigWin(amount){$('bigWinTitle').textContent='BIG WIN!';$('bigWinSubtitle').style.display='none';$('bigWin').querySelector('.bigwin-card').classList.remove('treasure-win');$('bigWinAmount').textContent='+'+format(amount)+' ვირტუალური AUC';$('bigWin').classList.add('show');sparkle(70);playJackpotSound()}
 function showTreasureWin(amount){const card=$('bigWin').querySelector('.bigwin-card');$('bigWinTitle').textContent='YOU WON!';$('bigWinSubtitle').textContent='✦ საგანძური შენია! ✦';$('bigWinSubtitle').style.display='block';$('bigWinAmount').textContent='+'+format(amount)+' ვირტუალური AUC';card.classList.add('treasure-win');$('bigWin').classList.add('show');sparkle(125);playTreasureSound()}
 function closeWinCelebration(){$('bigWin').classList.remove('show');$('bigWin').querySelector('.bigwin-card').classList.remove('treasure-win');$('bigWinTitle').textContent='BIG WIN!';$('bigWinSubtitle').style.display='none'}
-let treasureBusy=false,pendingTreasureClaimId=null;
+let treasureBusy=false,pendingTreasureClaimId=null,pendingTreasureChestIndex=null;
 async function openTreasurePortal(){
  const {data,error}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'get_treasure_options'}});
  if(error||!data?.ok||data.eligible!==true||!Array.isArray(data.prizes)||data.prizes.length!==3){
@@ -1441,7 +1441,7 @@ async function spin(){
  if(!authReady||(currentUser&&!playerDataReady)){$('result').textContent='ანგარიშის მონაცემები იტვირთება — მოიცადე წამი.';return}
  if(!currentUser){$('result').textContent='თამაშისთვის საჭიროა რეგისტრაცია ან ანგარიშში შესვლა.';$('loginDialog').showModal();return}
  if(soundOn&&audioCtx&&audioCtx.state!=='running')audioCtx.resume().catch(()=>{});
- if(busy)return;
+ if(busy||treasureBusy)return;
  const stake=Number($('bet').value);
  if(!Number.isSafeInteger(stake)||![5,10,20,25,50,100,250,500,1000].includes(stake)){$('result').textContent='ფსონის მნიშვნელობა არასწორია.';return}
  if(balance<stake){$('result').textContent='არასაკმარისი AUC. საჭიროა '+stake+' AUC.';return}
@@ -1500,9 +1500,11 @@ async function spin(){
 async function chooseChest(i){
  if(!currentUser){$('loginDialog').showModal();return}
  if(!portalOpen||treasureBusy||![0,1,2].includes(i))return;
+ if(pendingTreasureChestIndex!==null&&pendingTreasureChestIndex!==i)return;
  treasureBusy=true;
  pendingTreasureClaimId=pendingTreasureClaimId||crypto.randomUUID();
- document.querySelectorAll('.portal-chest').forEach(button=>button.disabled=true);
+ pendingTreasureChestIndex=i;
+ document.querySelectorAll('.portal-chest').forEach((button,index)=>button.disabled=index!==i);
  $('result').textContent=language==='en'?'The server is confirming your treasure reward…':'სერვერი ამოწმებს სკივრის ჯილდოს…';
  try{
   const {data,error}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'claim_treasure',claimId:pendingTreasureClaimId,chestIndex:i}});
@@ -1510,7 +1512,7 @@ async function chooseChest(i){
   const rewardAmount=Number(data.rewardAmount);
   if(!Number.isSafeInteger(rewardAmount)||rewardAmount<=0||!Number.isFinite(Number(data.balance)))throw new Error('სერვერის დაბრუნებული ჯილდოს მონაცემები არასწორია.');
   balance=Number(data.balance);
-  portalOpen=false;pendingTreasureClaimId=null;
+  portalOpen=false;pendingTreasureClaimId=null;pendingTreasureChestIndex=null;
   $('portalChoice').classList.remove('show');
   update();flashBalance(rewardAmount);showTreasureWin(rewardAmount);
   $('result').textContent=(language==='en'?'Treasure credited: +':'საგანძურის ჯილდო ჩაირიცხა: +')+format(rewardAmount)+' AUC';
@@ -1518,7 +1520,7 @@ async function chooseChest(i){
   let message=error?.message||'სერვერთან კავშირი ვერ შედგა.';
   try{const response=error?.context;if(response&&typeof response.clone==='function'){const payload=await response.clone().json();if(payload?.error)message=payload.error;}}catch(_){}
   $('result').textContent=message+' შეგიძლია იგივე სკივრზე ხელახლა სცადო.';
-  document.querySelectorAll('.portal-chest').forEach(button=>button.disabled=false);
+  document.querySelectorAll('.portal-chest').forEach((button,index)=>button.disabled=index!==pendingTreasureChestIndex);
   await loadDemoCreditBalance();
  }finally{treasureBusy=false;}
 }
