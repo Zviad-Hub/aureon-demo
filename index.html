@@ -1230,6 +1230,61 @@ function applyAureonLanguage(){
  '<h2>How to play</h2><p>This is a 5×3 demo game using virtual credits only.</p><ol><li><strong>Choose your stake</strong> — select credits for one spin.</li><li><strong>Choose paylines</strong> — enable 1, 2, or 3 horizontal lines. The stake is charged once per spin; lines do not increase the cost.</li><li><strong>Spin</strong> — press the gold SPIN button.</li><li><strong>Check the result</strong> — 3 or more matching symbols in a row award virtual credits.</li></ol><p><strong>Multipliers:</strong> 💎 Diamond ×5.2 · 🔮 Orb ×3.9 · 🌙 Moon ×3.25 · 🗝️ Key ×2.6 · 🪙 Coin ×1.95 · ⭐ Star ×1.3.</p><p><strong>🃏 Joker</strong> substitutes for a regular symbol and doubles that line reward. A bonus spin is awarded on every eighth spin if it wins; chest rewards depend on the stake.</p><p>Starting balance: 1,000 virtual credits. Credits cannot be purchased or withdrawn. Outcomes use a demo random generator; RTP and probabilities are not certified.</p><div class="tutorial-actions"><button class="primary" id="startTutorial">Free demo spin</button><button class="close" id="skipTutorial">Close</button></div>':
  '<h2>როგორ ვითამაშო?</h2><p>თამაში არის 5×3 დაფა და იყენებს მხოლოდ ვირტუალურ კრედიტებს.</p><ol><li><strong>აირჩიე ფსონი</strong> — აირჩიე კრედიტების რაოდენობა ერთი დატრიალებისთვის.</li><li><strong>აირჩიე სათამაშო ზოლები</strong> — ჩართე 1, 2 ან 3 ჰორიზონტალური ზოლი. ფსონი მთლიანად ერთ დატრიალებაზეა და ზოლების რაოდენობა ფასს არ ზრდის.</li><li><strong>დაატრიალე</strong> — დააჭირე ოქროს ღილაკს „დატრიალება“.</li><li><strong>ნახე შედეგი</strong> — ერთ ჰორიზონტალურ ზოლზე გვერდიგვერდ 3 ან მეტი შესაბამისი სიმბოლო ვირტუალურ ჯილდოს იძლევა.</li></ol><p><strong>სიმბოლოების კოეფიციენტები:</strong> 💎 ბრილიანტი ×5.2 · 🔮 სფერო ×3.9 · 🌙 მთვარე ×3.25 · 🗝️ გასაღები ×2.6 · 🪙 მონეტა ×1.95 · ⭐ ვარსკვლავი ×1.3.</p><p><strong>🃏 ჯოკერი</strong> ცვლის ჩვეულებრივ სიმბოლოს და ამ ხაზის ჯილდოს აორმაგებს. ბონუს დატრიალება გაიცემა მხოლოდ მერვე დატრიალებაზე, თუ ის მომგებიანია; სკივრის ჯილდო არჩეულ ფსონზეა დამოკიდებული.</p><p>საწყისი ბალანსია 1,000 ვირტუალური კრედიტი. მათი შეძენა ან განაღდება შეუძლებელია. შედეგები დემო-გენერატორით იქმნება; მოგების ალბათობები და RTP სერტიფიცირებული არ არის.</p><div class="tutorial-actions"><button class="primary" id="startTutorial">უფასო საცდელი დატრიალება</button><button class="close" id="skipTutorial">დახურვა</button></div>';
  document.querySelectorAll('[data-i]').forEach(e=>{const k=e.dataset.i;if(translations[language][k])e.textContent=translations[language][k];});
+
+ // Complete the visible wallet, game controls, world cards and footer localization.
+ const put=(sel,v)=>{const e=document.querySelector(sel);if(e)e.textContent=v;};
+ const walletFoot=document.querySelectorAll('.wallet-panel .wallet-foot');
+ const footKa=[
+  '0.001 Sepolia ETH = 100 დემო-კრედიტი. გადარიცხვა შესრულდება მხოლოდ შენი საფულის თანხმობით. გამოიყენება მხოლოდ სატესტო ETH.',
+  'მოთხოვნა გაიგზავნება მხოლოდ ანგარიშზე შენახულ, დადასტურებულ საფულეზე. საკომისიო 1%-ია. ეს არის მოთხოვნის რიგი და არა ავტომატური გადარიცხვა; თანხა გადაირიცხება მხოლოდ შემოწმებისა და ადმინისტრატორის დამტკიცების შემდეგ. Sepolia ETH-ს რეალური ფულადი ღირებულება არ აქვს.',
+  '1% საკომისიო გამოითვლება მოთხოვნის გაგზავნისას.',
+  'მიმღები საფულე: '
+ ];
+ const footEn=[
+  '0.001 Sepolia ETH = 100 demo credits. The transfer happens only after you approve it in your wallet. Test ETH only.',
+  'Requests are sent only to the verified wallet saved to your account. The fee is 1%. This is a request queue, not an automatic transfer; funds are sent only after review and administrator approval. Sepolia ETH has no real monetary value.',
+  'The 1% fee is calculated when you submit the request.',
+  'Receiving wallet: '
+ ];
+ // Replace full paragraph text only; keep the live wallet address node intact.
+ if(walletFoot[0])walletFoot[0].textContent=en?footEn[0]:footKa[0];
+ if(walletFoot[1])walletFoot[1].textContent=en?footEn[1]:footKa[1];
+ if(walletFoot[2])walletFoot[2].textContent=en?footEn[2]:footKa[2];
+ const labels=[
+  ['#walletProviderWrap',en?'Choose wallet':'საფულის არჩევა'],
+  ['label[for="withdrawalType"]',en?'Withdrawal type':'გატანის ტიპი'],
+  ['label[for="withdrawalCredits"]',en?'Requested credits':'მოთხოვნილი კრედიტები'],
+  ['.deposit-balance',en?'Confirmed test credits: ':'დადასტურებული სატესტო კრედიტები: '],
+  ['.wallet-technical summary',en?'Technical checks — administrator only':'ტექნიკური შემოწმება — მხოლოდ ადმინისტრატორისთვის'],
+  ['.wallet-technical>p',en?'These fields are not needed by users. Manually entering a hash is for developer testing only.':'ეს ველები მომხმარებლისთვის საჭირო არ არის. Hash-ის ხელით შეყვანა მხოლოდ დეველოპერული ტესტირებისთვისაა.'],
+  ['label[for="sepoliaTxHash"]',en?'Sepolia transaction hash':'Sepolia ტრანზაქციის Hash'],
+  ['label[for="treasuryTxHash"]',en?'AUREON test treasury transaction hash':'AUREON-ის სატესტო სახაზინო გადარიცხვის Hash'],
+  ['#sepoliaCheckResult',en?'Technical transaction check on Sepolia.':'Sepolia ტრანზაქციის ტექნიკური შემოწმება.'],
+  ['#treasuryCheckResult',en?'Technical check on Sepolia Testnet only.':'ტექნიკური შემოწმება მხოლოდ Sepolia Testnet-ზე.'],
+  ['#walletOwnershipResult',en?'Press Verify and follow the request shown in your wallet. No funds will be transferred.':'დააჭირე დადასტურებას და მიჰყევი საფულის ეკრანზე გამოჩენილ მოთხოვნებს. თანხა არ გადაირიცხება.'],
+  ['#depositResult',en?'Connect and verify your wallet before adding credits.':'დაუკავშირე და დაადასტურე შენი საფულე შევსებამდე.'],
+  ['#withdrawalResult',en?'A verified wallet is required for withdrawals.':'გატანისთვის საჭიროა დადასტურებული საფულე.'],
+  ['#walletSavedLinkStatus',en?'Sign in to check your saved wallet.':'შენახული საფულის შესამოწმებლად შედი ანგარიშში.'],
+  ['#closeBigWin',en?'Continue':'გაგრძელება'],
+  ['#bigWinSubtitle',en?'The treasure is yours!':'საგანძური შენია!'],
+  ['#portalRewardNote',en?'Reward depends on your selected stake.':'ჯილდო დამოკიდებულია არჩეულ ფსონზე']
+ ];
+ labels.forEach(([sel,v])=>put(sel,v));
+ const type=$('withdrawalType');
+ if(type&&type.options.length>=2){type.options[0].textContent=en?'Refund my verified deposit':'ჩემი დადასტურებული დეპოზიტის დაბრუნება';type.options[1].textContent=en?'Game winnings — temporarily unavailable':'თამაშში მოგებული კრედიტები — დროებით მიუწვდომელია';}
+ const amount=$('depositCreditBalance');if(amount&&amount.parentElement)amount.parentElement.firstChild.textContent=en?'Confirmed test credits: ':'დადასტურებული სატესტო კრედიტები: ';
+ document.querySelectorAll('.world').forEach((b,i)=>{const names=en?[['The Origin','First light'],['The Beyond','Hidden wonders'],['The Vault','Ancient treasures']][i]:[['დასაწყისი','პირველი ნათება'],['საზღვრის მიღმა','დამალული საოცრებები'],['საგანძურის სამყარო','უძველესი საგანძური']][i];if(names){const n=b.querySelector('b'),sm=b.querySelector('small');if(n)n.textContent=names[0];if(sm)sm.textContent=names[1];}});
+ put('.worlds+.extras .panel h3',en?'YOUR JOURNEY':'შენი მოგზაურობა');
+ put('.worlds+.extras .panel p',en?'Every spin adds to your discovery progress. Unlock new worlds as you explore.':'ყოველი თამაში გაძლევს პროგრესს. გახსენი შემდეგი სამყარო დაგროვილი გამოცდილებით.');
+ put('.notice strong',en?'DEMO VERSION:':'სადემონსტრაციო ვერსია:');
+ const notice=$('.notice span');if(notice)notice.textContent=en?'Virtual credits only. No real money, deposits, or withdrawals. This prototype is not a certified gambling product and does not represent verified winning probabilities.':'მხოლოდ ვირტუალური კრედიტებია. რეალური ფული, დეპოზიტი ან განაღდება არ გამოიყენება. ეს დემო არ არის სერტიფიცირებული სათამაშო პროდუქტი და მოგების ალბათობებს არ წარმოადგენს.';
+ const footer=$('.footer');if(footer)footer.innerHTML=en?'<strong>AUREON</strong> · Discover the Unknown<br>Entertainment prototype · Virtual credits only · 18+ concept':'<strong>AUREON</strong> · აღმოაჩინე უცნობი<br>გასართობი პროტოტიპი · მხოლოდ ვირტუალური კრედიტები · 18+';
+ put('.hero .eyebrow','✦  '+(en?'A WORLD BEYOND THE ORDINARY':'სამყარო ჩვეულებრივის მიღმა')+'  ✦');
+ put('.hero h1',en?'Discover the Unknown':'აღმოაჩინე უცნობი');
+ const sound=$('soundBtn');if(sound)sound.textContent=en?(soundOn?'♫ Sound: on':'♫ Sound: off'):(soundOn?'♫ ხმა: ჩართულია':'♫ ხმა: გამორთ.');
+ const spin=$('spinBtn');if(spin)spin.textContent=en?'SPIN':'დატრიალება';
+ const betLabel=document.querySelector('.betbox span');if(betLabel)betLabel.textContent=en?'Credits':'კრედიტი';
+
  $('langBtn').textContent=en?'ქარ':'EN';document.documentElement.lang=language;
 }
 
