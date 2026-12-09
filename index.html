@@ -206,6 +206,19 @@ body.menu-open{overflow:hidden}
 }
 
 
+
+/* Keep balance and all play instructions inside the game board */
+.game>.game-balance{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:0 0 12px;padding:10px 16px;border:1px solid rgba(224,190,112,.28);border-radius:13px;background:linear-gradient(110deg,rgba(210,166,78,.13),rgba(16,28,43,.78))}
+.game>.game-balance small{display:block;font-size:11px;letter-spacing:.04em}
+.game>.game-balance strong{display:block;font-size:clamp(22px,3vw,30px);line-height:1.15}
+.game>.game-balance .balance-feedback{font-size:10px;opacity:.8}
+.game>.line-picker,.game>.controls,.game>.cost-note,.game>.result{max-width:100%}
+.game>.line-picker{margin-top:10px}
+@media(max-width:600px){
+ .game>.game-balance{margin-bottom:9px;padding:8px 11px}
+ .game>.game-balance strong{font-size:23px}
+}
+
 /* AUREON responsive layout: desktop, laptop, tablet and mobile */
 html,body{width:100%;max-width:100%;overflow-x:hidden}
 .shell{width:min(100%,1280px);padding-inline:clamp(10px,2.2vw,24px)}
@@ -438,7 +451,19 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!menuOverla
 const quickActions=$('menuQuickActions'),menuContent=$('menuContent');
 // Quick-action buttons are already inside the drawer; keep their IDs stable for app handlers.
 const statsNode=document.querySelector('.stats');
-if(statsNode){const secondaryStats=[...statsNode.children].filter(node=>!node.classList.contains('balance-stat'));const menuStats=document.createElement('div');menuStats.className='stats';secondaryStats.forEach(node=>menuStats.appendChild(node));menuContent.appendChild(menuStats);}
+const gameBoard=document.querySelector('.game');
+if(statsNode){
+ const secondaryStats=[...statsNode.children].filter(node=>!node.classList.contains('balance-stat'));
+ const menuStats=document.createElement('div');menuStats.className='stats';
+ secondaryStats.forEach(node=>menuStats.appendChild(node));
+ if(secondaryStats.length)menuContent.appendChild(menuStats);
+ const balanceCard=statsNode.querySelector('.balance-stat');
+ if(balanceCard&&gameBoard){
+  balanceCard.classList.add('game-balance');
+  gameBoard.prepend(balanceCard);
+ }
+ statsNode.remove();
+}
 ['wallet-panel','helpbar','worlds','extras','notice','footer'].forEach(cls=>{const node=document.querySelector('.'+cls);if(node)menuContent.appendChild(node);});
 
 const cfg=window.AUREON_SUPABASE_CONFIG||{};
