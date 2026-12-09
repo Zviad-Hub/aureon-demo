@@ -339,6 +339,8 @@ img,svg,video,canvas{max-width:100%}
 /* Slightly smaller reel symbols for more breathing room */
 .cell .symbol-art{width:64%;height:64%}
 @media(max-width:600px){.cell .symbol-art{width:68%;height:68%}}
+
+#withdrawalPanel label{display:block;color:#d9c58f;font-size:12px;margin:10px 0 6px}#withdrawalPanel .wallet-provider-select,#withdrawalPanel .wallet-check-input{width:100%;min-width:0}#withdrawalPanel .wallet-connect{width:100%;margin-top:10px}#withdrawalPanel .wallet-foot{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -385,7 +387,21 @@ img,svg,video,canvas{max-width:100%}
   <div id="depositResult" class="wallet-check-result" role="status" aria-live="polite">დაუკავშირე და დაადასტურე შენი საფულე შევსებამდე.</div>
   <div class="deposit-balance">დადასტურებული სატესტო კრედიტები: <strong id="depositCreditBalance">0</strong></div>
  </div>
- <div class="wallet-foot">გატანა ამ დემო ვერსიაში გამორთულია. სატესტო კრედიტებს ფულადი ღირებულება არ აქვს და მათი განაღდება შეუძლებელია.</div>
+ <div class="wallet-check" id="withdrawalPanel">
+  <div class="deposit-heading">გატანის მოთხოვნა · Sepolia სატესტო ქსელი</div>
+  <p class="wallet-foot">მოთხოვნა გაიგზავნება მხოლოდ ანგარიშზე შენახულ, დადასტურებულ საფულეზე. საკომისიო 1%-ია. ეს არის მოთხოვნის რიგი და არა ავტომატური გადარიცხვა; თანხა გადაირიცხება მხოლოდ შემოწმებისა და ადმინისტრატორის დამტკიცების შემდეგ. Sepolia ETH-ს რეალური ფულადი ღირებულება არ აქვს.</p>
+  <label for="withdrawalType">გატანის ტიპი</label>
+  <select id="withdrawalType" class="wallet-provider-select">
+   <option value="deposit_refund">ჩემი დადასტურებული დეპოზიტის დაბრუნება</option>
+   <option value="game_winnings">თამაშში მოგებული კრედიტები</option>
+  </select>
+  <label for="withdrawalCredits">მოთხოვნილი კრედიტები</label>
+  <input id="withdrawalCredits" class="wallet-check-input" type="number" min="2" step="1" inputmode="numeric" placeholder="მაგ. 100">
+  <div class="wallet-foot" id="withdrawalEstimate">1% საკომისიო გამოითვლება მოთხოვნის გაგზავნისას.</div>
+  <div class="wallet-foot">მიმღები საფულე: <strong id="withdrawalWallet">ჯერ არ არის მიბმული</strong></div>
+  <button type="button" class="wallet-connect" id="withdrawalSubmitBtn">გატანის მოთხოვნის გაგზავნა</button>
+  <div id="withdrawalResult" class="wallet-check-result" role="status" aria-live="polite">გატანისთვის საჭიროა დადასტურებული საფულე.</div>
+ </div>
  <details class="wallet-check wallet-technical">
   <summary>ტექნიკური შემოწმება — მხოლოდ ადმინისტრატორისთვის</summary>
   <p class="wallet-foot">ეს ველები მომხმარებლისთვის საჭირო არ არის. Hash-ის ხელით შეყვანა მხოლოდ დეველოპერული ტესტირებისთვისაა.</p>
@@ -985,7 +1001,39 @@ document.querySelectorAll('.line-choice').forEach(btn=>btn.addEventListener('cli
 $('guideBtn').addEventListener('click',()=>$('tutorial').showModal());$('startTutorial').addEventListener('click',()=>{if(!authReady||!currentUser){$('tutorial').close();$('loginDialog').showModal();return}$('tutorial').close();freeTutorialSpin=true;$('result').textContent='უფასო საცდელი დატრიალება მზადაა — დააჭირე ოქროს ღილაკს.';update();});$('skipTutorial').addEventListener('click',()=>$('tutorial').close());
 $('langBtn').addEventListener('click',()=>{language=language==='ka'?'en':'ka';$('langBtn').textContent=language==='ka'?'EN':'ქარ';document.documentElement.lang=language;document.querySelectorAll('[data-i]').forEach(el=>{const key=el.dataset.i;if(translations[language][key])el.textContent=translations[language][key]});$('worldTitle').textContent=worlds[world].title;$('worldDesc').textContent=worlds[world].desc;update()});
 
-loadGameState();renderGrid(randomGrid());update();if(portalOpen)$('portalChoice').classList.add('show');window.addEventListener('pagehide',saveGameState);window.addEventListener('beforeunload',saveGameState);
+
+const withdrawalType=$('withdrawalType');
+const withdrawalCredits=$('withdrawalCredits');
+const withdrawalSubmitBtn=$('withdrawalSubmitBtn');
+const withdrawalResult=$('withdrawalResult');
+function updateWithdrawalEstimate(){
+ const amount=Number(withdrawalCredits?.value||0);
+ const fee=Number.isSafeInteger(amount)&&amount>1?Math.max(1,Math.ceil(amount*.01)):0;
+ $('withdrawalEstimate').textContent=fee?('მოთხოვნა: '+amount+' კრედიტი · 1% საკომისიო: '+fee+' · წმინდა მოთხოვნა: '+(amount-fee)+' კრედიტი'):'1% საკომისიო გამოითვლება მოთხოვნის გაგზავნისას.';
+ $('withdrawalWallet').textContent=linkedWalletAddress||'ჯერ არ არის მიბმული';
+}
+withdrawalCredits?.addEventListener('input',updateWithdrawalEstimate);
+withdrawalType?.addEventListener('change',updateWithdrawalEstimate);
+withdrawalSubmitBtn?.addEventListener('click',async()=>{
+ if(!currentUser||!supabaseClient){withdrawalResult.textContent='ჯერ შედი AUREON ანგარიშში.';withdrawalResult.className='wallet-check-result error';return;}
+ const amount=Number(withdrawalCredits.value);
+ if(!Number.isSafeInteger(amount)||amount<=1){withdrawalResult.textContent='შეიყვანე მინიმუმ 2 მთელი კრედიტი.';withdrawalResult.className='wallet-check-result error';return;}
+ if(!linkedWalletAddress){withdrawalResult.textContent='ჯერ დააკავშირე და ხელმოწერით დაადასტურე საფულე.';withdrawalResult.className='wallet-check-result error';return;}
+ withdrawalSubmitBtn.disabled=true;
+ withdrawalResult.textContent='სერვერი ამოწმებს უფლებამოსილ კრედიტებს და შენახულ საფულეს…';
+ withdrawalResult.className='wallet-check-result';
+ try{
+  const {data,error}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'create_withdrawal_request',requestType:withdrawalType.value,credits:amount}});
+  if(error||!data?.ok)throw new Error(data?.error||error?.message||'მოთხოვნა ვერ შეიქმნა.');
+  const r=data.request;
+  withdrawalResult.textContent='მოთხოვნა მიღებულია ✓ № '+r.request_id+' · მოთხოვნილი: '+r.credits_requested+' · საკომისიო: '+r.fee_credits+' · წმინდა: '+r.credits_net+' კრედიტი · სტატუსი: მოლოდინში. თანხა ჯერ არ გადარიცხულა.';
+  withdrawalResult.className='wallet-check-result success';
+ }catch(error){
+  withdrawalResult.textContent=error.message||'გატანის მოთხოვნა ვერ შესრულდა.';
+  withdrawalResult.className='wallet-check-result error';
+ }finally{withdrawalSubmitBtn.disabled=false;}
+});
+\nloadGameState();renderGrid(randomGrid());update();if(portalOpen)$('portalChoice').classList.add('show');window.addEventListener('pagehide',saveGameState);window.addEventListener('beforeunload',saveGameState);
 })();
 </script>
 
