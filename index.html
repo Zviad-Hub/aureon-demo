@@ -721,6 +721,7 @@ async function restoreSavedWalletConnection(){
  if(walletRestoreAttempted)return;
  walletRestoreAttempted=true;
  walletRestoreInProgress=true;
+ let walletRestoreSucceeded=false;
  const savedType=(()=>{try{return localStorage.getItem(WALLET_CONNECTION_KEY)||'';}catch(e){return '';}})();
  const matchesSaved=accounts=>(Array.isArray(accounts)?accounts:[]).some(a=>{
   const address=String(a||'').includes(':')?String(a).split(':').pop():String(a||'');
@@ -730,6 +731,7 @@ async function restoreSavedWalletConnection(){
  const activate=(provider,address,chainId,type,label)=>{
   if(!provider||!address||address.toLowerCase()!==linkedWalletAddress.toLowerCase())return false;
   activeWalletProvider=provider;
+  walletRestoreSucceeded=true;
   try{localStorage.setItem(WALLET_CONNECTION_KEY,type);}catch(e){}
   renderWallet(address,chainId);
   $('walletStatus').textContent=label;
@@ -822,7 +824,10 @@ async function restoreSavedWalletConnection(){
    }catch(error){console.warn('AUREON OKX restore:',error);}
   }
  }catch(error){console.warn('AUREON wallet session restore:',error);}
- finally{walletRestoreInProgress=false;}
+ finally{
+  walletRestoreInProgress=false;
+  if(!walletRestoreSucceeded)walletRestoreAttempted=false;
+ }
  updateWalletLinkStatus();
  if(linkedWalletAddress&&!connectedWallet){
   $('walletStatus').textContent='შენახული მისამართი ნაპოვნია — საფულის აქტიური სესია ვერ აღდგა. დააჭირე დაკავშირებას.';
@@ -1100,8 +1105,21 @@ $('registerCancel').addEventListener('click',()=>$('registerDialog').close());
 $('loginCancel').addEventListener('click',()=>$('loginDialog').close());
 $('accountClose').addEventListener('click',()=>$('accountDialog').close());
 $('logoutBtn').addEventListener('click',async()=>{await persistGameStateNow();const {error}=await supabaseClient.auth.signOut();if(error){$('result').textContent='გასვლა ვერ მოხერხდა: '+error.message;return;}currentUser=null;currentProfile=null;linkedWalletAddress=null;updateWalletLinkStatus();resetSessionState();refreshAccountButton();$('accountDialog').close();$('result').textContent='სესიიდან გამოხვედი. ხელახლა შესასვლელად გამოიყენე ელფოსტა და პაროლი.';});
-if(supabaseClient){supabaseClient.auth.onAuthStateChange((event,session)=>{currentUser=session?.user||null;authReady=true;if(event==='PASSWORD_RECOVERY')$('passwordUpdateDialog').showModal();if(!currentUser){playerDataReady=true;currentProfile=null;resetSessionState();refreshAccountButton();}else{playerDataReady=false;const user=currentUser;Promise.resolve().then(async()=>{await loadPlayerProfile(user);if(currentUser?.id===user.id)playerDataReady=true;});}});supabaseClient.auth.getSession().then(async({data})=>{authReady=true;if(data.session?.user){currentUser=data.session.user;playerDataReady=false;await loadPlayerProfile(currentUser);playerDataReady=true;}else{currentUser=null;currentProfile=null;playerDataReady=true;resetSessionState();refreshAccountButton();}}).catch(err=>{authReady=true;playerDataReady=true;console.error('AUREON auth session:',err);resetSessionState();});}else{authReady=true;playerDataReady=true;}
+let walletRestoreUserId=null;
+if(supabaseClient){supabaseClient.auth.onAuthStateChange((event,session)=>{currentUser=session?.user||null;authReady=true;if(!currentUser){walletRestoreUserId=null;walletRestoreAttempted=false;}else if(walletRestoreUserId!==currentUser.id){walletRestoreUserId=currentUser.id;walletRestoreAttempted=false;}if(event==='PASSWORD_RECOVERY')$('passwordUpdateDialog').showModal();if(!currentUser){playerDataReady=true;currentProfile=null;resetSessionState();refreshAccountButton();}else{playerDataReady=false;const user=currentUser;Promise.resolve().then(async()=>{await loadPlayerProfile(user);if(currentUser?.id===user.id)playerDataReady=true;});}});supabaseClient.auth.getSession().then(async({data})=>{authReady=true;if(data.session?.user){currentUser=data.session.user;playerDataReady=false;await loadPlayerProfile(currentUser);playerDataReady=true;}else{currentUser=null;currentProfile=null;playerDataReady=true;resetSessionState();refreshAccountButton();}}).catch(err=>{authReady=true;playerDataReady=true;console.error('AUREON auth session:',err);resetSessionState();});}else{authReady=true;playerDataReady=true;}
 refreshAccountButton();
+window.addEventListener('pageshow',()=>{
+ if(currentUser&&linkedWalletAddress&&!connectedWallet){
+  walletRestoreAttempted=false;
+  restoreSavedWalletConnection();
+ }
+});
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible'&&currentUser&&linkedWalletAddress&&!connectedWallet){
+  walletRestoreAttempted=false;
+  restoreSavedWalletConnection();
+ }
+});
 
 const symbols=['diamond','orb','moon','key','coin','star','joker'];
 const symbolArt={
