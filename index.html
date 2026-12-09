@@ -133,8 +133,15 @@ body[data-world="2"] .world-badge{border-color:#d49a5c;color:#ffdaa1}
 .wallet-check .wallet-connect{width:100%;margin-top:8px}
 .wallet-check-result{margin-top:9px;color:#aebbd0;font-size:10px;line-height:1.55;overflow-wrap:anywhere}
 .wallet-check-result.success{color:#8ee2bd}
-.wallet-check-result.error{color:#f0a19a}
-@media(max-width:600px){.wallet-panel{padding:12px}.wallet-buttons{gap:7px}.wallet-connect{font-size:11px;padding:10px 5px}}
+ .wallet-check-result.error{color:#f0a19a}
+.deposit-panel{border-color:#80663e;background:linear-gradient(145deg,#18263b,#101a2a)}
+.deposit-heading{color:#f2d58e;font-size:13px;font-weight:850}
+.deposit-amount{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;padding:12px;border:1px solid #6d5937;border-radius:10px;background:#171f2c}
+.deposit-amount strong{color:#ffe7a0;font-size:19px}.deposit-amount span{color:#a9e8d1;font-size:11px;font-weight:800}
+.deposit-button{width:100%;border-color:#c49a4d;background:linear-gradient(110deg,#f0d58e,#b9893e);color:#20180d;font-weight:900}
+.deposit-balance{margin-top:10px;padding-top:9px;border-top:1px solid #34445d;color:#aebbd0;font-size:11px;display:flex;justify-content:space-between;gap:8px}
+.deposit-balance strong{color:#9ee6c6;font-size:14px}
+@media(max-width:600px){.wallet-panel{padding:12px}.wallet-buttons{gap:7px}.wallet-connect{font-size:11px;padding:10px 5px}.deposit-amount strong{font-size:17px}}
 .account-dialog{width:min(520px,calc(100% - 24px));max-height:85vh;overflow:auto;padding:22px;background:#111e32;color:#f4f0e6;border:1px solid #b88e4c;border-radius:16px}.account-dialog h2{color:#f3d58f}.account-dialog label{display:block;margin:12px 0;font-size:12px}.account-dialog input,.account-dialog select{display:block;width:100%;padding:10px;margin-top:5px;background:#0b1627;color:white;border:1px solid #435875;border-radius:8px}.account-dialog button{padding:10px;margin:8px 6px 0 0;border-radius:8px}
 
 /* AUREON compact mobile-first navigation */
@@ -369,6 +376,15 @@ img,svg,video,canvas{max-width:100%}
   <button type="button" class="wallet-connect" id="walletOwnershipBtn">საფულის დადასტურება</button>
   <div id="walletOwnershipResult" class="wallet-check-result" role="status" aria-live="polite">დააჭირე დადასტურებას და მიჰყევი საფულის ეკრანზე გამოჩენილ მოთხოვნებს. თანხა არ გადაირიცხება.</div>
  </div>
+ <div class="wallet-check deposit-panel">
+  <div class="deposit-heading">სატესტო კრედიტების შევსება</div>
+  <p class="wallet-foot">0.001 Sepolia ETH = 100 დემო-კრედიტი. გადარიცხვა შესრულდება მხოლოდ შენი საფულის თანხმობით. გამოიყენება მხოლოდ სატესტო ETH.</p>
+  <div class="deposit-amount"><strong>0.001 ETH</strong><span>100 დემო-კრედიტი</span></div>
+  <button type="button" class="wallet-connect deposit-button" id="depositBtn">შევსება — 0.001 Sepolia ETH</button>
+  <div id="depositResult" class="wallet-check-result" role="status" aria-live="polite">დაუკავშირე და დაადასტურე შენი საფულე შევსებამდე.</div>
+  <div class="deposit-balance">დადასტურებული სატესტო კრედიტები: <strong id="depositCreditBalance">0</strong></div>
+ </div>
+ <div class="wallet-foot">გატანა ამ დემო ვერსიაში გამორთულია. სატესტო კრედიტებს ფულადი ღირებულება არ აქვს და მათი განაღდება შეუძლებელია.</div>
  <details class="wallet-check wallet-technical">
   <summary>ტექნიკური შემოწმება — მხოლოდ ადმინისტრატორისთვის</summary>
   <p class="wallet-foot">ეს ველები მომხმარებლისთვის საჭირო არ არის. Hash-ის ხელით შეყვანა მხოლოდ დეველოპერული ტესტირებისთვისაა.</p>
@@ -385,7 +401,6 @@ img,svg,video,canvas{max-width:100%}
    <div id="treasuryCheckResult" class="wallet-check-result" role="status" aria-live="polite">ტექნიკური შემოწმება მხოლოდ Sepolia Testnet-ზე.</div>
   </div>
  </details>
- <div class="wallet-foot">საფულის დადასტურება უფასოა: ტრანზაქცია არ იგზავნება და თანხა არ იხარჯება. სატესტო ვერსიაში დეპოზიტი და გატანა გამორთულია.</div>
 </section>
 
 <main class="game">
@@ -477,7 +492,7 @@ let currentUser=null,currentProfile=null,authReady=false,playerDataReady=false;
 const accountRead=()=>currentUser?{name:currentProfile?.username||currentUser.user_metadata?.username||currentUser.email?.split('@')[0]||'Explorer',country:currentProfile?.country_code||currentUser.user_metadata?.country_code||'OTHER',wallet:currentProfile?.wallet_preference||currentUser.user_metadata?.wallet_preference||'later'}:null;
 const authMessage=(id,msg)=>{const el=$(id);if(el)el.textContent=msg||''};
 const refreshAccountButton=()=>{const p=accountRead();$('accountBtn').textContent=p?'👤 '+p.name:'👤 კაბინეტი'};
-async function loadPlayerProfile(user){if(!supabaseClient||!user)return;const {data,error}=await supabaseClient.from('player_profiles').select('username,country_code,wallet_preference').eq('user_id',user.id).maybeSingle();if(error){console.error('AUREON profile load:',error.message);currentProfile={username:user.user_metadata?.username||user.email?.split('@')[0]||'Explorer',country_code:user.user_metadata?.country_code||'OTHER',wallet_preference:user.user_metadata?.wallet_preference||'later'};}else{currentProfile=data||{username:user.user_metadata?.username||user.email?.split('@')[0]||'Explorer',country_code:'OTHER',wallet_preference:'later'};}await loadGameState();update();refreshAccountButton();}
+async function loadPlayerProfile(user){if(!supabaseClient||!user)return;const {data,error}=await supabaseClient.from('player_profiles').select('username,country_code,wallet_preference').eq('user_id',user.id).maybeSingle();if(error){console.error('AUREON profile load:',error.message);currentProfile={username:user.user_metadata?.username||user.email?.split('@')[0]||'Explorer',country_code:user.user_metadata?.country_code||'OTHER',wallet_preference:user.user_metadata?.wallet_preference||'later'};}else{currentProfile=data||{username:user.user_metadata?.username||user.email?.split('@')[0]||'Explorer',country_code:'OTHER',wallet_preference:'later'};}await loadGameState();await loadDemoCreditBalance();update();refreshAccountButton();}
 function showAccount(){const p=accountRead();if(!p){$('loginDialog').showModal();return;}$('profileName').textContent=p.name;$('profileCountry').textContent=p.country;$('profileEmail').textContent=currentUser?.email||'';$('cabinetWalletPreference').textContent=p.wallet;$('cabinetBalance').textContent=format(balance);$('cabinetSpins').textContent=format(spins);$('cabinetWins').textContent=format(totalWin);$('cabinetWalletAddress').textContent=connectedWallet||'არ არის დაკავშირებული';$('accountDialog').showModal();}
 if(!supabaseClient){$('accountBtn').disabled=true;$('accountBtn').textContent='Supabase config missing';}
 $('accountBtn').addEventListener('click',showAccount);
@@ -589,7 +604,7 @@ async function connectAureonWallet(){
      showQrModal:true,
      qrModalOptions:{themeMode:'dark',allWallets:'SHOW'},
      rpcMap:{1:'https://cloudflare-eth.com',11155111:'https://ethereum-sepolia-rpc.publicnode.com'},
-     methods:['eth_requestAccounts','personal_sign','eth_chainId','wallet_switchEthereumChain','wallet_addEthereumChain'],
+     methods:['eth_requestAccounts','personal_sign','eth_sendTransaction','eth_chainId','wallet_switchEthereumChain','wallet_addEthereumChain'],
      events:['chainChanged','accountsChanged'],
      metadata:{name:'AUREON',description:'AUREON wallet connection demo',url:'https://zviad-hub.github.io/aureon-demo/',icons:['https://zviad-hub.github.io/aureon-demo/favicon.ico']}
     });
@@ -792,6 +807,58 @@ async function verifyAureonWalletOwnership(){
  }
 }
 walletOwnershipBtn.addEventListener('click',verifyAureonWalletOwnership);
+
+// User-approved Sepolia demo deposit. The wallet signs/sends; the server verifies and credits.
+const AUREON_TREASURY='0xe911afbf2f2364b7c5038c2b7f0c213af47fb345';
+const DEPOSIT_VALUE_WEI='0x38d7ea4c68000'; // 0.001 ETH
+const DEPOSIT_CONFIRMATIONS=12;
+const depositBtn=$('depositBtn'),depositResult=$('depositResult');
+function setDepositResult(message,kind=''){depositResult.textContent=message;depositResult.className='wallet-check-result'+(kind?' '+kind:'');}
+async function loadDemoCreditBalance(){
+ if(!supabaseClient||!currentUser)return;
+ const {data,error}=await supabaseClient.from('demo_credit_accounts').select('balance').eq('user_id',currentUser.id).maybeSingle();
+ if(error){console.warn('AUREON demo credit balance:',error.message);return;}
+ $('depositCreditBalance').textContent=format(Number(data?.balance||0));
+}
+async function verifyDepositUntilCredited(txHash){
+ for(let attempt=0;attempt<40;attempt++){
+  const {data,error}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'verify_treasury_deposit',txHash}});
+  if(error){console.error('AUREON deposit verification:',error,data);throw new Error(data?.error||error.message||'სერვერზე ტრანზაქციის შემოწმება ვერ მოხერხდა.');}
+  if(data?.verified===true&&data?.credited===true){
+   $('depositCreditBalance').textContent=format(Number(data.demoCreditBalance||0));return data;
+  }
+  if(data?.verified===true&&data?.credited===false)throw new Error(data.error||data.message||'ტრანზაქცია დადასტურდა, მაგრამ კრედიტები ვერ ჩაირიცხა.');
+  setDepositResult('ტრანზაქცია მიღებულია. ველოდები ბლოკჩეინის დადასტურებას: '+Number(data?.confirmations||0)+'/'+DEPOSIT_CONFIRMATIONS+'. ეს ფანჯარა ღია დატოვე.');
+  await new Promise(resolve=>setTimeout(resolve,15000));
+ }
+ throw new Error('ტრანზაქცია გაგზავნილია, მაგრამ 10 წუთში საჭირო დადასტურებები ვერ მივიღე. თანხა ხელახლა არ გაგზავნო — Hash შეინახე და მოგვიანებით ხელახლა შევამოწმოთ.');
+}
+async function submitDemoDeposit(){
+ if(!currentUser||!supabaseClient){setDepositResult('ჯერ შედი AUREON-ის ანგარიშში.','error');return;}
+ if(!connectedWallet){setDepositResult('ჯერ დააკავშირე შენი საფულე.','error');return;}
+ const provider=activeWalletProvider||getInjectedWallet();
+ if(!provider||typeof provider.request!=='function'){setDepositResult('საფულის ტრანზაქციის პროვაიდერი მიუწვდომელია. ხელახლა დააკავშირე საფულე.','error');return;}
+ depositBtn.disabled=true;
+ try{
+  const {data:link,error:linkError}=await supabaseClient.from('user_wallet_links').select('wallet_address').eq('user_id',currentUser.id).maybeSingle();
+  if(linkError)throw new Error('ვერ შევამოწმე ანგარიშზე დადასტურებული საფულე: '+linkError.message);
+  if(!link?.wallet_address||link.wallet_address.toLowerCase()!==connectedWallet.toLowerCase())throw new Error('ეს საფულე ჯერ არ არის დადასტურებული ამ AUREON ანგარიშზე. ჯერ დაადასტურე საფულის მფლობელობა.');
+  const accounts=await provider.request({method:'eth_accounts'});
+  const chainId=normalizeChainId(await provider.request({method:'eth_chainId'}));
+  if(chainId!=='0xaa36a7')throw new Error('გადართე საფულე Sepolia Testnet-ზე და სცადე თავიდან.');
+  if(!accounts?.length||accounts[0].toLowerCase()!==connectedWallet.toLowerCase())throw new Error('აქტიური საფულის მისამართი შეიცვალა. ხელახლა დააკავშირე სწორი საფულე.');
+  setDepositResult('შეამოწმე OKX-ის ფანჯარა და დაადასტურე 0.001 Sepolia ETH-ის გადარიცხვა.');
+  const txHash=await provider.request({method:'eth_sendTransaction',params:[{from:connectedWallet,to:AUREON_TREASURY,value:DEPOSIT_VALUE_WEI}]});
+  if(typeof txHash!=='string'||!/^0x[a-fA-F0-9]{64}$/.test(txHash))throw new Error('საფულემ ტრანზაქციის Hash არ დააბრუნა. გადაამოწმე საფულის ისტორია.');
+  setDepositResult('გადარიცხვა გაგზავნილია ✓ ვამოწმებ Sepolia ქსელში… Hash: '+txHash);
+  const result=await verifyDepositUntilCredited(txHash);
+  setDepositResult('წარმატებით ჩაირიცხა ✓ '+result.amountETH+' Sepolia ETH → '+result.creditedAmount+' დემო-კრედიტი. დადასტურებები: '+result.confirmations+'. ახალი სატესტო ბალანსი: '+result.demoCreditBalance+'.','success');
+ }catch(error){
+  console.error('AUREON demo deposit:',error);
+  setDepositResult(error?.code===4001?'გადარიცხვა საფულეში გააუქმე. თანხა არ გაგზავნილა.':(error?.message||'შევსება ვერ შესრულდა.'),'error');
+ }finally{depositBtn.disabled=false;}
+}
+depositBtn.addEventListener('click',submitDemoDeposit);
  $('walletConnectBtn').addEventListener('click',async()=>{
   // Open the complete wallet directory immediately; no intermediate wallet picker.
   if(reownAppKit&&typeof reownAppKit.open==='function'){
