@@ -540,6 +540,9 @@ img,svg,video,canvas{max-width:100%}
   toggle.setAttribute('aria-label','მენიუს გახსნა');
   toggle.focus();
  };
+ window.AUREON_CLOSE_MENU=()=>{
+  if(!overlay.hidden)closeMenu();
+ };
  toggle.addEventListener('click',()=>overlay.hidden?openMenu():closeMenu());
  close.addEventListener('click',closeMenu);
  backdrop.addEventListener('click',closeMenu);
@@ -607,6 +610,7 @@ let walletConnectProvider=null;
 let okxUniversalProvider=null;
 let selectedWalletChoice='other';
 let walletRestoreAttempted=false;
+let walletRestoreInProgress=false;
 let usingOkxUniversal=false;
 const WALLET_CONNECTION_KEY='aureon_wallet_connection_type';
 async function connectAureonWallet(){
@@ -625,7 +629,7 @@ async function connectAureonWallet(){
    const okxModule=await import('https://esm.sh/@okxconnect/universal-provider@latest');
    const OKXUniversalProvider=okxModule.OKXUniversalProvider||okxModule.default?.OKXUniversalProvider;
    if(!OKXUniversalProvider)throw new Error('OKX Connect მოდული ვერ ჩაიტვირთა');
-   okxUniversalProvider=await OKXUniversalProvider.init({DAppMetaData:{name:'AUREON',icon:'https://zviad-hub.github.io/aureon-demo/favicon.ico'}});
+   okxUniversalProvider=await OKXUniversalProvider.init({dappMetaData:{name:'AUREON',icon:'https://zviad-hub.github.io/aureon-demo/favicon.ico'}});
    usingOkxUniversal=true;
    const session=await okxUniversalProvider.connect({namespaces:{eip155:{chains:['eip155:11155111'],defaultChain:'11155111',rpcMap:{'11155111':'https://ethereum-sepolia-rpc.publicnode.com'}}}});
    const sessionAccounts=session?.namespaces?.eip155?.accounts||[];
@@ -712,72 +716,117 @@ window.addEventListener('eip6963:announceProvider',()=>{
  }
 });
 async function restoreSavedWalletConnection(){
- if(walletRestoreAttempted||activeWalletProvider||!linkedWalletAddress)return;
+ if(!linkedWalletAddress||walletRestoreInProgress)return;
+ if(activeWalletProvider&&connectedWallet&&connectedWallet.toLowerCase()===linkedWalletAddress.toLowerCase())return;
+ if(walletRestoreAttempted)return;
  walletRestoreAttempted=true;
- const savedType=localStorage.getItem(WALLET_CONNECTION_KEY)||'injected';
- const matchesSaved=accounts=>Array.isArray(accounts)&&accounts.some(a=>String(a).toLowerCase()===linkedWalletAddress.toLowerCase());
+ walletRestoreInProgress=true;
+ const savedType=(()=>{try{return localStorage.getItem(WALLET_CONNECTION_KEY)||'';}catch(e){return '';}})();
+ const matchesSaved=accounts=>(Array.isArray(accounts)?accounts:[]).some(a=>{
+  const address=String(a||'').includes(':')?String(a).split(':').pop():String(a||'');
+  return address.toLowerCase()===linkedWalletAddress.toLowerCase();
+ });
+ const caipAccounts=session=>session?.namespaces?.eip155?.accounts||[];
+ const activate=(provider,address,chainId,type,label)=>{
+  if(!provider||!address||address.toLowerCase()!==linkedWalletAddress.toLowerCase())return false;
+  activeWalletProvider=provider;
+  try{localStorage.setItem(WALLET_CONNECTION_KEY,type);}catch(e){}
+  renderWallet(address,chainId);
+  $('walletStatus').textContent=label;
+  provider.on?.('accountsChanged',async accounts=>{
+   if(provider!==activeWalletProvider)return;
+   if(!accounts?.length){renderWallet(null,null);return;}
+   const selected=accounts.find(a=>{
+    const value=String(a).includes(':')?String(a).split(':').pop():String(a);
+    return value.toLowerCase()===linkedWalletAddress.toLowerCase();
+   })||accounts[0];
+   const chain=await provider.request({method:'eth_chainId'}).catch(()=>chainId);
+   renderWallet(selected,chain);
+  });
+  provider.on?.('chainChanged',chain=>{if(provider===activeWalletProvider&&connectedWallet)renderWallet(connectedWallet,chain);});
+  provider.on?.('disconnect',()=>{if(provider===activeWalletProvider){activeWalletProvider=null;renderWallet(null,null);}});
+  return true;
+ };
  try{
-  if(savedType==='okxconnect'){
-   const okxModule=await import('https://esm.sh/@okxconnect/universal-provider@latest');
-   const OKXUniversalProvider=okxModule.OKXUniversalProvider||okxModule.default?.OKXUniversalProvider;
-   if(OKXUniversalProvider){
-    okxUniversalProvider=await OKXUniversalProvider.init({DAppMetaData:{name:'AUREON',icon:'https://zviad-hub.github.io/aureon-demo/favicon.ico'}});
-    usingOkxUniversal=true;
-    const session=okxUniversalProvider.session;
-    const sessionAccounts=session?.namespaces?.eip155?.accounts||[];
-    const account=sessionAccounts.find(x=>x.startsWith('eip155:11155111:'))||sessionAccounts[0];
-    const address=account?.split(':').pop();
-    if(address&&address.toLowerCase()===linkedWalletAddress.toLowerCase()){
-     activeWalletProvider={request:(args)=>okxUniversalProvider.request(args,'eip155:11155111'),on:()=>{},disconnect:()=>okxUniversalProvider.disconnect()};
-     renderWallet(address,11155111);
-     $('walletStatus').textContent='შენახული OKX სესია აღდგენილია';
-     return;
+  // 1) Reuse an already injected wallet session without prompting the user.
+  const injectedProviders=[...discoveredWalletProviders.map(x=>x.provider)];
+  if(window.ethereum&&!injectedProviders.includes(window.ethereum))injectedProviders.push(window.ethereum);
+  for(const candidate of injectedProviders){
+   try{
+    const accounts=await candidate.request({method:'eth_accounts'});
+    if(matchesSaved(accounts)){
+     const address=accounts.find(a=>String(a).toLowerCase()===linkedWalletAddress.toLowerCase())||accounts[0];
+     const chain=await candidate.request({method:'eth_chainId'});
+     if(activate(candidate,address,chain,'injected','შენახული საფულე ავტომატურად აღდგა'))return;
     }
-   }
-  }else if(savedType==='walletconnect'){
-   const wcModule=await import('https://esm.sh/@walletconnect/ethereum-provider@2.26.1');
-   const EthereumProvider=wcModule.EthereumProvider||wcModule.default?.EthereumProvider;
-   if(EthereumProvider){
-    walletConnectProvider=await EthereumProvider.init({
-     projectId:'c2c3b6863580657999f8e14bf6b40be6',
-     optionalChains:[1,11155111],showQrModal:true,
-     qrModalOptions:{themeMode:'dark',allWallets:'SHOW'},
-     rpcMap:{1:'https://cloudflare-eth.com',11155111:'https://ethereum-sepolia-rpc.publicnode.com'},
-     methods:['eth_requestAccounts','personal_sign','eth_sendTransaction','eth_chainId','wallet_switchEthereumChain','wallet_addEthereumChain'],
-     events:['chainChanged','accountsChanged'],
-     metadata:{name:'AUREON',description:'AUREON wallet connection demo',url:'https://zviad-hub.github.io/aureon-demo/',icons:['https://zviad-hub.github.io/aureon-demo/favicon.ico']}
-    });
-    if(walletConnectProvider.session&&walletConnectProvider.accounts?.length&&matchesSaved(walletConnectProvider.accounts)){
-     activeWalletProvider=walletConnectProvider;
-     const chain=await walletConnectProvider.request({method:'eth_chainId'});
-     renderWallet(linkedWalletAddress,chain);
-     walletConnectProvider.on('accountsChanged',async a=>{if(!a?.length){renderWallet(null,null);return;}const c=await walletConnectProvider.request({method:'eth_chainId'});renderWallet(a[0],c);});
-     walletConnectProvider.on('chainChanged',c=>{if(connectedWallet)renderWallet(connectedWallet,c);});
-     walletConnectProvider.on('disconnect',()=>{activeWalletProvider=null;renderWallet(null,null);});
-     $('walletStatus').textContent='შენახული WalletConnect სესია აღდგენილია';
-     return;
+   }catch(e){}
+  }
+
+  // 2) Rehydrate a WalletConnect session even if the local connection-type hint is missing.
+  if(savedType==='walletconnect'||!activeWalletProvider){
+   try{
+    if(!walletConnectProvider){
+     const wcModule=await import('https://esm.sh/@walletconnect/ethereum-provider@2.26.1');
+     const EthereumProvider=wcModule.EthereumProvider||wcModule.default?.EthereumProvider;
+     if(!EthereumProvider)throw new Error('WalletConnect EthereumProvider ვერ ჩაიტვირთა');
+     walletConnectProvider=await EthereumProvider.init({
+      projectId:'c2c3b6863580657999f8e14bf6b40be6',
+      optionalChains:[1,11155111],showQrModal:true,
+      qrModalOptions:{themeMode:'dark',allWallets:'SHOW'},
+      rpcMap:{1:'https://cloudflare-eth.com',11155111:'https://ethereum-sepolia-rpc.publicnode.com'},
+      methods:['eth_requestAccounts','personal_sign','eth_sendTransaction','eth_chainId','wallet_switchEthereumChain','wallet_addEthereumChain'],
+      events:['chainChanged','accountsChanged'],
+      metadata:{name:'AUREON',description:'AUREON wallet connection demo',url:'https://zviad-hub.github.io/aureon-demo/',icons:['https://zviad-hub.github.io/aureon-demo/favicon.ico']}
+     });
     }
-   }
-  }else{
-   const providers=[...discoveredWalletProviders.map(x=>x.provider)];
-   if(window.ethereum&&!providers.includes(window.ethereum))providers.push(window.ethereum);
-   for(const candidate of providers){
-    try{
-     const accounts=await candidate.request({method:'eth_accounts'});
-     if(matchesSaved(accounts)){
-      activeWalletProvider=candidate;
-      const chain=await candidate.request({method:'eth_chainId'});
-      renderWallet(linkedWalletAddress,chain);
-      $('walletStatus').textContent='შენახული საფულე ავტომატურად აღდგა';
-      candidate.on?.('accountsChanged',async a=>{if(!a?.length){renderWallet(null,null);return;}const c=await candidate.request({method:'eth_chainId'});renderWallet(a[0],c);});
-      candidate.on?.('chainChanged',c=>{if(connectedWallet)renderWallet(connectedWallet,c);});
-      return;
+    const wcAccounts=[...(walletConnectProvider.accounts||[]),...caipAccounts(walletConnectProvider.session)];
+    let liveAccounts=[];
+    try{liveAccounts=await walletConnectProvider.request({method:'eth_accounts'});}catch(e){}
+    const allAccounts=[...new Set([...wcAccounts,...liveAccounts])];
+    if(matchesSaved(allAccounts)){
+     const account=allAccounts.find(a=>{
+      const value=String(a).includes(':')?String(a).split(':').pop():String(a);
+      return value.toLowerCase()===linkedWalletAddress.toLowerCase();
+     });
+     const address=String(account).includes(':')?String(account).split(':').pop():String(account);
+     const chain=await walletConnectProvider.request({method:'eth_chainId'}).catch(()=> '0xaa36a7');
+     if(activate(walletConnectProvider,address,chain,'walletconnect','შენახული WalletConnect სესია აღდგენილია'))return;
+    }
+   }catch(error){console.warn('AUREON WalletConnect restore:',error);}
+  }
+
+  // 3) Rehydrate an OKX Connect session too, regardless of the saved type hint.
+  if(savedType==='okxconnect'||!activeWalletProvider){
+   try{
+    const okxModule=await import('https://esm.sh/@okxconnect/universal-provider@1.9.1');
+    const OKXUniversalProvider=okxModule.OKXUniversalProvider||okxModule.default?.OKXUniversalProvider;
+    if(OKXUniversalProvider){
+     if(!okxUniversalProvider){
+      okxUniversalProvider=await OKXUniversalProvider.init({dappMetaData:{name:'AUREON',icon:'https://zviad-hub.github.io/aureon-demo/favicon.ico'}});
      }
-    }catch(e){/* try the next installed wallet */}
-   }
+     const session=okxUniversalProvider.session;
+     let accounts=caipAccounts(session);
+     if(!accounts.length&&typeof okxUniversalProvider.request==='function'){
+      try{accounts=await okxUniversalProvider.request({method:'eth_accounts'},'eip155:11155111');}catch(e){}
+     }
+     if(matchesSaved(accounts)){
+      const raw=accounts.find(a=>{
+       const value=String(a).includes(':')?String(a).split(':').pop():String(a);
+       return value.toLowerCase()===linkedWalletAddress.toLowerCase();
+      });
+      const address=String(raw).includes(':')?String(raw).split(':').pop():String(raw);
+      const provider={request:(args)=>okxUniversalProvider.request(args,'eip155:11155111'),on:(event,handler)=>okxUniversalProvider.on?.(event,handler),disconnect:()=>okxUniversalProvider.disconnect()};
+      if(activate(provider,address,11155111,'okxconnect','შენახული OKX სესია აღდგენილია'))return;
+     }
+    }
+   }catch(error){console.warn('AUREON OKX restore:',error);}
   }
  }catch(error){console.warn('AUREON wallet session restore:',error);}
+ finally{walletRestoreInProgress=false;}
  updateWalletLinkStatus();
+ if(linkedWalletAddress&&!connectedWallet){
+  $('walletStatus').textContent='შენახული მისამართი ნაპოვნია — საფულის აქტიური სესია ვერ აღდგა. დააჭირე დაკავშირებას.';
+ }
 }
 
 // Authenticated server-side Sepolia verification. This endpoint verifies only; it never credits game balance.
@@ -994,6 +1043,8 @@ async function submitDemoDeposit(){
 }
 depositBtn.addEventListener('click',submitDemoDeposit);
  $('walletConnectBtn').addEventListener('click',async()=>{
+  // Close AUREON navigation first so the QR modal is never dimmed or covered by it.
+  try{window.AUREON_CLOSE_MENU?.();}catch(e){}
   // Open the complete wallet directory immediately; no intermediate wallet picker.
   if(reownAppKit&&typeof reownAppKit.open==='function'){
    try{
