@@ -607,8 +607,10 @@ let walletConnectProvider=null;
 let okxUniversalProvider=null;
 let selectedWalletChoice='other';
 let walletRestoreAttempted=false;
+let usingOkxUniversal=false;
 const WALLET_CONNECTION_KEY='aureon_wallet_connection_type';
 async function connectAureonWallet(){
+ usingOkxUniversal=false;
  const findInjected=(kind)=>discoveredWalletProviders.find(x=>{
   const n=String(x.info?.name||'').toLowerCase();
   return kind==='okx'?(n.includes('okx')||x.provider?.isOkxWallet):kind==='metamask'?(n.includes('metamask')||x.provider?.isMetaMask):false;
@@ -677,6 +679,7 @@ async function connectAureonWallet(){
   const chainId=await provider.request({method:'eth_chainId'});
   if(!accounts||!accounts.length)throw new Error('საფულის ანგარიში ვერ მოიძებნა');
   activeWalletProvider=provider;
+  try{localStorage.setItem(WALLET_CONNECTION_KEY,provider===walletConnectProvider?'walletconnect':usingOkxUniversal?'okxconnect':'injected');}catch(e){}
   renderWallet(accounts[0],chainId);
   if(injected){
    provider.on?.('accountsChanged',async a=>{
@@ -701,6 +704,12 @@ async function connectAureonWallet(){
 
 // Restore an already-authorized wallet session without opening a wallet prompt.
 // The saved address in the AUREON account is never treated as a live connection by itself.
+window.addEventListener('eip6963:announceProvider',()=>{
+ if(linkedWalletAddress&&!connectedWallet){
+  walletRestoreAttempted=false;
+  restoreSavedWalletConnection();
+ }
+});
 async function restoreSavedWalletConnection(){
  if(walletRestoreAttempted||activeWalletProvider||!linkedWalletAddress)return;
  walletRestoreAttempted=true;
@@ -712,6 +721,7 @@ async function restoreSavedWalletConnection(){
    const OKXUniversalProvider=okxModule.OKXUniversalProvider||okxModule.default?.OKXUniversalProvider;
    if(OKXUniversalProvider){
     okxUniversalProvider=await OKXUniversalProvider.init({DAppMetaData:{name:'AUREON',icon:'https://zviad-hub.github.io/aureon-demo/favicon.ico'}});
+    usingOkxUniversal=true;
     const session=okxUniversalProvider.session;
     const sessionAccounts=session?.namespaces?.eip155?.accounts||[];
     const account=sessionAccounts.find(x=>x.startsWith('eip155:11155111:'))||sessionAccounts[0];
