@@ -1054,7 +1054,7 @@ const DEPOSIT_CONFIRMATIONS=12;
 const depositBtn=$('depositBtn'),depositResult=$('depositResult'),depositAUCAmount=$('depositAUCAmount');
 function selectedDepositAUC(){const n=Number(depositAUCAmount?.value);return Number.isSafeInteger(n)&&n>=1&&n<=MAX_DEMO_DEPOSIT?n:null;}
 function depositWeiHex(credits){return '0x'+(BigInt(credits)*WEI_PER_DEMO_AUC).toString(16);}
-function updateDepositEstimate(){const credits=selectedDepositAUC();if(!credits){$('depositETHPreview').textContent='— ETH';$('depositAUCPreview').textContent='შეიყვანე 1–1,000,000 AUC';depositBtn.disabled=true;return;}const wei=BigInt(credits)*WEI_PER_DEMO_AUC;const whole=wei/1_000_000_000_000_000_000n;const fraction=(wei%1_000_000_000_000_000_000n).toString().padStart(18,'0').replace(/0+$/,'');const eth=whole.toString()+(fraction?'.'+fraction:'');$('depositETHPreview').textContent=eth+' ETH';$('depositAUCPreview').textContent=credits.toLocaleString('en-US')+' DEMO-AUC';depositBtn.textContent=(language==='en'?'Add — ':'შევსება — ')+eth+' Sepolia ETH';depositBtn.disabled=false;}
+function updateDepositEstimate(){const credits=selectedDepositAUC();if(!credits){$('depositETHPreview').textContent='— ETH';$('depositAUCPreview').textContent='შეიყვანე 1–1,000,000 AUC';depositBtn.disabled=true;return;}const wei=BigInt(credits)*WEI_PER_DEMO_AUC;const whole=wei/1_000_000_000_000_000_000n;const fraction=(wei%1_000_000_000_000_000_000n).toString().padStart(18,'0').replace(/0+$/,'');const eth=whole.toString()+(fraction?'.'+fraction:'');$('depositETHPreview').textContent=eth+' ETH';$('depositAUCPreview').textContent=credits.toLocaleString('en-US')+' DEMO-AUC';depositBtn.textContent=(document.documentElement.lang==='en'?'Add — ':'შევსება — ')+eth+' Sepolia ETH';depositBtn.disabled=false;}
 depositAUCAmount.addEventListener('input',updateDepositEstimate);
 const pendingDepositKey=()=>currentUser?'aureon_pending_deposit:'+currentUser.id:null;
 function setDepositResult(message,kind=''){depositResult.textContent=message;depositResult.className='wallet-check-result'+(kind?' '+kind:'');}
@@ -1431,8 +1431,18 @@ async function spin(){
   if(error||!data?.ok)throw new Error(data?.error||error?.message||'სერვერზე თამაშის შედეგი ვერ დამუშავდა.');
   settled=data;
  }catch(error){
-  console.error('AUREON server game round:',error);
-  $('result').textContent=error?.message||'სერვერთან კავშირი ვერ შედგა. ფსონი ხელახლა გადაამოწმე.';
+  let serverMessage=error?.message||'სერვერთან კავშირი ვერ შედგა.';
+  let serverStatus=null,serverPayload=null;
+  try{
+   const response=error?.context;
+   if(response&&typeof response.clone==='function'){
+    serverStatus=response.status;
+    serverPayload=await response.clone().json();
+    if(serverPayload?.error)serverMessage=serverPayload.error;
+   }
+  }catch(parseError){console.warn('AUREON game error details unavailable:',parseError);}
+  console.error('AUREON server game round:',{message:serverMessage,status:serverStatus,payload:serverPayload,error});
+  $('result').textContent=serverMessage+' ფსონი ხელახლა გადაამოწმე.';
   await loadDemoCreditBalance();busy=false;$('spinBtn').disabled=false;return;
  }
  $('result').textContent='✧ სერვერული შედეგი მზადაა — სიმბოლოები ტრიალებს…';
