@@ -443,7 +443,8 @@ async function checkTreasuryTransaction(){
   }
  }catch(error){
   console.error('AUREON treasury verification:',error);
-  setTreasuryCheckResult('სერვერთან კავშირი ვერ შედგა. სცადე მოგვიანებით.','error');
+  const detail=error instanceof Error ? (error.name+': '+error.message) : String(error);
+  setTreasuryCheckResult('შემოწმების ტექნიკური შეცდომა: '+detail.slice(0,240),'error');
  }finally{
   treasuryCheckBtn.disabled=false;
  }
