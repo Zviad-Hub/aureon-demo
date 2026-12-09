@@ -424,12 +424,18 @@ async function checkTreasuryTransaction(){
    setTreasuryCheckResult('სერვერული შემოწმება ვერ შესრულდა: '+(data?.error||error.message||'უცნობი შეცდომა.'),'error');
    return;
   }
-  if(!data||data.treasuryAddress?.toLowerCase()!=='0xe911afbf2f2364b7c5038c2b7f0c213af47fb345'){
-   setTreasuryCheckResult('სახაზინო შემოწმების ახალი სერვერული ვერსია ჯერ არ არის გამოქვეყნებული. თანხა არ გადარიცხო.','error');
+  if(!data){
+   setTreasuryCheckResult('სერვერმა ცარიელი პასუხი დააბრუნა. თანხა არ გადარიცხო.','error');
    return;
   }
-  if(data.verified===true){
-   setTreasuryCheckResult('Sepolia-ზე დადასტურებულია ✓ მიღებულია '+data.amountETH+' ETH. ბლოკი: '+data.blockNumber+'. დადასტურებები: '+data.confirmations+'. კრედიტები ჯერ არ დარიცხულა.','success');
+  if(data.treasuryAddress && data.treasuryAddress.toLowerCase()!=='0xe911afbf2f2364b7c5038c2b7f0c213af47fb345'){
+   setTreasuryCheckResult('სერვერის სახაზინო მისამართი მოსალოდნელს არ ემთხვევა. თანხა არ გადარიცხო.','error');
+   return;
+  }
+  if(data.verified===true && data.credited===true){
+   setTreasuryCheckResult('Sepolia-ზე დადასტურებულია ✓ მიღებულია '+data.amountETH+' ETH და ჩაირიცხა '+data.creditedAmount+' დემო-კრედიტი. ახალი დემო-ბალანსი: '+data.demoCreditBalance+'. ბლოკი: '+data.blockNumber+'.','success');
+  }else if(data.verified===true && data.credited===false){
+   setTreasuryCheckResult(data.error||data.message||'ტრანზაქცია დადასტურდა, მაგრამ კრედიტები არ ჩარიცხულა. Hash შეინახე.','error');
   }else if(data.verified===false){
    setTreasuryCheckResult((data.message||'ტრანზაქცია ჯერ სრულად დადასტურებული არ არის.')+' დადასტურებები: '+(data.confirmations??'—')+'/'+(data.required??12)+'.');
   }else{
