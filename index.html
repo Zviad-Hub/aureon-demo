@@ -454,7 +454,7 @@ img,svg,video,canvas{max-width:100%}
  <p class="wallet-copy">დააკავშირე საკუთარი EVM საფულე მისამართისა და ქსელის სანახავად. დაკავშირება არაფერს გადარიცხავს და არც თანხაზე წვდომას იძლევა.</p>
  <label id="walletProviderWrap" class="wallet-provider-wrap" hidden for="walletProviderSelect">საფულის არჩევა<select id="walletProviderSelect" class="wallet-provider-select" aria-label="აირჩიე საფულე"></select></label>
  <div class="wallet-buttons"><button type="button" class="wallet-connect" id="walletConnectBtn">საფულის დაკავშირება</button><button type="button" class="wallet-connect" id="walletSepoliaBtn" hidden aria-hidden="true" tabindex="-1">Sepolia ქსელზე გადასვლა</button><button type="button" class="wallet-connect" id="walletDisconnectBtn" disabled>კავშირის გასუფთავება</button></div>
- <div class="wallet-detail" id="walletDetail" aria-live="polite"><div>მისამართი: <strong id="walletAddress">—</strong></div><div>ქსელი: <strong id="walletNetwork">—</strong></div></div>
+ <div class="wallet-detail" id="walletDetail" aria-live="polite"><div><span id="walletAddressLabel">მისამართი: </span><strong id="walletAddress">—</strong></div><div><span id="walletNetworkLabel">ქსელი: </span><strong id="walletNetwork">—</strong></div></div>
  <div class="wallet-check-result" id="walletSavedLinkStatus" role="status" aria-live="polite">შენახული საფულის შესამოწმებლად შედი ანგარიშში.</div>
  <div class="wallet-check">
   <button type="button" class="wallet-connect" id="walletOwnershipBtn">საფულის დადასტურება</button>
@@ -1263,8 +1263,6 @@ function applyAureonLanguage(){
   ['#depositResult',en?'Connect and verify your wallet before adding credits.':'დაუკავშირე და დაადასტურე შენი საფულე შევსებამდე.'],
   ['#withdrawalResult',en?'A verified wallet is required for withdrawals.':'გატანისთვის საჭიროა დადასტურებული საფულე.'],
   ['.withdrawal-panel-heading',en?'Withdrawal request · Sepolia test network':'გატანის მოთხოვნა · Sepolia სატესტო ქსელი'],
-  ['.wallet-detail div:first-child',en?'Address: ':'მისამართი: '],
-  ['.wallet-detail div:last-child',en?'Network: ':'ქსელი: '],
   ['#walletSavedLinkStatus',en?'Sign in to check your saved wallet.':'შენახული საფულის შესამოწმებლად შედი ანგარიშში.'],
   ['#closeBigWin',en?'Continue':'გაგრძელება'],
   ['#bigWinSubtitle',en?'The treasure is yours!':'საგანძური შენია!'],
@@ -1287,6 +1285,7 @@ function applyAureonLanguage(){
  const betLabel=document.querySelector('.betbox span');if(betLabel)betLabel.textContent=en?'Credits':'კრედიტი';
 
 
+ put('#walletAddressLabel',en?'Address: ':'მისამართი: ');put('#walletNetworkLabel',en?'Network: ':'ქსელი: ');
  const depositUnits=document.querySelector('.deposit-amount span');if(depositUnits)depositUnits.textContent=en?'100 demo credits':'100 დემო-კრედიტი';
  const savedWallet=$('walletSavedLinkStatus');if(savedWallet)updateWalletLinkStatus();
  const recipient=$('withdrawalWallet');if(recipient&&!recipient.textContent.trim())recipient.textContent=en?'Not linked yet':'ჯერ არ არის მიბმული';
