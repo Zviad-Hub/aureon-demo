@@ -349,6 +349,11 @@ img,svg,video,canvas{max-width:100%}
 .menu-overlay{position:fixed!important;inset:0!important;width:100vw;height:100vh;height:100dvh;z-index:10000!important;overflow:hidden}
 .menu-drawer{position:absolute;top:0;right:0;left:auto;bottom:0;width:min(88vw,390px);max-width:100vw;max-height:100vh;max-height:100dvh;overflow-x:hidden;overscroll-behavior:contain}
 @media(max-width:600px){.top{width:100%;min-width:0;padding-right:54px}.menu-toggle{top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:42px;height:42px;min-width:42px;min-height:42px;flex-basis:42px}}
+
+/* Keep the game board and its balance dashboard visible on the main page. */
+.stats{display:grid!important;visibility:visible!important;opacity:1!important}
+.stats>.stat{display:block!important;visibility:visible!important}
+.game{display:block!important;visibility:visible!important;opacity:1!important}
 </style>
 </head>
 <body>
@@ -483,12 +488,15 @@ img,svg,video,canvas{max-width:100%}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.reown.com/appkit/latest/wagmi.js"></script>
 <script>
-/* Independent navigation: menu remains functional even if the game module has an error. */
+/* Independent navigation. Keep the stats and game board in the main page. */
 (function(){
  const byId=id=>document.getElementById(id);
  const overlay=byId('menuOverlay'),toggle=byId('menuToggle');
  const close=byId('menuClose'),backdrop=byId('menuBackdrop'),content=byId('menuContent');
  if(!overlay||!toggle||!close||!backdrop||!content)return;
+ const shell=document.querySelector('.shell');
+ const game=document.querySelector('.game');
+ if(game&&shell&&!shell.contains(game))shell.appendChild(game);
  document.body.appendChild(overlay);
  document.body.appendChild(toggle);
  toggle.style.cssText += ';position:fixed!important;top:max(12px,env(safe-area-inset-top))!important;right:max(12px,env(safe-area-inset-right))!important;left:auto!important;bottom:auto!important;z-index:2147483647!important;display:flex!important;pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important;';
@@ -512,23 +520,6 @@ img,svg,video,canvas{max-width:100%}
  close.addEventListener('click',closeMenu);
  backdrop.addEventListener('click',closeMenu);
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!overlay.hidden)closeMenu();});
- const statsNode=document.querySelector('.stats');
- const gameBoard=document.querySelector('.game');
- if(statsNode){
-  const secondary=[...statsNode.children].filter(node=>!node.classList.contains('balance-stat'));
-  if(secondary.length){
-   const menuStats=document.createElement('div');
-   menuStats.className='stats';
-   secondary.forEach(node=>menuStats.appendChild(node));
-   content.appendChild(menuStats);
-  }
-  const balanceCard=statsNode.querySelector('.balance-stat');
-  if(balanceCard&&gameBoard){
-   balanceCard.classList.add('game-balance');
-   gameBoard.prepend(balanceCard);
-  }
-  statsNode.remove();
- }
  ['wallet-panel','helpbar','worlds','extras','notice','footer'].forEach(cls=>{
   const node=document.querySelector('.'+cls);
   if(node&&!content.contains(node))content.appendChild(node);
