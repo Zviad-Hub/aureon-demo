@@ -368,15 +368,35 @@ try{
  $('walletStatus').textContent='Reown-ის კავშირი ვერ ჩაიტვირთა: '+(e?.message||'უცნობი შეცდომა');
 }
 let walletConnectProvider=null;
+let selectedWalletChoice='other';
 async function connectAureonWallet(){
- const injected=getInjectedWallet();
+ const findInjected=(kind)=>discoveredWalletProviders.find(x=>{
+  const n=String(x.info?.name||'').toLowerCase();
+  return kind==='okx'?(n.includes('okx')||x.provider?.isOkxWallet):kind==='metamask'?(n.includes('metamask')||x.provider?.isMetaMask):false;
+ })?.provider||null;
+ const injected=selectedWalletChoice==='okx'?findInjected('okx'):selectedWalletChoice==='metamask'?findInjected('metamask'):null;
  let provider=injected;
  try{
   $('walletConnectBtn').disabled=true;
   $('walletStatus').textContent='საფულეს ვუკავშირდები…';
+  if(!provider&&selectedWalletChoice==='okx'){
+   $('walletStatus').textContent='OKX Wallet-ს ვუკავშირდები…';
+   const okxModule=await import('https://esm.sh/@okxconnect/universal-provider@latest');
+   const OKXUniversalProvider=okxModule.OKXUniversalProvider||okxModule.default?.OKXUniversalProvider;
+   if(!OKXUniversalProvider)throw new Error('OKX Connect მოდული ვერ ჩაიტვირთა');
+   const okx=await OKXUniversalProvider.init({DAppMetaData:{name:'AUREON',icon:'https://zviad-hub.github.io/aureon-demo/favicon.ico'}});
+   const session=await okx.connect({namespaces:{eip155:{chains:['eip155:11155111'],defaultChain:'11155111',rpcMap:{'11155111':'https://ethereum-sepolia-rpc.publicnode.com'}}}});
+   const sessionAccounts=session?.namespaces?.eip155?.accounts||[];
+   const first=sessionAccounts.find(x=>x.startsWith('eip155:11155111:'))||sessionAccounts[0];
+   const address=first?.split(':').pop();
+   if(!address)throw new Error('OKX-მა მისამართი არ დააბრუნა');
+   provider={request:(args)=>okx.request(args,'eip155:11155111'),on:()=>{},disconnect:()=>okx.disconnect()};
+   activeWalletProvider=provider;
+   renderWallet(address,11155111);
+   $('walletConnectBtn').disabled=true;
+  }
   if(!provider){
-   // Normal desktop/mobile browsers do not expose window.ethereum.
-   // Use WalletConnect's EIP-1193 provider and its QR / wallet-picker modal.
+   // QR is only used after the user explicitly selects WalletConnect.
    if(!walletConnectProvider){
     $('walletStatus').textContent='WalletConnect მოდული იტვირთება…';
     const wcModule=await import('https://esm.sh/@walletconnect/ethereum-provider@2.26.1');
@@ -573,7 +593,13 @@ async function verifyAureonWalletOwnership(){
  }
 }
 walletOwnershipBtn.addEventListener('click',verifyAureonWalletOwnership);
-$('walletConnectBtn').addEventListener('click',connectAureonWallet);
+$('walletConnectBtn').addEventListener('click',()=>{if(!$('walletPickerDialog').open)$('walletPickerDialog').showModal();});
+$('walletPickerClose').addEventListener('click',()=>$('walletPickerDialog').close());
+document.querySelectorAll('[data-wallet-choice]').forEach(button=>button.addEventListener('click',async()=>{
+ selectedWalletChoice=button.dataset.walletChoice;
+ $('walletPickerDialog').close();
+ await connectAureonWallet();
+}));
 async function switchAureonToSepolia(){
  const button=$('walletSepoliaBtn');
  button.disabled=true;
@@ -602,7 +628,7 @@ async function switchAureonToSepolia(){
  }finally{button.disabled=false;}
 }
 $('walletSepoliaBtn').addEventListener('click',switchAureonToSepolia);
-$('walletDisconnectBtn').addEventListener('click',()=>{activeWalletProvider=null;renderWallet(null,null);$('walletStatus').textContent='AUREON-ის ეკრანი გასუფთავებულია';$('walletAddress').title='';});
+$('walletDisconnectBtn').addEventListener('click',async()=>{try{await activeWalletProvider?.disconnect?.();}catch(e){console.warn('Wallet disconnect:',e)}activeWalletProvider=null;renderWallet(null,null);$('walletStatus').textContent='AUREON-ის ეკრანი გასუფთავებულია';$('walletAddress').title='';});
 
 $('registerForm').addEventListener('submit',async e=>{e.preventDefault();if(!supabaseClient){authMessage('registerMessage','Supabase კონფიგურაცია ვერ ჩაიტვირთა.');return;}const email=$('registerEmail').value.trim(),password=$('registerPassword').value,name=$('displayName').value.trim();if(name.length<3){authMessage('registerMessage','სახელი მინიმუმ 3 სიმბოლო უნდა იყოს.');return;}authMessage('registerMessage','ანგარიში იქმნება…');const {data,error}=await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:'https://zviad-hub.github.io/aureon-demo/',data:{username:name,country_code:$('country').value,wallet_preference:$('walletPreference').value}}});if(error){authMessage('registerMessage','შეცდომა: '+error.message);return;}if(data.session&&data.user){saveGameState();currentUser=data.user;await loadPlayerProfile(data.user);$('registerDialog').close();showAccount();}else{authMessage('registerMessage','რეგისტრაცია მიღებულია. ელფოსტაზე გამოგზავნილ ბმულზე დააჭირე ანგარიშის გასააქტიურებლად, შემდეგ შედი სისტემაში.');}});
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();if(!supabaseClient){authMessage('loginMessage','Supabase კონფიგურაცია ვერ ჩაიტვირთა.');return;}authMessage('loginMessage','მიმდინარეობს შესვლა…');const {data,error}=await supabaseClient.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});if(error){authMessage('loginMessage','შესვლა ვერ მოხერხდა: '+error.message);return;}currentUser=data.user;await loadPlayerProfile(data.user);$('loginDialog').close();showAccount();});
