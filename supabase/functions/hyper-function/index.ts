@@ -4,7 +4,7 @@ import { ethers } from "npm:ethers@6";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("AUREON_SERVICE_ROLE_KEY")!;
 const SEPOLIA_RPC = "https://ethereum-sepolia-rpc.publicnode.com";
 const CHAIN_ID = "0xaa36a7";
 const REQUIRED_CONFIRMATIONS = 12;
