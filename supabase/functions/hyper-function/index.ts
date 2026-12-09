@@ -175,17 +175,45 @@ Deno.serve(async (req: Request) => {
       if (confirmations < REQUIRED_CONFIRMATIONS) {
         return json({ verified: false, credited: false, message: "ტრანზაქცია ნაპოვნია, მაგრამ ჯერ საკმარისი დადასტურებები არ აქვს.", confirmations, required: REQUIRED_CONFIRMATIONS });
       }
+
+      // Demo-only rate: 0.001 Sepolia ETH = 100 non-redeemable demo credits.
+      // 1 credit = 10^13 wei. Round down to whole credits.
+      const creditAmountBig = value / 10_000_000_000_000n;
+      if (creditAmountBig <= 0n) {
+        return json({ error: "გადარიცხული თანხა მინიმალურ სატესტო კრედიტზე ნაკლებია." }, 400);
+      }
+      if (creditAmountBig > BigInt(Number.MAX_SAFE_INTEGER)) {
+        return json({ error: "სატესტო კრედიტების რაოდენობა დასაშვებ ზღვარს აჭარბებს." }, 400);
+      }
+
+      const { data: newBalance, error: creditError } = await admin.rpc("credit_verified_sepolia_demo", {
+        p_user_id: userId,
+        p_tx_hash: txHash,
+        p_credit_amount: Number(creditAmountBig),
+        p_block_number: blockNumber,
+      });
+      if (creditError) {
+        console.error("demo credit RPC:", creditError);
+        if (creditError.code === "23505") {
+          return json({ verified: true, credited: false, error: "ეს ტრანზაქცია უკვე გამოყენებულია და კრედიტები მეორედ არ ჩაირიცხება." }, 409);
+        }
+        return json({ verified: true, credited: false, error: "ტრანზაქცია დადასტურდა, მაგრამ სატესტო კრედიტების ჩარიცხვა ვერ დასრულდა. Hash შეინახე და მხარდაჭერას მიმართე." }, 500);
+      }
+
       return json({
         verified: true,
-        credited: false,
+        credited: true,
         amountETH: ethers.formatEther(value),
+        creditedAmount: Number(creditAmountBig),
+        demoCreditBalance: newBalance,
+        rate: "0.001 Sepolia ETH = 100 demo credits",
         txHash,
         blockNumber,
         confirmations,
         senderWallet,
         treasuryAddress,
         network: "Sepolia",
-        message: "AUREON-ის სატესტო სახაზინო გადარიცხვა დადასტურებულია. კრედიტები ჯერ არ დარიცხულა.",
+        message: "Sepolia სატესტო გადარიცხვა დადასტურებულია და დემო-კრედიტები ჩაირიცხა. კრედიტებს რეალური ფულადი ღირებულება და გატანის ფუნქცია არ აქვს.",
       });
     }
 
