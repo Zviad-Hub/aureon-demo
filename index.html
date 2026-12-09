@@ -270,6 +270,17 @@ body.menu-open{overflow:hidden}
  <div class="fx-layer" id="fxLayer" aria-hidden="true"></div><div class="bigwin" id="bigWin" role="dialog" aria-modal="true"><div class="bigwin-card"><strong id="bigWinTitle">BIG WIN!</strong><span id="bigWinSubtitle" style="display:none">საგანძური შენია!</span><span id="bigWinAmount">+0 კრედიტი</span><button id="closeBigWin">გაგრძელება</button></div></div>
 
 <dialog id="tutorial"><h2>როგორ ვითამაშო?</h2><p>თამაში არის 5×3 დაფა და იყენებს მხოლოდ ვირტუალურ კრედიტებს.</p><ol><li><strong>აირჩიე ფსონი</strong> — აირჩიე კრედიტების რაოდენობა ერთი დატრიალებისთვის.</li><li><strong>აირჩიე სათამაშო ზოლები</strong> — ჩართე 1, 2 ან 3 ჰორიზონტალური ზოლი. ფსონი მთლიანად ერთ დატრიალებაზეა და ზოლების რაოდენობა ფასს არ ზრდის.</li><li><strong>დაატრიალე</strong> — დააჭირე ოქროს ღილაკს „დატრიალება“.</li><li><strong>ნახე შედეგი</strong> — ერთ ჰორიზონტალურ ზოლზე გვერდიგვერდ 3 ან მეტი შესაბამისი სიმბოლო ვირტუალურ ჯილდოს იძლევა.</li></ol><p><strong>სიმბოლოების კოეფიციენტები:</strong> 💎 ბრილიანტი ×8 · 🔮 სფერო ×6 · 🌙 მთვარე ×5 · 🗝️ გასაღები ×4 · 🪙 მონეტა ×3 · ⭐ ვარსკვლავი ×2.</p><p><strong>🃏 ჯოკერი</strong> ცვლის ჩვეულებრივ სიმბოლოს და ამ ხაზის ჯილდოს აორმაგებს.</p><p>საწყისი ბალანსია 1,000 ვირტუალური კრედიტი. მათი შეძენა ან განაღდება შეუძლებელია. შედეგები დემო-გენერატორით იქმნება; მოგების ალბათობები და RTP სერტიფიცირებული არ არის.</p><div class="tutorial-actions"><button class="primary" id="startTutorial">უფასო საცდელი დატრიალება</button><button class="close" id="skipTutorial">დახურვა</button></div></dialog>
+<dialog id="walletPickerDialog" class="wallet-picker-dialog">
+ <h2>აირჩიე შენი საფულე</h2>
+ <p>აირჩიე სასურველი საფულე. დაკავშირება მხოლოდ მისამართსა და ქსელს კითხულობს.</p>
+ <div class="wallet-picker-options">
+  <button type="button" class="wallet-connect" data-wallet-choice="okx">🟢 OKX Wallet</button>
+  <button type="button" class="wallet-connect" data-wallet-choice="metamask">🦊 MetaMask</button>
+  <button type="button" class="wallet-connect" data-wallet-choice="other">სხვა საფულე · WalletConnect</button>
+ </div>
+ <button type="button" class="close" id="walletPickerClose">დახურვა</button>
+</dialog>
+<style>.wallet-picker-dialog{width:min(420px,calc(100% - 28px))}.wallet-picker-dialog h2{margin-top:0}.wallet-picker-options{display:grid;gap:10px;margin:18px 0}.wallet-picker-options button{width:100%;min-height:48px;text-align:left;padding:12px 16px}</style>
 <script src="supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.reown.com/appkit/latest/wagmi.js"></script>
@@ -703,15 +714,5 @@ $('langBtn').addEventListener('click',()=>{language=language==='ka'?'en':'ka';$(
 loadGameState();renderGrid(randomGrid());update();if(portalOpen)$('portalChoice').classList.add('show');window.addEventListener('pagehide',saveGameState);window.addEventListener('beforeunload',saveGameState);
 })();
 </script>
-<dialog id="walletPickerDialog" class="wallet-picker-dialog">
- <h2>აირჩიე შენი საფულე</h2>
- <p>აირჩიე სასურველი საფულე. დაკავშირება მხოლოდ მისამართსა და ქსელს კითხულობს.</p>
- <div class="wallet-picker-options">
-  <button type="button" class="wallet-connect" data-wallet-choice="okx">🟢 OKX Wallet</button>
-  <button type="button" class="wallet-connect" data-wallet-choice="metamask">🦊 MetaMask</button>
-  <button type="button" class="wallet-connect" data-wallet-choice="other">სხვა საფულე · WalletConnect</button>
- </div>
- <button type="button" class="close" id="walletPickerClose">დახურვა</button>
-</dialog>
-<style>.wallet-picker-dialog{width:min(420px,calc(100% - 28px)}.wallet-picker-dialog h2{margin-top:0}.wallet-picker-options{display:grid;gap:10px;margin:18px 0}.wallet-picker-options button{width:100%;min-height:48px;text-align:left;padding:12px 16px}</style>
+
 </body></html>
