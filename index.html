@@ -1251,10 +1251,8 @@ function applyAureonLanguage(){
  if(walletFoot[1])walletFoot[1].textContent=en?footEn[1]:footKa[1];
  if(walletFoot[2])walletFoot[2].textContent=en?footEn[2]:footKa[2];
  const labels=[
-  ['#walletProviderWrap',en?'Choose wallet':'საფულის არჩევა'],
   ['label[for="withdrawalType"]',en?'Withdrawal type':'გატანის ტიპი'],
   ['label[for="withdrawalCredits"]',en?'Requested credits':'მოთხოვნილი კრედიტები'],
-  ['.deposit-balance',en?'Confirmed test credits: ':'დადასტურებული სატესტო კრედიტები: '],
   ['.wallet-technical summary',en?'Technical checks — administrator only':'ტექნიკური შემოწმება — მხოლოდ ადმინისტრატორისთვის'],
   ['.wallet-technical>p',en?'These fields are not needed by users. Manually entering a hash is for developer testing only.':'ეს ველები მომხმარებლისთვის საჭირო არ არის. Hash-ის ხელით შეყვანა მხოლოდ დეველოპერული ტესტირებისთვისაა.'],
   ['label[for="sepoliaTxHash"]',en?'Sepolia transaction hash':'Sepolia ტრანზაქციის Hash'],
@@ -1321,7 +1319,7 @@ function randomGrid(){
  }));
 }
 function format(n){return Number(n).toLocaleString(language==='ka'?'ka-GE':'en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
-function update(){ $('balance').textContent=format(balance);$('totalWin').textContent=format(totalWin);const rewardNote=$('portalRewardNote');if(rewardNote)rewardNote.textContent=chestPrizes.map(format).join(' · ')+' ვირტუალური კრედიტი';$('progressBar').style.width=Math.min(100,discoveries/8*100)+'%';$('progressNote').textContent=discoveries+' / 8 აღმოჩენა';$('worldTitle').textContent=worlds[world].title;$('worldDesc').textContent=worlds[world].desc;$('worldLevel').textContent='WORLD 0'+(world+1)+' / 03';document.body.dataset.world=String(world);document.querySelectorAll('.world').forEach((b,i)=>b.classList.toggle('active',i===world));$('spinBtn').textContent=freeTutorialSpin?'უფასო ცდა':freeBonusSpins?'ბონუს ცდა ('+freeBonusSpins+')':'დატრიალება';$('costNote').textContent=freeTutorialSpin?'უფასო საცდელი დატრიალება':freeBonusSpins?'შემდეგი დატრიალება უფასოა · ბონუს ცდები: '+freeBonusSpins:'ერთი დატრიალების სრული ფასი: '+Number($('bet').value)+' კრედიტი — ზოლების რაოდენობა ფასს არ ზრდის.';saveGameState();}
+function update(){const en=language==='en';$('balance').textContent=format(balance);$('totalWin').textContent=format(totalWin);const rewardNote=$('portalRewardNote');if(rewardNote)rewardNote.textContent=chestPrizes.map(format).join(' · ')+(en?' virtual credits':' ვირტუალური კრედიტი');$('progressBar').style.width=Math.min(100,discoveries/8*100)+'%';$('progressNote').textContent=discoveries+' / 8 '+(en?'discoveries':'აღმოჩენა');$('worldTitle').textContent=worlds[world].title;$('worldDesc').textContent=en?['Where every journey begins','A realm of energy · A different atmosphere','A world of treasure · A different atmosphere'][world]:worlds[world].desc;$('worldLevel').textContent='WORLD 0'+(world+1)+' / 03';document.body.dataset.world=String(world);document.querySelectorAll('.world').forEach((b,i)=>b.classList.toggle('active',i===world));$('spinBtn').textContent=en?(freeTutorialSpin?'Free spin':freeBonusSpins?'Bonus spin ('+freeBonusSpins+')':'SPIN'):(freeTutorialSpin?'უფასო ცდა':freeBonusSpins?'ბონუს ცდა ('+freeBonusSpins+')':'დატრიალება');$('costNote').textContent=en?(freeTutorialSpin?'Free demo spin':freeBonusSpins?'Next spin is free · Bonus spins: '+freeBonusSpins:'Total cost for one spin: '+Number($('bet').value)+' credits — paylines do not increase the cost.'):(freeTutorialSpin?'უფასო საცდელი დატრიალება':freeBonusSpins?'შემდეგი დატრიალება უფასოა · ბონუს ცდები: '+freeBonusSpins:'ერთი დატრიალების სრული ფასი: '+Number($('bet').value)+' კრედიტი — ზოლების რაოდენობა ფასს არ ზრდის.');saveGameState();}
 let selectedLines=[0,1,2];
  function makeChestPrizeValues(stake=Number($('bet').value)||10){
   const unit=Math.max(5,Number(stake)||10);
