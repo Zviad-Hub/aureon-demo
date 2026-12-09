@@ -813,6 +813,7 @@ const AUREON_TREASURY='0xe911afbf2f2364b7c5038c2b7f0c213af47fb345';
 const DEPOSIT_VALUE_WEI='0x38d7ea4c68000'; // 0.001 ETH
 const DEPOSIT_CONFIRMATIONS=12;
 const depositBtn=$('depositBtn'),depositResult=$('depositResult');
+const pendingDepositKey=()=>currentUser?'aureon_pending_deposit:'+currentUser.id:null;
 function setDepositResult(message,kind=''){depositResult.textContent=message;depositResult.className='wallet-check-result'+(kind?' '+kind:'');}
 async function loadDemoCreditBalance(){
  if(!supabaseClient||!currentUser)return;
@@ -847,11 +848,19 @@ async function submitDemoDeposit(){
   const chainId=normalizeChainId(await provider.request({method:'eth_chainId'}));
   if(chainId!=='0xaa36a7')throw new Error('გადართე საფულე Sepolia Testnet-ზე და სცადე თავიდან.');
   if(!accounts?.length||accounts[0].toLowerCase()!==connectedWallet.toLowerCase())throw new Error('აქტიური საფულის მისამართი შეიცვალა. ხელახლა დააკავშირე სწორი საფულე.');
-  setDepositResult('შეამოწმე OKX-ის ფანჯარა და დაადასტურე 0.001 Sepolia ETH-ის გადარიცხვა.');
-  const txHash=await provider.request({method:'eth_sendTransaction',params:[{from:connectedWallet,to:AUREON_TREASURY,value:DEPOSIT_VALUE_WEI}]});
-  if(typeof txHash!=='string'||!/^0x[a-fA-F0-9]{64}$/.test(txHash))throw new Error('საფულემ ტრანზაქციის Hash არ დააბრუნა. გადაამოწმე საფულის ისტორია.');
-  setDepositResult('გადარიცხვა გაგზავნილია ✓ ვამოწმებ Sepolia ქსელში… Hash: '+txHash);
+  let txHash=localStorage.getItem(pendingDepositKey());
+  if(txHash&&/^0x[a-fA-F0-9]{64}$/.test(txHash)){
+   setDepositResult('ვაგრძელებ წინა გადარიცხვის შემოწმებას. ახალ თანხას აღარ ვაგზავნი. Hash: '+txHash);
+  }else{
+   txHash=null;
+   setDepositResult('შეამოწმე OKX-ის ფანჯარა და დაადასტურე 0.001 Sepolia ETH-ის გადარიცხვა.');
+   txHash=await provider.request({method:'eth_sendTransaction',params:[{from:connectedWallet,to:AUREON_TREASURY,value:DEPOSIT_VALUE_WEI}]});
+   if(typeof txHash!=='string'||!/^0x[a-fA-F0-9]{64}$/.test(txHash))throw new Error('საფულემ ტრანზაქციის Hash არ დააბრუნა. გადაამოწმე საფულის ისტორია.');
+   localStorage.setItem(pendingDepositKey(),txHash);
+   setDepositResult('გადარიცხვა გაგზავნილია ✓ ვამოწმებ Sepolia ქსელში… Hash: '+txHash);
+  }
   const result=await verifyDepositUntilCredited(txHash);
+  localStorage.removeItem(pendingDepositKey());
   setDepositResult('წარმატებით ჩაირიცხა ✓ '+result.amountETH+' Sepolia ETH → '+result.creditedAmount+' დემო-კრედიტი. დადასტურებები: '+result.confirmations+'. ახალი სატესტო ბალანსი: '+result.demoCreditBalance+'.','success');
  }catch(error){
   console.error('AUREON demo deposit:',error);
