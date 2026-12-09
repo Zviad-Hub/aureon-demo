@@ -342,12 +342,13 @@ img,svg,video,canvas{max-width:100%}
 
 #withdrawalPanel label{display:block;color:#d9c58f;font-size:12px;margin:10px 0 6px}#withdrawalPanel .wallet-provider-select,#withdrawalPanel .wallet-check-input{width:100%;min-width:0}#withdrawalPanel .wallet-connect{width:100%;margin-top:10px}#withdrawalPanel .wallet-foot{overflow-wrap:anywhere}
 
-/* Navigation positioning hardening: keep the burger in the header and drawer inside the viewport. */
-.top-actions{margin-left:auto;flex:0 0 auto;align-items:center}
-.menu-toggle{position:relative;z-index:90;flex:0 0 44px;min-width:44px;min-height:44px;}
-.menu-overlay{position:fixed!important;inset:0!important;width:100vw;height:100vh;height:100dvh;z-index:9999;overflow:hidden;}
-.menu-drawer{position:absolute;top:0;right:0;left:auto;bottom:0;width:min(88vw,390px);max-width:100vw;max-height:100vh;max-height:100dvh;overflow-x:hidden;overscroll-behavior:contain;}
-@media(max-width:600px){.top{width:100%;min-width:0}.top-actions{padding-right:2px}.menu-toggle{width:42px;height:42px;flex-basis:42px;min-width:42px}}
+/* Viewport-anchored navigation: the burger can never be pushed outside the screen. */
+.top{box-sizing:border-box;width:100%;min-width:0;padding-right:58px}
+.top-actions{position:static;margin-left:auto;flex:0 0 0;width:0;height:0;overflow:visible}
+.menu-toggle{position:fixed!important;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));left:auto!important;bottom:auto!important;z-index:10001!important;display:flex;width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;transform:none!important}
+.menu-overlay{position:fixed!important;inset:0!important;width:100vw;height:100vh;height:100dvh;z-index:10000!important;overflow:hidden}
+.menu-drawer{position:absolute;top:0;right:0;left:auto;bottom:0;width:min(88vw,390px);max-width:100vw;max-height:100vh;max-height:100dvh;overflow-x:hidden;overscroll-behavior:contain}
+@media(max-width:600px){.top{width:100%;min-width:0;padding-right:54px}.menu-toggle{top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:42px;height:42px;min-width:42px;min-height:42px;flex-basis:42px}}
 </style>
 </head>
 <body>
