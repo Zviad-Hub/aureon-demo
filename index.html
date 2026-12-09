@@ -200,18 +200,22 @@ body.menu-open{overflow:hidden}
   <button type="button" class="wallet-connect" id="walletOwnershipBtn">საფულის მფლობელობის დადასტურება</button>
   <div id="walletOwnershipResult" class="wallet-check-result" role="status" aria-live="polite">დაადასტურე, რომ ეს საფულე შენ გეკუთვნის. საჭიროა მხოლოდ ტექსტური ხელმოწერა — ტრანზაქცია არ შესრულდება.</div>
  </div>
- <div class="wallet-check">
-  <label for="sepoliaTxHash">Sepolia ტრანზაქციის Hash</label>
-  <input id="sepoliaTxHash" class="wallet-check-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="66">
-  <button type="button" class="wallet-connect" id="sepoliaCheckBtn">ტრანზაქციის შემოწმება</button>
-  <div id="sepoliaCheckResult" class="wallet-check-result" role="status" aria-live="polite">შეიყვანე მიღებული ტრანზაქციის Hash. შემოწმება მხოლოდ Sepolia Testnet-ზე მუშაობს.</div>
- </div>
- <div class="wallet-check">
-  <label for="treasuryTxHash">AUREON-ის სატესტო სახაზინო გადარიცხვის Hash</label>
-  <input id="treasuryTxHash" class="wallet-check-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="66">
-  <button type="button" class="wallet-connect" id="treasuryCheckBtn">სახაზინო ტრანზაქციის შემოწმება</button>
-  <div id="treasuryCheckResult" class="wallet-check-result" role="status" aria-live="polite">მიმღები: 0xe911afbf2f2364b7c5038c2b7f0c213af47fb345. ჯერ თანხა არ გადარიცხო — ეს შემოწმება მხოლოდ სატესტო რეჟიმისთვის მზადდება.</div>
- </div>
+ <details class="wallet-check wallet-technical">
+  <summary>ტექნიკური შემოწმება — მხოლოდ ადმინისტრატორისთვის</summary>
+  <p class="wallet-foot">ეს ველები მომხმარებლისთვის საჭირო არ არის. Hash-ის ხელით შეყვანა მხოლოდ დეველოპერული ტესტირებისთვისაა.</p>
+  <div class="wallet-check">
+   <label for="sepoliaTxHash">Sepolia ტრანზაქციის Hash</label>
+   <input id="sepoliaTxHash" class="wallet-check-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="66">
+   <button type="button" class="wallet-connect" id="sepoliaCheckBtn">ტრანზაქციის შემოწმება</button>
+   <div id="sepoliaCheckResult" class="wallet-check-result" role="status" aria-live="polite">Sepolia ტრანზაქციის ტექნიკური შემოწმება.</div>
+  </div>
+  <div class="wallet-check">
+   <label for="treasuryTxHash">AUREON-ის სატესტო სახაზინო გადარიცხვის Hash</label>
+   <input id="treasuryTxHash" class="wallet-check-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="66">
+   <button type="button" class="wallet-connect" id="treasuryCheckBtn">სახაზინო ტრანზაქციის შემოწმება</button>
+   <div id="treasuryCheckResult" class="wallet-check-result" role="status" aria-live="polite">ტექნიკური შემოწმება მხოლოდ Sepolia Testnet-ზე.</div>
+  </div>
+ </details>
  <div class="wallet-foot">სატესტო ეტაპი: საფულის მფლობელობა მოწმდება მხოლოდ ტექსტური ხელმოწერით (personal_sign); ეს არ არის ტრანზაქცია და თანხას არ გადაადგილებს. დეპოზიტი, USDT და გატანა გამორთულია. „კავშირის გასუფთავება“ მხოლოდ AUREON-ის ეკრანს ასუფთავებს; საფულის ნებართვის გაუქმება თავად საფულის პარამეტრებიდან ხდება.</div>
 </section>
 
