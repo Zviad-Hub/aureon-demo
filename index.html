@@ -1425,6 +1425,7 @@ async function openTreasurePortal(){
   return;
  }
  chestPrizes=data.prizes.map(Number);
+ portalProgress=0;
  portalOpen=true;
  document.querySelectorAll('.portal-chest').forEach((button,index)=>{
   const amount=chestPrizes[index];
@@ -1492,7 +1493,7 @@ async function spin(){
  }
  unlocked=Math.min(2,Math.floor(discoveries/4));
  let portalJustOpened=false;
- if(portalProgress>=8&&!portalOpen){portalJustOpened=true;portalProgress=0;}
+ if(portalProgress>=8&&!portalOpen){portalJustOpened=true;}
  if(discoveries>=4&&world<2)world=Math.min(2,Math.floor(discoveries/4));
  update();busy=false;$('spinBtn').disabled=false;
  if(portalJustOpened)setTimeout(()=>{void openTreasurePortal();},450);
