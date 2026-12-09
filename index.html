@@ -386,11 +386,19 @@ async function connectAureonWallet(){
      projectId:'c2c3b6863580657999f8e14bf6b40be6',
      optionalChains:[1,11155111],
      showQrModal:true,
+     qrModalOptions:{themeMode:'dark',allWallets:'SHOW'},
      rpcMap:{1:'https://cloudflare-eth.com',11155111:'https://ethereum-sepolia-rpc.publicnode.com'},
      methods:['eth_requestAccounts','personal_sign','eth_chainId','wallet_switchEthereumChain','wallet_addEthereumChain'],
      events:['chainChanged','accountsChanged'],
      metadata:{name:'AUREON',description:'AUREON wallet connection demo',url:'https://zviad-hub.github.io/aureon-demo/',icons:['https://zviad-hub.github.io/aureon-demo/favicon.ico']}
     });
+    // Start on the wallet picker; the QR flow begins only after the player chooses a wallet.
+    const walletModal=walletConnectProvider.modal;
+    if(walletModal&&typeof walletModal.open==='function'&&!walletModal.__aureonConnectFirst){
+     const originalModalOpen=walletModal.open.bind(walletModal);
+     walletModal.open=(options)=>originalModalOpen({...((options&&typeof options==='object')?options:{}),view:'Connect'});
+     walletModal.__aureonConnectFirst=true;
+    }
     walletConnectProvider.on('accountsChanged',async accounts=>{
      if(provider!==walletConnectProvider)return;
      if(!accounts?.length){renderWallet(null,null);return;}
