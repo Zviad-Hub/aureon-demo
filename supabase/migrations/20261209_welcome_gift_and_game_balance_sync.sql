@@ -37,7 +37,7 @@ update public.player_game_state p
          coalesce(p.state, '{}'::jsonb),
          '{balance}',
          pg_catalog.to_jsonb(
-           coalesce(nullif(p.state->>'balance', '')::bigint, 0) + totals.amount
+           coalesce(nullif(p.state->>'balance', '')::numeric, 0) + totals.amount
          ),
          true
        ),
@@ -129,7 +129,7 @@ begin
            coalesce(state, '{}'::jsonb),
            '{balance}',
            pg_catalog.to_jsonb(
-             coalesce(nullif(state->>'balance', '')::bigint, 0) + p_credit_amount
+             coalesce(nullif(state->>'balance', '')::numeric, 0) + p_credit_amount
            ),
            true
          ),
