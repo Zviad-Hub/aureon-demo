@@ -137,6 +137,35 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, walletVerified: true, walletAddress: normalized, message: "საფულის მფლობელობა დადასტურებულია." });
     }
 
+    if (action === "create_withdrawal_request") {
+      const requestType = body?.requestType;
+      const credits = Number(body?.credits);
+      if (!["deposit_refund", "game_winnings"].includes(requestType) ||
+          !Number.isSafeInteger(credits) || credits <= 1) {
+        return json({ error: "გატანის ტიპი ან კრედიტების რაოდენობა არასწორია." }, 400);
+      }
+      const { data: walletLink, error: walletError } = await admin.from("user_wallet_links")
+        .select("wallet_address").eq("user_id", userId).maybeSingle();
+      if (walletError) return json({ error: "შენახული საფულის შემოწმება ვერ მოხერხდა." }, 500);
+      if (!walletLink?.wallet_address) {
+        return json({ error: "ჯერ დაადასტურე საფულის მფლობელობა AUREON ანგარიშში." }, 403);
+      }
+      const { data: request, error: requestError } = await admin.rpc("create_aureon_withdrawal_request", {
+        p_user_id: userId,
+        p_request_type: requestType,
+        p_credits: credits,
+      });
+      if (requestError) {
+        console.error("withdrawal request:", requestError);
+        return json({ error: requestError.message || "გატანის მოთხოვნა ვერ შეიქმნა." }, 400);
+      }
+      return json({
+        ok: true,
+        request,
+        message: "მოთხოვნა მიღებულია. თანხა ჯერ არ გადარიცხულა; მოთხოვნა საჭიროებს შემოწმებასა და ადმინისტრატორის დამტკიცებას.",
+      });
+    }
+
     // AUREON treasury testnet verification. This verifies only; it does not credit funds.
     if (action === "verify_treasury_deposit") {
       const txHash = body?.txHash;
