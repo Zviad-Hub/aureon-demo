@@ -242,6 +242,55 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    if (action === "get_treasure_options") {
+      const { data: options, error: optionsError } = await admin.rpc("get_aureon_treasure_options", {
+        p_user_id: userId,
+      });
+      if (optionsError || !options) {
+        console.error("treasure options:", optionsError);
+        return json({ error: "საგანძურის ჯილდოების შემოწმება ვერ მოხერხდა." }, 500);
+      }
+      return json({
+        ok: true,
+        eligible: options.eligible === true,
+        wins: Number(options.wins || 0),
+        requiredWins: Number(options.requiredWins || 8),
+        prizes: Array.isArray(options.prizes) ? options.prizes.map(Number) : [],
+      });
+    }
+
+    if (action === "claim_treasure") {
+      const claimId = body?.claimId;
+      const chestIndex = Number(body?.chestIndex);
+      if (typeof claimId !== "string" ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(claimId) ||
+          !Number.isInteger(chestIndex) || ![0, 1, 2].includes(chestIndex)) {
+        return json({ error: "სკივრის არჩევანი ან მოთხოვნის იდენტიფიკატორი არასწორია." }, 400);
+      }
+      const { data: claim, error: claimError } = await admin.rpc("claim_aureon_treasure", {
+        p_user_id: userId,
+        p_claim_id: claimId,
+        p_chest_index: chestIndex,
+      });
+      if (claimError || !claim) {
+        console.error("treasure claim:", claimError);
+        const message = claimError?.message || "";
+        const status = message.toLowerCase().includes("not ready") ? 409 : 500;
+        return json({
+          error: status === 409
+            ? "საგანძური ჯერ არ გახსნილა. საჭიროა 8 მოგებული თამაში."
+            : "სკივრის ჯილდო ვერ ჩაირიცხა. ბალანსი არ შეცვლილა.",
+        }, status);
+      }
+      return json({
+        ok: true,
+        claimId: claim.claim_id,
+        rewardAmount: Number(claim.reward_amount),
+        balance: Number(claim.balance),
+        replayed: claim.replayed === true,
+      });
+    }
+
     if (action === "create_withdrawal_request") {
       const requestType = body?.requestType;
       const credits = Number(body?.credits);
