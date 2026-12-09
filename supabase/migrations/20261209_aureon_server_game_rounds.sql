@@ -55,9 +55,9 @@ begin
     raise exception 'invalid win amount';
   end if;
   if p_outcome is null
-     or pg_catalog.jsonb_typeof(p_outcome->'grid') <> 'array'
+     or pg_catalog.jsonb_typeof(p_outcome->'grid') is distinct from 'array'
      or pg_catalog.jsonb_array_length(p_outcome->'grid') <> 3
-     or pg_catalog.jsonb_typeof(p_outcome->'selectedLines') <> 'array'
+     or pg_catalog.jsonb_typeof(p_outcome->'selectedLines') is distinct from 'array'
      or pg_catalog.jsonb_array_length(p_outcome->'selectedLines') < 1
      or pg_catalog.jsonb_array_length(p_outcome->'selectedLines') > 3 then
     raise exception 'invalid game outcome';
