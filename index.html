@@ -206,6 +206,12 @@ body.menu-open{overflow:hidden}
   <button type="button" class="wallet-connect" id="sepoliaCheckBtn">ტრანზაქციის შემოწმება</button>
   <div id="sepoliaCheckResult" class="wallet-check-result" role="status" aria-live="polite">შეიყვანე მიღებული ტრანზაქციის Hash. შემოწმება მხოლოდ Sepolia Testnet-ზე მუშაობს.</div>
  </div>
+ <div class="wallet-check">
+  <label for="treasuryTxHash">AUREON-ის სატესტო სახაზინო გადარიცხვის Hash</label>
+  <input id="treasuryTxHash" class="wallet-check-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="66">
+  <button type="button" class="wallet-connect" id="treasuryCheckBtn">სახაზინო ტრანზაქციის შემოწმება</button>
+  <div id="treasuryCheckResult" class="wallet-check-result" role="status" aria-live="polite">მიმღები: 0xe911afbf2f2364b7c5038c2b7f0c213af47fb345. ჯერ თანხა არ გადარიცხო — ეს შემოწმება მხოლოდ სატესტო რეჟიმისთვის მზადდება.</div>
+ </div>
  <div class="wallet-foot">სატესტო ეტაპი: საფულის მფლობელობა მოწმდება მხოლოდ ტექსტური ხელმოწერით (personal_sign); ეს არ არის ტრანზაქცია და თანხას არ გადაადგილებს. დეპოზიტი, USDT და გატანა გამორთულია. „კავშირის გასუფთავება“ მხოლოდ AUREON-ის ეკრანს ასუფთავებს; საფულის ნებართვის გაუქმება თავად საფულის პარამეტრებიდან ხდება.</div>
 </section>
 
@@ -394,6 +400,49 @@ async function checkSepoliaTransaction(){
  }
 }
 sepoliaCheckBtn.addEventListener('click',checkSepoliaTransaction);
+
+// Treasury testnet verifier. It confirms the transfer only; it never credits a balance.
+const treasuryTxHashInput=$('treasuryTxHash');
+const treasuryCheckBtn=$('treasuryCheckBtn');
+const treasuryCheckResult=$('treasuryCheckResult');
+function setTreasuryCheckResult(message,kind=''){
+ treasuryCheckResult.textContent=message;
+ treasuryCheckResult.className='wallet-check-result'+(kind?' '+kind:'');
+}
+async function checkTreasuryTransaction(){
+ const hash=treasuryTxHashInput.value.trim();
+ if(!/^0x[a-fA-F0-9]{64}$/.test(hash)){setTreasuryCheckResult('Hash არასწორია — შეიყვანე 0x-ით დაწყებული 66 სიმბოლოს Hash.','error');return;}
+ if(!connectedWallet){setTreasuryCheckResult('ჯერ დააკავშირე AUREON-ზე მიბმული პირადი საფულე.','error');return;}
+ if(!$('walletNetwork').textContent.toLowerCase().includes('sepolia')){setTreasuryCheckResult('საფულე Sepolia Testnet-ზე უნდა იყოს.','error');return;}
+ if(!supabaseClient||!currentUser){setTreasuryCheckResult('ჯერ შედი AUREON-ის ანგარიშში.','error');return;}
+ treasuryCheckBtn.disabled=true;
+ setTreasuryCheckResult('სერვერი ამოწმებს AUREON-ის სახაზინო მისამართზე გადარიცხვას…');
+ try{
+  const {data,error}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'verify_treasury_deposit',txHash}});
+  if(error){
+   console.error('AUREON treasury verification:',error);
+   setTreasuryCheckResult('სერვერული შემოწმება ვერ შესრულდა: '+(data?.error||error.message||'უცნობი შეცდომა.'),'error');
+   return;
+  }
+  if(!data||data.treasuryAddress?.toLowerCase()!=='0xe911afbf2f2364b7c5038c2b7f0c213af47fb345'){
+   setTreasuryCheckResult('სახაზინო შემოწმების ახალი სერვერული ვერსია ჯერ არ არის გამოქვეყნებული. თანხა არ გადარიცხო.','error');
+   return;
+  }
+  if(data.verified===true){
+   setTreasuryCheckResult('Sepolia-ზე დადასტურებულია ✓ მიღებულია '+data.amountETH+' ETH. ბლოკი: '+data.blockNumber+'. დადასტურებები: '+data.confirmations+'. კრედიტები ჯერ არ დარიცხულა.','success');
+  }else if(data.verified===false){
+   setTreasuryCheckResult((data.message||'ტრანზაქცია ჯერ სრულად დადასტურებული არ არის.')+' დადასტურებები: '+(data.confirmations??'—')+'/'+(data.required??12)+'.');
+  }else{
+   setTreasuryCheckResult(data.message||data.error||'სახაზინო ტრანზაქცია ვერ დადასტურდა.','error');
+  }
+ }catch(error){
+  console.error('AUREON treasury verification:',error);
+  setTreasuryCheckResult('სერვერთან კავშირი ვერ შედგა. სცადე მოგვიანებით.','error');
+ }finally{
+  treasuryCheckBtn.disabled=false;
+ }
+}
+treasuryCheckBtn.addEventListener('click',checkTreasuryTransaction);
 
 // Prove wallet ownership with a short-lived server challenge and a text-only personal_sign.
 const walletOwnershipBtn=$('walletOwnershipBtn');
