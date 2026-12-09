@@ -604,6 +604,7 @@ function renderWallet(address,chainId){connectedWallet=address||null;$('walletSt
 let reownAppKit=null;
 $('walletStatus').textContent='საფულე მზადაა დასაკავშირებლად';
 let walletConnectProvider=null;
+let okxUniversalProvider=null;
 let selectedWalletChoice='other';
 let walletRestoreAttempted=false;
 const WALLET_CONNECTION_KEY='aureon_wallet_connection_type';
@@ -628,7 +629,7 @@ async function connectAureonWallet(){
    const first=sessionAccounts.find(x=>x.startsWith('eip155:11155111:'))||sessionAccounts[0];
    const address=first?.split(':').pop();
    if(!address)throw new Error('OKX-მა მისამართი არ დააბრუნა');
-   provider={request:(args)=>okx.request(args,'eip155:11155111'),on:()=>{},disconnect:()=>okx.disconnect()};
+   provider={request:(args)=>okxUniversalProvider.request(args,'eip155:11155111'),on:()=>{},disconnect:()=>okxUniversalProvider.disconnect()};
    activeWalletProvider=provider;
    renderWallet(address,11155111);
    $('walletConnectBtn').disabled=true;
@@ -706,7 +707,23 @@ async function restoreSavedWalletConnection(){
  const savedType=localStorage.getItem(WALLET_CONNECTION_KEY)||'injected';
  const matchesSaved=accounts=>Array.isArray(accounts)&&accounts.some(a=>String(a).toLowerCase()===linkedWalletAddress.toLowerCase());
  try{
-  if(savedType==='walletconnect'){
+  if(savedType==='okxconnect'){
+   const okxModule=await import('https://esm.sh/@okxconnect/universal-provider@latest');
+   const OKXUniversalProvider=okxModule.OKXUniversalProvider||okxModule.default?.OKXUniversalProvider;
+   if(OKXUniversalProvider){
+    okxUniversalProvider=await OKXUniversalProvider.init({DAppMetaData:{name:'AUREON',icon:'https://zviad-hub.github.io/aureon-demo/favicon.ico'}});
+    const session=okxUniversalProvider.session;
+    const sessionAccounts=session?.namespaces?.eip155?.accounts||[];
+    const account=sessionAccounts.find(x=>x.startsWith('eip155:11155111:'))||sessionAccounts[0];
+    const address=account?.split(':').pop();
+    if(address&&address.toLowerCase()===linkedWalletAddress.toLowerCase()){
+     activeWalletProvider={request:(args)=>okxUniversalProvider.request(args,'eip155:11155111'),on:()=>{},disconnect:()=>okxUniversalProvider.disconnect()};
+     renderWallet(address,11155111);
+     $('walletStatus').textContent='შენახული OKX სესია აღდგენილია';
+     return;
+    }
+   }
+  }else if(savedType==='walletconnect'){
    const wcModule=await import('https://esm.sh/@walletconnect/ethereum-provider@2.26.1');
    const EthereumProvider=wcModule.EthereumProvider||wcModule.default?.EthereumProvider;
    if(EthereumProvider){
