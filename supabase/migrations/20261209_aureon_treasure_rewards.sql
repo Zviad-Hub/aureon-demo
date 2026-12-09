@@ -85,7 +85,7 @@ declare
   v_balance bigint;
   v_game_rows integer;
 begin
-  if p_user_id is null or p_claim_id is null or p_chest_index not in (0, 1, 2) then
+  if p_user_id is null or p_claim_id is null or p_chest_index is null or p_chest_index not in (0, 1, 2) then
     raise exception 'invalid treasure claim';
   end if;
 
