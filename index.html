@@ -469,7 +469,7 @@ img,svg,video,canvas{max-width:100%}
   <div class="deposit-balance">დადასტურებული სატესტო კრედიტები: <strong id="depositCreditBalance">0</strong></div>
  </div>
  <div class="wallet-check" id="withdrawalPanel">
-  <div class="deposit-heading">გატანის მოთხოვნა · Sepolia სატესტო ქსელი</div>
+  <div class="deposit-heading withdrawal-panel-heading">გატანის მოთხოვნა · Sepolia სატესტო ქსელი</div>
   <p class="wallet-foot">მოთხოვნა გაიგზავნება მხოლოდ ანგარიშზე შენახულ, დადასტურებულ საფულეზე. საკომისიო 1%-ია. ეს არის მოთხოვნის რიგი და არა ავტომატური გადარიცხვა; თანხა გადაირიცხება მხოლოდ შემოწმებისა და ადმინისტრატორის დამტკიცების შემდეგ. Sepolia ETH-ს რეალური ფულადი ღირებულება არ აქვს.</p>
   <label for="withdrawalType">გატანის ტიპი</label>
   <select id="withdrawalType" class="wallet-provider-select">
@@ -650,10 +650,10 @@ function getInjectedWallet(){
  return window.ethereum||null;
 }
 function normalizeChainId(chainId){if(typeof chainId==='number'&&Number.isFinite(chainId))return '0x'+chainId.toString(16);const value=String(chainId??'').trim().toLowerCase();if(!value)return '';if(/^0x[0-9a-f]+$/.test(value))return value;if(/^\d+$/.test(value)){try{return '0x'+BigInt(value).toString(16);}catch(e){return value;}}return value;}
-function walletNetworkName(chainId){const id=normalizeChainId(chainId);const names={'0x1':'Ethereum Mainnet','0xaa36a7':'Sepolia Testnet','0x89':'Polygon','0x13882':'Polygon Amoy Testnet','0x38':'BNB Smart Chain','0x61':'BNB Testnet','0xa4b1':'Arbitrum One','0x2105':'Base','0xaa37dc':'OP Sepolia Testnet','0x14a34':'Base Sepolia Testnet'};return names[id]||('უცნობი ქსელი ('+chainId+')');}
+function walletNetworkName(chainId){const id=normalizeChainId(chainId);const names={'0x1':'Ethereum Mainnet','0xaa36a7':'Sepolia Testnet','0x89':'Polygon','0x13882':'Polygon Amoy Testnet','0x38':'BNB Smart Chain','0x61':'BNB Testnet','0xa4b1':'Arbitrum One','0x2105':'Base','0xaa37dc':'OP Sepolia Testnet','0x14a34':'Base Sepolia Testnet'};return names[id]||(language==='en'?'Unknown network ('+chainId+')':'უცნობი ქსელი ('+chainId+')');}
 function shortWalletAddress(address){return address?address.slice(0,8)+'…'+address.slice(-6):'—';}
-function updateWalletLinkStatus(){const el=$('walletSavedLinkStatus');if(!el)return;if(!currentUser){el.textContent='შენახული საფულის სანახავად შედი AUREON ანგარიშში.';el.title='';return;}if(!linkedWalletAddress){el.textContent='საფულე ჯერ არ არის მიბმული. დააკავშირე და ერთხელ დაადასტურე მფლობელობა.';el.title='';return;}const short=linkedWalletAddress.slice(0,8)+'…'+linkedWalletAddress.slice(-6);el.textContent='შენახული და დადასტურებული საფულე: '+short;el.title=linkedWalletAddress;if(connectedWallet&&connectedWallet.toLowerCase()!==linkedWalletAddress.toLowerCase()){el.textContent+=' — მიმდინარე კავშირი სხვა მისამართზეა; დეპოზიტისთვის გამოიყენე შენახული საფულე.';}}
-function renderWallet(address,chainId){connectedWallet=address||null;$('walletStatus').textContent=address?'დაკავშირებულია':'არ არის დაკავშირებული';$('walletAddress').textContent=address?shortWalletAddress(address):'—';$('walletAddress').title=address||'';$('walletNetwork').textContent=chainId?walletNetworkName(chainId):'—';$('walletDetail').classList.toggle('show',!!address);$('walletConnectBtn').disabled=!!address;$('walletSepoliaBtn').hidden=true;$('walletDisconnectBtn').disabled=!address;updateWalletLinkStatus();}
+function updateWalletLinkStatus(){const el=$('walletSavedLinkStatus');if(!el)return;const en=language==='en';if(!currentUser){el.textContent=en?'Sign in to view your saved wallet.':'შენახული საფულის სანახავად შედი AUREON ანგარიშში.';el.title='';return;}if(!linkedWalletAddress){el.textContent=en?'No wallet is linked yet. Connect a wallet and verify ownership once.':'საფულე ჯერ არ არის მიბმული. დააკავშირე და ერთხელ დაადასტურე მფლობელობა.';el.title='';return;}const short=linkedWalletAddress.slice(0,8)+'…'+linkedWalletAddress.slice(-6);el.textContent=(en?'Saved and verified wallet: ':'შენახული და დადასტურებული საფულე: ')+short;el.title=linkedWalletAddress;if(connectedWallet&&connectedWallet.toLowerCase()!==linkedWalletAddress.toLowerCase()){el.textContent+=en?' — the active connection uses a different address. Use the saved wallet for deposits.':' — მიმდინარე კავშირი სხვა მისამართზეა; დეპოზიტისთვის გამოიყენე შენახული საფულე.';}}
+function renderWallet(address,chainId){connectedWallet=address||null;$('walletStatus').textContent=language==='en'?(address?'Connected':'Not connected'):(address?'დაკავშირებულია':'არ არის დაკავშირებული');$('walletAddress').textContent=address?shortWalletAddress(address):'—';$('walletAddress').title=address||'';$('walletNetwork').textContent=chainId?walletNetworkName(chainId):'—';$('walletDetail').classList.toggle('show',!!address);$('walletConnectBtn').disabled=!!address;$('walletSepoliaBtn').hidden=true;$('walletDisconnectBtn').disabled=!address;updateWalletLinkStatus();}
 // WalletConnect and OKX providers are loaded on demand by connectAureonWallet().
 // Do not depend on the unrelated Reown wagmi.js global for wallet readiness.
 let reownAppKit=null;
@@ -887,7 +887,7 @@ async function restoreSavedWalletConnection(){
  }
  updateWalletLinkStatus();
  if(linkedWalletAddress&&!connectedWallet){
-  $('walletStatus').textContent='შენახული მისამართი ნაპოვნია — საფულის აქტიური სესია ვერ აღდგა. დააჭირე დაკავშირებას.';
+  $('walletStatus').textContent=language==='en'?'Saved address found — the active wallet session could not be restored. Press Connect wallet.':'შენახული მისამართი ნაპოვნია — საფულის აქტიური სესია ვერ აღდგა. დააჭირე დაკავშირებას.';
  }
 }
 
@@ -1262,6 +1262,9 @@ function applyAureonLanguage(){
   ['#walletOwnershipResult',en?'Press Verify and follow the request shown in your wallet. No funds will be transferred.':'დააჭირე დადასტურებას და მიჰყევი საფულის ეკრანზე გამოჩენილ მოთხოვნებს. თანხა არ გადაირიცხება.'],
   ['#depositResult',en?'Connect and verify your wallet before adding credits.':'დაუკავშირე და დაადასტურე შენი საფულე შევსებამდე.'],
   ['#withdrawalResult',en?'A verified wallet is required for withdrawals.':'გატანისთვის საჭიროა დადასტურებული საფულე.'],
+  ['.withdrawal-panel-heading',en?'Withdrawal request · Sepolia test network':'გატანის მოთხოვნა · Sepolia სატესტო ქსელი'],
+  ['.wallet-detail div:first-child',en?'Address: ':'მისამართი: '],
+  ['.wallet-detail div:last-child',en?'Network: ':'ქსელი: '],
   ['#walletSavedLinkStatus',en?'Sign in to check your saved wallet.':'შენახული საფულის შესამოწმებლად შედი ანგარიშში.'],
   ['#closeBigWin',en?'Continue':'გაგრძელება'],
   ['#bigWinSubtitle',en?'The treasure is yours!':'საგანძური შენია!'],
@@ -1282,6 +1285,13 @@ function applyAureonLanguage(){
  const sound=$('soundBtn');if(sound)sound.textContent=en?(soundOn?'♫ Sound: on':'♫ Sound: off'):(soundOn?'♫ ხმა: ჩართულია':'♫ ხმა: გამორთ.');
  const spin=$('spinBtn');if(spin)spin.textContent=en?'SPIN':'დატრიალება';
  const betLabel=document.querySelector('.betbox span');if(betLabel)betLabel.textContent=en?'Credits':'კრედიტი';
+
+
+ const depositUnits=document.querySelector('.deposit-amount span');if(depositUnits)depositUnits.textContent=en?'100 demo credits':'100 დემო-კრედიტი';
+ const savedWallet=$('walletSavedLinkStatus');if(savedWallet)updateWalletLinkStatus();
+ const recipient=$('withdrawalWallet');if(recipient&&!recipient.textContent.trim())recipient.textContent=en?'Not linked yet':'ჯერ არ არის მიბმული';
+ const result=$('result');if(result&&en&&result.textContent.includes('აირჩიე ფსონი'))result.textContent='Choose your stake and press SPIN';
+ if(result&&!en&&result.textContent.includes('Choose your stake'))result.textContent='აირჩიე ფსონი და დააჭირე „დატრიალებას“';
 
  $('langBtn').textContent=en?'ქარ':'EN';document.documentElement.lang=language;
 }
