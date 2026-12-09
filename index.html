@@ -1054,7 +1054,7 @@ const DEPOSIT_CONFIRMATIONS=12;
 const depositBtn=$('depositBtn'),depositResult=$('depositResult'),depositAUCAmount=$('depositAUCAmount');
 function selectedDepositAUC(){const n=Number(depositAUCAmount?.value);return Number.isSafeInteger(n)&&n>=1&&n<=MAX_DEMO_DEPOSIT?n:null;}
 function depositWeiHex(credits){return '0x'+(BigInt(credits)*WEI_PER_DEMO_AUC).toString(16);}
-function updateDepositEstimate(){const credits=selectedDepositAUC();if(!credits){$('depositETHPreview').textContent='— ETH';$('depositAUCPreview').textContent='შეიყვანე 1–1,000,000 AUC';depositBtn.disabled=true;return;}const wei=BigInt(credits)*WEI_PER_DEMO_AUC;const whole=wei/1_000_000_000_000_000_000n;const fraction=(wei%1_000_000_000_000_000_000n).toString().padStart(18,'0').replace(/0+$/,'');const eth=whole.toString()+(fraction?'.'+fraction:'');$('depositETHPreview').textContent=eth+' ETH';$('depositAUCPreview').textContent=credits.toLocaleString('en-US')+' DEMO-AUC';depositBtn.textContent='შევსება — '+eth+' Sepolia ETH';depositBtn.disabled=false;}
+function updateDepositEstimate(){const credits=selectedDepositAUC();if(!credits){$('depositETHPreview').textContent='— ETH';$('depositAUCPreview').textContent='შეიყვანე 1–1,000,000 AUC';depositBtn.disabled=true;return;}const wei=BigInt(credits)*WEI_PER_DEMO_AUC;const whole=wei/1_000_000_000_000_000_000n;const fraction=(wei%1_000_000_000_000_000_000n).toString().padStart(18,'0').replace(/0+$/,'');const eth=whole.toString()+(fraction?'.'+fraction:'');$('depositETHPreview').textContent=eth+' ETH';$('depositAUCPreview').textContent=credits.toLocaleString('en-US')+' DEMO-AUC';depositBtn.textContent=(language==='en'?'Add — ':'შევსება — ')+eth+' Sepolia ETH';depositBtn.disabled=false;}
 depositAUCAmount.addEventListener('input',updateDepositEstimate);
 updateDepositEstimate();
 const pendingDepositKey=()=>currentUser?'aureon_pending_deposit:'+currentUser.id:null;
@@ -1223,7 +1223,7 @@ function applyAureonLanguage(){
  menuTitle:en?'Menu':'მენიუ',menuClose:en?'Close':'დახურვა',accountBtn:en?'👤 Account':'👤 კაბინეტი',
  guideBtn:en?'How to play?':'როგორ ვითამაშო?',walletStatus:en?(connectedWallet?'Connected':'Not connected'):(connectedWallet?'დაკავშირებულია':'არ არის დაკავშირებული'),
  walletConnectBtn:en?'Connect wallet':'საფულის დაკავშირება',walletSepoliaBtn:en?'Switch to Sepolia':'Sepolia ქსელზე გადასვლა',walletDisconnectBtn:en?'Clear connection':'კავშირის გასუფთავება',
- walletOwnershipBtn:en?'Verify wallet':'საფულის დადასტურება',depositBtn:en?'Add AUC — 0.001 Sepolia ETH':'შევსება — 0.001 Sepolia ETH',
+ walletOwnershipBtn:en?'Verify wallet':'საფულის დადასტურება',
  withdrawalSubmitBtn:en?'Submit withdrawal request':'გატანის მოთხოვნის გაგზავნა',sepoliaCheckBtn:en?'Check transaction':'ტრანზაქციის შემოწმება',
  treasuryCheckBtn:en?'Check treasury transaction':'სახაზინო ტრანზაქციის შემოწმება',
  spinBtn:en?'SPIN':'დატრიალება',balanceFeedback:en?'AUC':'ვირტუალური AUC'
@@ -1300,7 +1300,8 @@ function applyAureonLanguage(){
 
 
  put('#walletAddressLabel',en?'Address: ':'მისამართი: ');put('#walletNetworkLabel',en?'Network: ':'ქსელი: ');
- const depositUnits=document.querySelector('.deposit-amount span');if(depositUnits)depositUnits.textContent=en?'100 demo AUC':'100 დემო-AUC';
+ const depositLabel=document.querySelector('label[for="depositAUCAmount"]');if(depositLabel)depositLabel.textContent=en?'DEMO-AUC amount':'შესავსები DEMO-AUC';
+ updateDepositEstimate();
  const savedWallet=$('walletSavedLinkStatus');if(savedWallet)updateWalletLinkStatus();
  const recipient=$('withdrawalWallet');if(recipient&&!recipient.textContent.trim())recipient.textContent=en?'Not linked yet':'ჯერ არ არის მიბმული';
  const result=$('result');if(result&&en&&result.textContent.includes('აირჩიე ფსონი'))result.textContent='Choose your stake and press SPIN';
