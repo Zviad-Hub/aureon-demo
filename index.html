@@ -668,7 +668,7 @@ const WALLET_CONNECTION_KEY='aureon_wallet_connection_type';
 const REMEMBER_DEVICE_KEY='aureon_remember_device';
 const shouldRememberDevice=()=>{try{return localStorage.getItem(REMEMBER_DEVICE_KEY)==='1';}catch(e){return false;}};
 function syncRememberDevicePreference(){const remember=shouldRememberDevice();const form=$('loginForm'),password=$('loginPassword');if(form)form.autocomplete=remember?'on':'off';if(password)password.autocomplete=remember?'current-password':'off';if(!remember){try{localStorage.removeItem(WALLET_CONNECTION_KEY);}catch(e){}}else if(activeWalletProvider&&connectedWallet){const type=activeWalletProvider===walletConnectProvider?'walletconnect':usingOkxUniversal?'okxconnect':'injected';try{localStorage.setItem(WALLET_CONNECTION_KEY,type);}catch(e){}}}
-$('rememberDevice')?.addEventListener('change',()=>{const remember=$('rememberDevice').checked;const form=$('loginForm'),password=$('loginPassword');if(form)form.autocomplete=remember?'on':'off';if(password)password.autocomplete=remember?'current-password':'off';});
+$('rememberDevice')?.addEventListener('change',()=>{const remember=$('rememberDevice').checked;try{if(remember)localStorage.setItem(REMEMBER_DEVICE_KEY,'1');else localStorage.removeItem(REMEMBER_DEVICE_KEY);}catch(e){console.warn('AUREON remember-device preference:',e);}syncRememberDevicePreference();});
 try{$('rememberDevice').checked=localStorage.getItem(REMEMBER_DEVICE_KEY)==='1';}catch(e){}
 async function connectAureonWallet(){
  usingOkxUniversal=false;
