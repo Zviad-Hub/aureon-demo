@@ -565,8 +565,26 @@ async function verifyAureonWalletOwnership(){
  if(!supabaseClient||!currentUser){setWalletOwnershipResult('ჯერ შედი AUREON-ის ანგარიშში.','error');return;}
  const provider=activeWalletProvider||getInjectedWallet();
  if(!provider||typeof provider.request!=='function'){setWalletOwnershipResult('საფულის ხელმოწერის პროვაიდერი ვერ მოიძებნა. გახსენი საფულე და ხელახლა დააკავშირე.','error');return;}
- try{const actualChainId=normalizeChainId(await provider.request({method:'eth_chainId'}));if(actualChainId!=='0xaa36a7'){setWalletOwnershipResult('ხელმოწერამდე საფულე Sepolia Testnet-ზე გადაიყვანე. მიმდინარე ქსელი: '+walletNetworkName(actualChainId),'error');return;}}catch(networkError){setWalletOwnershipResult('საფულის ქსელის შემოწმება ვერ მოხერხდა: '+(networkError?.message||'უცნობი შეცდომა'),'error');return;}
  walletOwnershipBtn.disabled=true;
+ try{
+  let actualChainId=normalizeChainId(await provider.request({method:'eth_chainId'}));
+  if(actualChainId!=='0xaa36a7'){
+   setWalletOwnershipResult('საფულეში დაადასტურე Sepolia Testnet-ზე გადასვლა. ხელმოწერა ჯერ არ შესრულდება.');
+   try{
+    await provider.request({method:'wallet_switchEthereumChain',params:[{chainId:'0xaa36a7'}]});
+   }catch(switchError){
+    if(switchError?.code!==4902)throw switchError;
+    await provider.request({method:'wallet_addEthereumChain',params:[{chainId:'0xaa36a7',chainName:'Sepolia Testnet',nativeCurrency:{name:'Sepolia ETH',symbol:'ETH',decimals:18},rpcUrls:['https://ethereum-sepolia-rpc.publicnode.com'],blockExplorerUrls:['https://sepolia.etherscan.io']}]});
+   }
+   actualChainId=normalizeChainId(await provider.request({method:'eth_chainId'}));
+   if(actualChainId!=='0xaa36a7')throw new Error('საფულე ჯერ კიდევ '+walletNetworkName(actualChainId)+' ქსელზეა. აირჩიე Sepolia Testnet და ხელახლა სცადე.');
+  }
+  setWalletOwnershipResult('Sepolia Testnet დადასტურებულია. ვქმნი ერთჯერად ხელმოწერის შეტყობინებას…');
+ }catch(networkError){
+  setWalletOwnershipResult(networkError?.code===4001?'ქსელის შეცვლა უარყავი. აირჩიე Sepolia Testnet და ხელახლა სცადე.':'Sepolia ქსელზე გადასვლა ვერ მოხერხდა: '+(networkError?.message||'უცნობი შეცდომა'),'error');
+  walletOwnershipBtn.disabled=false;
+  return;
+ }
  setWalletOwnershipResult('ვქმნი ერთჯერად დადასტურების შეტყობინებას…');
  try{
   const {data:challenge,error:challengeError}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'create_wallet_challenge',walletAddress:connectedWallet}});
