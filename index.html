@@ -347,8 +347,7 @@ try{
 }
 async function connectAureonWallet(){if(reownAppKit){try{$('walletConnectBtn').disabled=true;$('walletStatus').textContent='საფულის არჩევა…';reownAppKit.open({namespace:'eip155'});return;}catch(e){$('walletStatus').textContent='AppKit ვერ გაიხსნა — ვცდი ჩაშენებულ საფულეს.';$('walletConnectBtn').disabled=false;}}const provider=getInjectedWallet();if(!provider){$('walletStatus').textContent='საფულე ვერ მოიძებნა';$('walletDetail').classList.add('show');$('walletAddress').textContent='გახსენი AUREON საფულის აპის ჩაშენებულ ბრაუზერში.';$('walletNetwork').textContent='—';return;}try{$('walletConnectBtn').disabled=true;$('walletStatus').textContent='დაკავშირება…';const accounts=await provider.request({method:'eth_requestAccounts'});const chainId=await provider.request({method:'eth_chainId'});if(!accounts||!accounts.length)throw new Error('საფულის ანგარიში ვერ მოიძებნა');activeWalletProvider=provider;renderWallet(accounts[0],chainId);provider.on?.('accountsChanged',async a=>{if(provider!==activeWalletProvider)return;if(!a||!a.length){renderWallet(null,null);return;}const c=await provider.request({method:'eth_chainId'});renderWallet(a[0],c);});provider.on?.('chainChanged',c=>{if(provider===activeWalletProvider&&connectedWallet)renderWallet(connectedWallet,c);});}catch(e){$('walletStatus').textContent='კავშირი ვერ მოხერხდა';$('walletConnectBtn').disabled=false;$('walletDetail').classList.add('show');$('walletAddress').textContent=e?.code===4001?'მომხმარებელმა უარყო კავშირი.':(e?.message||'უცნობი შეცდომა');$('walletNetwork').textContent='—';}}
 
-// Read-only Sepolia transaction receipt checker. It never credits game balance.
-const sepoliaRpcUrl='https://ethereum-sepolia-rpc.publicnode.com';
+// Authenticated server-side Sepolia verification. This endpoint verifies only; it never credits game balance.
 const sepoliaHashInput=$('sepoliaTxHash');
 const sepoliaCheckBtn=$('sepoliaCheckBtn');
 const sepoliaCheckResult=$('sepoliaCheckResult');
@@ -356,39 +355,39 @@ function setSepoliaCheckResult(message,kind=''){
  sepoliaCheckResult.textContent=message;
  sepoliaCheckResult.className='wallet-check-result'+(kind?' '+kind:'');
 }
-async function sepoliaRpc(method,params){
- const response=await fetch(sepoliaRpcUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
- if(!response.ok)throw new Error('RPC სერვისი დროებით მიუწვდომელია ('+response.status+').');
- const payload=await response.json();
- if(payload.error)throw new Error(payload.error.message||'RPC შეცდომა');
- return payload.result;
-}
-function formatWeiAsEth(value){
- const wei=BigInt(value||'0x0'),unit=10n**18n,whole=wei/unit,frac=(wei%unit).toString().padStart(18,'0').slice(0,6).replace(/0+$/,'');
- return whole.toString()+(frac?'.'+frac:'');
-}
 async function checkSepoliaTransaction(){
  const hash=sepoliaHashInput.value.trim();
  if(!/^0x[a-fA-F0-9]{64}$/.test(hash)){setSepoliaCheckResult('Hash არასწორია — უნდა იყოს 0x-ით დაწყებული 66 სიმბოლოს სიგრძის ტრანზაქციის Hash.','error');return;}
  if(!connectedWallet){setSepoliaCheckResult('ჯერ დააკავშირე OKX საფულე AUREON-თან.','error');return;}
  if(!$('walletNetwork').textContent.toLowerCase().includes('sepolia')){setSepoliaCheckResult('საფულე Sepolia Testnet-ზე უნდა იყოს. გადართე ქსელი და სცადე თავიდან.','error');return;}
+ if(!supabaseClient||!currentUser){setSepoliaCheckResult('სერვერული შემოწმებისთვის ჯერ AUREON-ის ანგარიშში უნდა შეხვიდე.','error');return;}
  sepoliaCheckBtn.disabled=true;
- setSepoliaCheckResult('ტრანზაქციას ვამოწმებ Sepolia ბლოკჩეინზე…');
+ setSepoliaCheckResult('სერვერი ამოწმებს ტრანზაქციას Sepolia ბლოკჩეინზე…');
  try{
-  const tx=await sepoliaRpc('eth_getTransactionByHash',[hash]);
-  if(!tx){setSepoliaCheckResult('ასეთი ტრანზაქცია Sepolia ქსელში ვერ მოიძებნა. გადაამოწმე Hash.','error');return;}
-  const receipt=await sepoliaRpc('eth_getTransactionReceipt',[hash]);
-  if(!receipt){setSepoliaCheckResult('ტრანზაქცია ნაპოვნია, მაგრამ ჯერ დადასტურებული არ არის.','error');return;}
-  if(receipt.status!=='0x1'){setSepoliaCheckResult('ტრანზაქცია შესრულდა წარუმატებლად (reverted).','error');return;}
-  if(String(tx.to||'').toLowerCase()!==connectedWallet.toLowerCase()){
-   setSepoliaCheckResult('ტრანზაქცია დადასტურებულია, მაგრამ მიმღები მისამართი არ ემთხვევა AUREON-თან დაკავშირებულ საფულეს.','error');return;
+  const {data,error}=await supabaseClient.functions.invoke('hyper-function',{body:{txHash:hash,walletAddress:connectedWallet}});
+  if(error){
+   console.error('AUREON server verification:',error);
+   const detail=data?.error||error.message||'სერვერული შემოწმება ვერ შესრულდა.';
+   setSepoliaCheckResult('სერვერული შემოწმება ვერ შესრულდა: '+detail,'error');
+   return;
   }
-  if(BigInt(tx.value||'0x0')<=0n){setSepoliaCheckResult('ტრანზაქცია დადასტურებულია, მაგრამ ETH-ის გადარიცხვის თანხა ნულია.','error');return;}
-  const amount=formatWeiAsEth(tx.value);
-  setSepoliaCheckResult('დადასტურებულია ✓ მიღებულია '+amount+' Sepolia ETH. ბლოკი: '+BigInt(receipt.blockNumber).toString()+'. ეს არის მხოლოდ ბლოკჩეინის შემოწმება — ვირტუალურ ბალანსს არ ცვლის და AUREON-ის დეპოზიტად არ ირიცხება.','success');
+  if(!data){
+   setSepoliaCheckResult('სერვერმა პასუხი არ დააბრუნა. სცადე მოგვიანებით.','error');
+   return;
+  }
+  if(data.verified===true){
+   setSepoliaCheckResult('სერვერზე დადასტურებულია ✓ მიღებულია '+data.amountETH+' Sepolia ETH. ბლოკი: '+data.blockNumber+'. დადასტურებები: '+data.confirmations+'. კრედიტები ჯერ არ დარიცხულა.','success');
+  }else if(data.verified===false){
+   setSepoliaCheckResult((data.message||'ტრანზაქცია ჯერ სრულად დადასტურებული არ არის.')+' დადასტურებები: '+(data.confirmations??'—')+'/'+(data.required??12)+'.','');
+  }else{
+   setSepoliaCheckResult(data.message||data.error||'სერვერმა ვერ დაადასტურა ტრანზაქცია.','error');
+  }
  }catch(error){
-  setSepoliaCheckResult('შემოწმება ვერ შესრულდა: '+(error?.message||'უცნობი შეცდომა')+' სცადე მოგვიანებით.','error');
- }finally{sepoliaCheckBtn.disabled=false;}
+  console.error('AUREON server verification:',error);
+  setSepoliaCheckResult('სერვერთან კავშირი ვერ შედგა. შეამოწმე ინტერნეტი და სცადე თავიდან.','error');
+ }finally{
+  sepoliaCheckBtn.disabled=false;
+ }
 }
 sepoliaCheckBtn.addEventListener('click',checkSepoliaTransaction);
 $('walletConnectBtn').addEventListener('click',connectAureonWallet);
