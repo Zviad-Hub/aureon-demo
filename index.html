@@ -539,7 +539,7 @@ img,svg,video,canvas{max-width:100%}
  <button type="submit">ანგარიშის შექმნა</button><button type="button" id="openLoginBtn" class="close">უკვე მაქვს ანგარიში — შესვლა</button><button type="button" id="registerCancel" class="close">დახურვა</button></form></dialog>
 <dialog id="loginDialog" class="account-dialog">
  <h2>AUREON — შესვლა</h2><form id="loginForm">
- <label>ელფოსტა<input id="loginEmail" type="email" required autocomplete="email"></label>
+ <label>ელფოსტა<input id="loginEmail" name="username" type="email" required autocomplete="username"></label>
  <label>პაროლი<input id="loginPassword" name="password" type="password" required autocomplete="current-password"></label>
  <label class="remember-device"><input id="rememberDevice" type="checkbox" value="yes"> დამიმახსოვრე ამ მოწყობილობაზე</label><p class="remember-note">თანხმობის შემთხვევაში ბრაუზერი შემოგთავაზებს პაროლის უსაფრთხოდ შენახვას, ხოლო AUREON შეეცდება საფულის მოქმედი სესიის აღდგენას. Seed Phrase და პირადი გასაღები არ ინახება.</p>
  <p id="loginMessage" role="status"></p>
