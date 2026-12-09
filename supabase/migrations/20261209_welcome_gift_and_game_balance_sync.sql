@@ -9,6 +9,42 @@ alter table public.demo_credit_ledger
   add constraint demo_credit_ledger_entry_type_check
   check (entry_type in ('welcome_gift','testnet_credit','game_debit','game_win','admin_adjustment'));
 
+-- Track which verified deposits have already been reflected in the game balance.
+create table if not exists public.demo_game_balance_syncs (
+  reference_hash text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  amount bigint not null check (amount > 0),
+  synced_at timestamptz not null default now()
+);
+revoke all on public.demo_game_balance_syncs from public, anon, authenticated;
+
+-- One-time backfill: reflect already-credited Sepolia deposits in existing game balances.
+with newly_synced as (
+  insert into public.demo_game_balance_syncs (reference_hash, user_id, amount)
+  select lower(reference_hash), user_id, amount
+    from public.demo_credit_ledger
+   where entry_type = 'testnet_credit'
+     and reference_hash is not null
+  on conflict (reference_hash) do nothing
+  returning user_id, amount
+), totals as (
+  select user_id, sum(amount)::bigint as amount
+    from newly_synced
+   group by user_id
+)
+update public.player_game_state p
+   set state = pg_catalog.jsonb_set(
+         coalesce(p.state, '{}'::jsonb),
+         '{balance}',
+         pg_catalog.to_jsonb(
+           coalesce(nullif(p.state->>'balance', '')::bigint, 0) + totals.amount
+         ),
+         true
+       ),
+       updated_at = pg_catalog.now()
+  from totals
+ where p.user_id = totals.user_id;
+
 create or replace function public.handle_new_aureon_player()
 returns trigger
 language plpgsql
@@ -82,6 +118,10 @@ begin
          updated_at = pg_catalog.now()
    where user_id = p_user_id
    returning balance into new_balance;
+
+  insert into public.demo_game_balance_syncs (reference_hash, user_id, amount)
+  values (pg_catalog.lower(p_tx_hash), p_user_id, p_credit_amount)
+  on conflict (reference_hash) do nothing;
 
   -- Keep the game balance in sync in the same database transaction.
   update public.player_game_state
