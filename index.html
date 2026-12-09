@@ -330,9 +330,10 @@ function getInjectedWallet(){
  }
  return window.ethereum||null;
 }
-function walletNetworkName(chainId){const names={'0x1':'Ethereum Mainnet','0xaa36a7':'Sepolia Testnet','0x89':'Polygon','0x13882':'Polygon Amoy Testnet','0x38':'BNB Smart Chain','0x61':'BNB Testnet','0xa4b1':'Arbitrum One','0x2105':'Base','0xaa37dc':'OP Sepolia Testnet','0x14a34':'Base Sepolia Testnet'};return names[String(chainId).toLowerCase()]||('უცნობი ქსელი ('+chainId+')');}
+function normalizeChainId(chainId){if(typeof chainId==='number'&&Number.isFinite(chainId))return '0x'+chainId.toString(16);const value=String(chainId??'').trim().toLowerCase();if(!value)return '';if(/^0x[0-9a-f]+$/.test(value))return value;if(/^\d+$/.test(value)){try{return '0x'+BigInt(value).toString(16);}catch(e){return value;}}return value;}
+function walletNetworkName(chainId){const id=normalizeChainId(chainId);const names={'0x1':'Ethereum Mainnet','0xaa36a7':'Sepolia Testnet','0x89':'Polygon','0x13882':'Polygon Amoy Testnet','0x38':'BNB Smart Chain','0x61':'BNB Testnet','0xa4b1':'Arbitrum One','0x2105':'Base','0xaa37dc':'OP Sepolia Testnet','0x14a34':'Base Sepolia Testnet'};return names[id]||('უცნობი ქსელი ('+chainId+')');}
 function shortWalletAddress(address){return address?address.slice(0,8)+'…'+address.slice(-6):'—';}
-function renderWallet(address,chainId){connectedWallet=address||null;$('walletStatus').textContent=address?'დაკავშირებულია':'არ არის დაკავშირებული';$('walletAddress').textContent=address?shortWalletAddress(address):'—';$('walletAddress').title=address||'';$('walletNetwork').textContent=chainId?walletNetworkName(chainId):'—';$('walletDetail').classList.toggle('show',!!address);$('walletConnectBtn').disabled=!!address;$('walletSepoliaBtn').hidden=!address||String(chainId).toLowerCase()==='0xaa36a7';$('walletDisconnectBtn').disabled=!address;}
+function renderWallet(address,chainId){connectedWallet=address||null;$('walletStatus').textContent=address?'დაკავშირებულია':'არ არის დაკავშირებული';$('walletAddress').textContent=address?shortWalletAddress(address):'—';$('walletAddress').title=address||'';$('walletNetwork').textContent=chainId?walletNetworkName(chainId):'—';$('walletDetail').classList.toggle('show',!!address);$('walletConnectBtn').disabled=!!address;$('walletSepoliaBtn').hidden=!address||normalizeChainId(chainId)==='0xaa36a7';$('walletDisconnectBtn').disabled=!address;}
 let reownAppKit=null;
 try{
  const appKitApi=window.AppKit;
@@ -581,7 +582,7 @@ async function switchAureonToSepolia(){
    const chainId=await provider.request({method:'eth_chainId'});
    const accounts=await provider.request({method:'eth_accounts'});
    if(accounts?.length){activeWalletProvider=provider;renderWallet(accounts[0],chainId);}
-   $('walletStatus').textContent=String(chainId).toLowerCase()==='0xaa36a7'?'Sepolia ქსელთან დაკავშირებულია':'საფულემ ქსელი ვერ შეცვალა — გადაამოწმე OKX-ში.';
+   $('walletStatus').textContent=normalizeChainId(chainId)==='0xaa36a7'?'Sepolia ქსელთან დაკავშირებულია':'საფულემ ქსელი ვერ შეცვალა — გადაამოწმე OKX-ში.';
   }else if(reownAppKit?.switchNetwork&&window.AppKit?.networks?.sepolia){
    await reownAppKit.switchNetwork(window.AppKit.networks.sepolia);
    $('walletStatus').textContent='ქსელის შეცვლის მოთხოვნა გაიგზავნა. შეამოწმე ქსელის სახელი.';
