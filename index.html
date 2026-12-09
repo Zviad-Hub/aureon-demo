@@ -462,8 +462,10 @@ img,svg,video,canvas{max-width:100%}
  </div>
  <div class="wallet-check deposit-panel">
   <div class="deposit-heading">სატესტო AUC შევსება</div>
-  <p class="wallet-foot">0.001 Sepolia ETH = 100 დემო-AUC. გადარიცხვა შესრულდება მხოლოდ შენი საფულის თანხმობით. გამოიყენება მხოლოდ სატესტო ETH.</p>
-  <div class="deposit-amount"><strong>0.001 ETH</strong><span>100 დემო-AUC</span></div>
+  <p class="wallet-foot">შენ თავად აირჩევ DEMO-AUC რაოდენობას. კურსი: 100 DEMO-AUC = 0.001 Sepolia ETH. გადარიცხვა შესრულდება მხოლოდ შენი საფულის თანხმობით. გამოიყენება მხოლოდ სატესტო ETH.</p>
+  <label for="depositAUCAmount">შესავსები DEMO-AUC</label>
+  <input id="depositAUCAmount" class="wallet-check-input" type="number" min="1" max="1000000" step="1" inputmode="numeric" value="100" placeholder="მაგ. 10000">
+  <div class="deposit-amount"><strong id="depositETHPreview">0.001 ETH</strong><span id="depositAUCPreview">100 DEMO-AUC</span></div>
   <button type="button" class="wallet-connect deposit-button" id="depositBtn">შევსება — 0.001 Sepolia ETH</button>
   <div id="depositResult" class="wallet-check-result" role="status" aria-live="polite">დაუკავშირე და დაადასტურე შენი საფულე შევსებამდე.</div>
   <div class="deposit-balance">დადასტურებული სატესტო AUC: <strong id="depositCreditBalance">0</strong></div>
@@ -1046,9 +1048,15 @@ walletOwnershipBtn.addEventListener('click',verifyAureonWalletOwnership);
 
 // User-approved Sepolia demo deposit. The wallet signs/sends; the server verifies and AUC.
 const AUREON_TREASURY='0xe911afbf2f2364b7c5038c2b7f0c213af47fb345';
-const DEPOSIT_VALUE_WEI='0x38d7ea4c68000'; // 0.001 ETH
+const WEI_PER_DEMO_AUC=10_000_000_000_000n; // 100 DEMO-AUC = 0.001 Sepolia ETH
+const MAX_DEMO_DEPOSIT=1_000_000;
 const DEPOSIT_CONFIRMATIONS=12;
-const depositBtn=$('depositBtn'),depositResult=$('depositResult');
+const depositBtn=$('depositBtn'),depositResult=$('depositResult'),depositAUCAmount=$('depositAUCAmount');
+function selectedDepositAUC(){const n=Number(depositAUCAmount?.value);return Number.isSafeInteger(n)&&n>=1&&n<=MAX_DEMO_DEPOSIT?n:null;}
+function depositWeiHex(credits){return '0x'+(BigInt(credits)*WEI_PER_DEMO_AUC).toString(16);}
+function updateDepositEstimate(){const credits=selectedDepositAUC();if(!credits){$('depositETHPreview').textContent='— ETH';$('depositAUCPreview').textContent='შეიყვანე 1–1,000,000 AUC';depositBtn.disabled=true;return;}const wei=BigInt(credits)*WEI_PER_DEMO_AUC;const whole=wei/1_000_000_000_000_000_000n;const fraction=(wei%1_000_000_000_000_000_000n).toString().padStart(18,'0').replace(/0+$/,'');const eth=whole.toString()+(fraction?'.'+fraction:'');$('depositETHPreview').textContent=eth+' ETH';$('depositAUCPreview').textContent=credits.toLocaleString('en-US')+' DEMO-AUC';depositBtn.textContent='შევსება — '+eth+' Sepolia ETH';depositBtn.disabled=false;}
+depositAUCAmount.addEventListener('input',updateDepositEstimate);
+updateDepositEstimate();
 const pendingDepositKey=()=>currentUser?'aureon_pending_deposit:'+currentUser.id:null;
 function setDepositResult(message,kind=''){depositResult.textContent=message;depositResult.className='wallet-check-result'+(kind?' '+kind:'');}
 async function loadDemoCreditBalance(){
@@ -1091,8 +1099,12 @@ async function submitDemoDeposit(){
    setDepositResult('ვაგრძელებ წინა გადარიცხვის შემოწმებას. ახალ თანხას აღარ ვაგზავნი. Hash: '+txHash);
   }else{
    txHash=null;
-   setDepositResult('შეამოწმე OKX-ის ფანჯარა და დაადასტურე 0.001 Sepolia ETH-ის გადარიცხვა.');
-   txHash=await provider.request({method:'eth_sendTransaction',params:[{from:connectedWallet,to:AUREON_TREASURY,value:DEPOSIT_VALUE_WEI}]});
+   const credits=selectedDepositAUC();
+   if(!credits)throw new Error('შეიყვანე 1-დან 1,000,000-მდე მთელი DEMO-AUC.');
+   const value=depositWeiHex(credits);
+   const eth= $('depositETHPreview').textContent;
+   setDepositResult('შეამოწმე საფულის ფანჯარა და დაადასტურე '+eth+' გადარიცხვა ('+credits.toLocaleString('en-US')+' DEMO-AUC).');
+   txHash=await provider.request({method:'eth_sendTransaction',params:[{from:connectedWallet,to:AUREON_TREASURY,value}]});
    if(typeof txHash!=='string'||!/^0x[a-fA-F0-9]{64}$/.test(txHash))throw new Error('საფულემ ტრანზაქციის Hash არ დააბრუნა. გადაამოწმე საფულის ისტორია.');
    localStorage.setItem(pendingDepositKey(),txHash);
    setDepositResult('გადარიცხვა გაგზავნილია ✓ ვამოწმებ Sepolia ქსელში… Hash: '+txHash);
@@ -1237,13 +1249,13 @@ function applyAureonLanguage(){
  const put=(sel,v)=>{const e=document.querySelector(sel);if(e)e.textContent=v;};
  const walletFoot=document.querySelectorAll('.wallet-panel .wallet-foot');
  const footKa=[
-  '0.001 Sepolia ETH = 100 დემო-AUC. გადარიცხვა შესრულდება მხოლოდ შენი საფულის თანხმობით. გამოიყენება მხოლოდ სატესტო ETH.',
+  'შენ თავად ირჩევ DEMO-AUC რაოდენობას. კურსი: 100 DEMO-AUC = 0.001 Sepolia ETH. გადარიცხვა მხოლოდ შენი თანხმობით შესრულდება. გამოიყენება მხოლოდ სატესტო ETH.',
   'მოთხოვნა გაიგზავნება მხოლოდ ანგარიშზე შენახულ, დადასტურებულ საფულეზე. საკომისიო 1%-ია. ეს არის მოთხოვნის რიგი და არა ავტომატური გადარიცხვა; თანხა გადაირიცხება მხოლოდ შემოწმებისა და ადმინისტრატორის დამტკიცების შემდეგ. Sepolia ETH-ს რეალური ფულადი ღირებულება არ აქვს.',
   '1% საკომისიო გამოითვლება მოთხოვნის გაგზავნისას.',
   'მიმღები საფულე: '
  ];
  const footEn=[
-  '0.001 Sepolia ETH = 100 demo AUC. The transfer happens only after you approve it in your wallet. Test ETH only.',
+  'Choose the DEMO-AUC amount yourself. Rate: 100 DEMO-AUC = 0.001 Sepolia ETH. The transfer happens only after you approve it in your wallet. Test ETH only.',
   'Requests are sent only to the verified wallet saved to your account. The fee is 1%. This is a request queue, not an automatic transfer; funds are sent only after review and administrator approval. Sepolia ETH has no real monetary value.',
   'The 1% fee is calculated when you submit the request.',
   'Receiving wallet: '
