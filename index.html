@@ -1054,8 +1054,10 @@ function setDepositResult(message,kind=''){depositResult.textContent=message;dep
 async function loadDemoCreditBalance(){
  if(!supabaseClient||!currentUser)return;
  const {data,error}=await supabaseClient.from('demo_credit_accounts').select('balance').eq('user_id',currentUser.id).maybeSingle();
- if(error){console.warn('AUREON demo credit balance:',error.message);return;}
- $('depositCreditBalance').textContent=format(Number(data?.balance||0));
+ if(error){console.warn('AUREON demo credit balance:',error.message);$('result').textContent='სერვერული ბალანსის ჩატვირთვა ვერ მოხერხდა. თამაში დროებით მიუწვდომელია.';return;}
+ balance=Number(data?.balance||0);
+ $('depositCreditBalance').textContent=format(balance);
+ update();
 }
 async function verifyDepositUntilCredited(txHash){
  for(let attempt=0;attempt<40;attempt++){
@@ -1342,12 +1344,12 @@ let selectedLines=[0,1,2];
  let remoteStateReady=false,remoteSaveTimer=null;
  function gameStateKey(){return currentUser?'aureon_game_state_v2:'+currentUser.id:null}
  function currentGameState(){return {balance,spins,totalWin,discoveries,portalProgress,consecutiveMisses,world,unlocked,portalOpen,freeTutorialSpin,freeBonusSpins,selectedLines,chestPrizes,bet:$('bet').value,language}}
- async function persistGameStateNow(){clearTimeout(remoteSaveTimer);if(!supabaseClient||!currentUser||!remoteStateReady)return;const {error}=await supabaseClient.from('player_game_state').upsert({user_id:currentUser.id,state:currentGameState(),updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)console.error('AUREON cloud save:',error.message)}
- function saveGameState(){if(!currentUser)return;const state=currentGameState();try{localStorage.setItem(gameStateKey(),JSON.stringify(state))}catch(e){}if(supabaseClient&&remoteStateReady){const userId=currentUser.id;clearTimeout(remoteSaveTimer);remoteSaveTimer=setTimeout(async()=>{const {error}=await supabaseClient.from('player_game_state').upsert({user_id:userId,state,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)console.error('AUREON cloud save:',error.message)},700)}}
+ async function persistGameStateNow(){clearTimeout(remoteSaveTimer);saveGameState()}
+ function saveGameState(){if(!currentUser)return;const state=currentGameState();try{localStorage.setItem(gameStateKey(),JSON.stringify(state))}catch(e){}}
  function applyGameState(v){
   if(!v||typeof v!=='object')return;
   const num=(x,d,min=0)=>Number.isFinite(Number(x))?Math.max(min,Number(x)):d;
-  balance=num(v.balance,500);
+  // Balance is never restored from browser/local game state; demo_credit_accounts is authoritative.
   spins=num(v.spins,0);
   totalWin=num(v.totalWin,0);
   discoveries=num(v.discoveries,0);
@@ -1453,10 +1455,55 @@ function showBoardWin(amount){const wrap=document.querySelector('.reels-wrap');c
 function showBigWin(amount){$('bigWinTitle').textContent='BIG WIN!';$('bigWinSubtitle').style.display='none';$('bigWin').querySelector('.bigwin-card').classList.remove('treasure-win');$('bigWinAmount').textContent='+'+format(amount)+' ვირტუალური AUC';$('bigWin').classList.add('show');sparkle(70);playJackpotSound()}
 function showTreasureWin(amount){const card=$('bigWin').querySelector('.bigwin-card');$('bigWinTitle').textContent='YOU WON!';$('bigWinSubtitle').textContent='✦ საგანძური შენია! ✦';$('bigWinSubtitle').style.display='block';$('bigWinAmount').textContent='+'+format(amount)+' ვირტუალური AUC';card.classList.add('treasure-win');$('bigWin').classList.add('show');sparkle(125);playTreasureSound()}
 function closeWinCelebration(){$('bigWin').classList.remove('show');$('bigWin').querySelector('.bigwin-card').classList.remove('treasure-win');$('bigWinTitle').textContent='BIG WIN!';$('bigWinSubtitle').style.display='none'}
-async function spin(){if(!authReady||(currentUser&&!playerDataReady)){$('result').textContent='ანგარიშის მონაცემები იტვირთება — მოიცადე წამი.';return}if(!currentUser){$('result').textContent='თამაშისთვის საჭიროა რეგისტრაცია ან ანგარიშში შესვლა.';$('loginDialog').showModal();return}if(soundOn&&audioCtx&&audioCtx.state!=='running')audioCtx.resume().catch(()=>{});if(busy)return;const stake=Number($('bet').value);const totalCost=stake;const isTutorial=freeTutorialSpin;const isBonus=!isTutorial&&freeBonusSpins>0;const isFree=isTutorial||isBonus;if(!isFree&&balance<totalCost){$('result').textContent='არასაკმარისი AUC. საჭიროა '+totalCost+' AUC სრული დატრიალებისთვის.';return}busy=true;$('spinBtn').disabled=true;if(!isFree)balance-=totalCost;if(isBonus)freeBonusSpins--;freeTutorialSpin=false;update();spins++;$('result').textContent='✧ სიმბოლოები ტრიალებს…';const root=$('reels');root.classList.remove('stopping');root.classList.add('spinning');let grid;for(let frame=0;frame<9;frame++){grid=randomGrid();renderGrid(grid);playSpinTick(frame);await new Promise(r=>setTimeout(r,75));}grid=randomGrid();root.classList.remove('spinning');root.classList.add('stopping');const outcome=evaluate(grid,stake);renderGrid(grid,outcome.marked,outcome.winningRows);await new Promise(r=>setTimeout(r,430));root.classList.remove('stopping');if(outcome.win){consecutiveMisses=0;balance+=outcome.win;totalWin+=outcome.win;discoveries++;portalProgress++;update();flashBalance(outcome.win);showBoardWin(outcome.win);playComboSound(outcome.win,stake,outcome.jokerHit,outcome.winningRows.length);$('result').textContent=(isFree?'უფასო ბონუსის ჯილდო: ':'ვირტუალური ჯილდო: ')+format(outcome.win)+' AUC'+(outcome.jokerHit?' · 🃏 ჯოკერი ×2':'');if(outcome.win>=stake*12){showBigWin(outcome.win)}else if(spins%8===0){freeBonusSpins++;$('bonusBanner').textContent='✦ ბონუსი განბლოკილია — მიიღე 1 უფასო დატრიალება!';$('bonusBanner').classList.add('show');playTone(990,.3,'sine',.05);setTimeout(()=>playTone(1320,.35,'triangle',.06),130)}}else{consecutiveMisses++;let resetNotice='';if(consecutiveMisses>=2){totalWin=0;consecutiveMisses=0;resetNotice=' მოგების მრიცხველი განულდა — ახალი ათვლა დაიწყო.';} $('result').textContent=(isFree?'უფასო ცდა დასრულდა — ამჯერად კომბინაცია არ შედგა.':'ამჯერად ჯილდო არ გამოვიდა. შეგიძლია მოგვიანებით ისევ სცადო.')+resetNotice;playTone(180,.16,'sine',.02)}unlocked=Math.min(2,Math.floor(discoveries/4));let portalJustOpened=false;if(portalProgress>=8&&!portalOpen){portalOpen=true;portalJustOpened=true;portalProgress=0;chestPrizes=shuffleChestPrizes();saveGameState();}if(discoveries>=4&&world<2){world=Math.min(2,Math.floor(discoveries/4));}update();busy=false;$('spinBtn').disabled=false;if(portalJustOpened){setTimeout(()=>{$('portalChoice').classList.add('show');sparkle(70);playPortalSound();},450)}}
-function chooseChest(i){if(!currentUser){$('loginDialog').showModal();return}if(!portalOpen)return;portalOpen=false;$('portalChoice').classList.remove('show');const prize=chestPrizes[i];balance+=prize;totalWin+=prize;$('result').textContent=(language==='ka'?'საგანძური: ':'TREASURE: ')+prize+' AUC';update();flashBalance(prize);showTreasureWin(prize)}
+async function spin(){
+ if(!authReady||(currentUser&&!playerDataReady)){$('result').textContent='ანგარიშის მონაცემები იტვირთება — მოიცადე წამი.';return}
+ if(!currentUser){$('result').textContent='თამაშისთვის საჭიროა რეგისტრაცია ან ანგარიშში შესვლა.';$('loginDialog').showModal();return}
+ if(soundOn&&audioCtx&&audioCtx.state!=='running')audioCtx.resume().catch(()=>{});
+ if(busy)return;
+ const stake=Number($('bet').value);
+ if(!Number.isSafeInteger(stake)||![5,10,20,25,50,100,250,500,1000].includes(stake)){$('result').textContent='ფსონის მნიშვნელობა არასწორია.';return}
+ if(balance<stake){$('result').textContent='არასაკმარისი AUC. საჭიროა '+stake+' AUC.';return}
+ busy=true;$('spinBtn').disabled=true;freeTutorialSpin=false;freeBonusSpins=0;
+ $('result').textContent='სერვერი ამოწმებს ფსონს და ადგენს შედეგს…';
+ let settled;
+ try{
+  const {data,error}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'play_game_round',stake,selectedLines,roundId:crypto.randomUUID()}});
+  if(error||!data?.ok)throw new Error(data?.error||error?.message||'სერვერზე თამაშის შედეგი ვერ დამუშავდა.');
+  settled=data;
+ }catch(error){
+  console.error('AUREON server game round:',error);
+  $('result').textContent=error?.message||'სერვერთან კავშირი ვერ შედგა. ფსონი ხელახლა გადაამოწმე.';
+  await loadDemoCreditBalance();busy=false;$('spinBtn').disabled=false;return;
+ }
+ $('result').textContent='✧ სერვერული შედეგი მზადაა — სიმბოლოები ტრიალებს…';
+ const root=$('reels');root.classList.remove('stopping');root.classList.add('spinning');
+ for(let frame=0;frame<9;frame++){renderGrid(randomGrid());playSpinTick(frame);await new Promise(resolve=>setTimeout(resolve,75));}
+ root.classList.remove('spinning');root.classList.add('stopping');
+ const grid=settled.grid,winAmount=Number(settled.winAmount||0);
+ renderGrid(grid,settled.marked||[],settled.winningRows||[]);
+ await new Promise(resolve=>setTimeout(resolve,430));root.classList.remove('stopping');
+ balance=Number(settled.balance);spins++;
+ if(winAmount>0){
+  consecutiveMisses=0;totalWin+=winAmount;discoveries++;portalProgress++;
+  update();flashBalance(winAmount);showBoardWin(winAmount);
+  playComboSound(winAmount,stake,!!settled.jokerHit,(settled.winningRows||[]).length);
+  $('result').textContent='სერვერული მოგება: '+format(winAmount)+' AUC'+(settled.jokerHit?' · 🃏 ჯოკერი ×2':'');
+  if(winAmount>=stake*12)showBigWin(winAmount);
+ }else{
+  consecutiveMisses++;let resetNotice='';
+  if(consecutiveMisses>=2){consecutiveMisses=0;resetNotice=' ახალი სერია დაიწყო.';}
+  $('result').textContent='ამჯერად მოგება არ გამოვიდა.'+resetNotice;playTone(180,.16,'sine',.02);
+ }
+ unlocked=Math.min(2,Math.floor(discoveries/4));
+ let portalJustOpened=false;
+ if(portalProgress>=8&&!portalOpen){portalOpen=true;portalJustOpened=true;portalProgress=0;chestPrizes=shuffleChestPrizes();}
+ if(discoveries>=4&&world<2)world=Math.min(2,Math.floor(discoveries/4));
+ update();busy=false;$('spinBtn').disabled=false;
+ if(portalJustOpened)setTimeout(()=>{$('portalChoice').classList.add('show');sparkle(70);playPortalSound();},450);
+}
+function chooseChest(i){if(!currentUser){$('loginDialog').showModal();return}if(!portalOpen)return;portalOpen=false;$('portalChoice').classList.remove('show');$('result').textContent=language==='ka'?'საგანძური გახსნილია! ეს არის დეკორატიული ბონუსი და AUC ბალანსს არ ცვლის.':'Treasure opened! This is a cosmetic bonus and does not change your AUC balance.';sparkle(55);update()}
 document.querySelectorAll('.line-choice').forEach(btn=>btn.addEventListener('click',()=>{if(busy)return;const row=Number(btn.dataset.line);if(selectedLines.includes(row)){if(selectedLines.length===1){$('result').textContent='მინიმუმ ერთი სათამაშო ზოლი უნდა იყოს ჩართული.';return}selectedLines=selectedLines.filter(x=>x!==row)}else{selectedLines.push(row);selectedLines.sort()}document.querySelectorAll('.line-choice').forEach(b=>{const on=selectedLines.includes(Number(b.dataset.line));b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});$('result').textContent='ჩართულია '+selectedLines.length+' სათამაშო ზოლი.';update()}));$('spinBtn').addEventListener('click',spin);$('bet').addEventListener('change',update);$('soundBtn').addEventListener('click',async()=>{if(soundOn){soundOn=false;localStorage.setItem('aureon_sound_preference','off');$('soundBtn').textContent='♫ ხმა: გამორთ.';$('soundBtn').setAttribute('aria-pressed','false');return}try{const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)throw new Error('Web Audio unavailable');audioCtx=audioCtx||new AudioContextClass({latencyHint:'interactive'});await audioCtx.resume();if(audioCtx.state!=='running')throw new Error('Audio context did not resume');soundOn=true;localStorage.setItem('aureon_sound_preference','on');$('soundBtn').textContent='♫ ხმა: ჩართულია';$('soundBtn').setAttribute('aria-pressed','true');playTone(660,.24,'sine',.09);setTimeout(()=>playTone(880,.2,'triangle',.07),180)}catch(e){soundOn=false;$('soundBtn').textContent='♫ აუდიო მიუწვდომელია — ისევ სცადე';$('soundBtn').setAttribute('aria-pressed','false')}});$('closeBigWin').addEventListener('click',closeWinCelebration);$('bigWin').addEventListener('click',e=>{if(e.target===$('bigWin'))closeWinCelebration()});document.querySelectorAll('.world').forEach((b,i)=>b.addEventListener('click',()=>{if(i<=unlocked){world=i;update()}else{$('result').textContent=language==='ka'?'ეს სამყარო ჯერ ჩაკეტილია.':'This world is not unlocked yet.'}}));document.querySelectorAll('.portal-chest').forEach((b)=>b.addEventListener('click',()=>chooseChest(Number(b.dataset.chest))));
-$('guideBtn').addEventListener('click',()=>$('tutorial').showModal());$('startTutorial').addEventListener('click',()=>{if(!authReady||!currentUser){$('tutorial').close();$('loginDialog').showModal();return}$('tutorial').close();freeTutorialSpin=true;$('result').textContent='უფასო საცდელი დატრიალება მზადაა — დააჭირე ოქროს ღილაკს.';update();});$('skipTutorial').addEventListener('click',()=>$('tutorial').close());
+$('guideBtn').addEventListener('click',()=>$('tutorial').showModal());$('startTutorial').addEventListener('click',()=>{if(!authReady||!currentUser){$('tutorial').close();$('loginDialog').showModal();return}$('tutorial').close();freeTutorialSpin=false;$('result').textContent='ინსტრუქცია დასრულებულია. დატრიალება ხორციელდება სერვერზე და მითითებული ფსონი ჩამოიჭრება.';update();});$('skipTutorial').addEventListener('click',()=>$('tutorial').close());
 $('langBtn').addEventListener('click',()=>{language=language==='ka'?'en':'ka';applyAureonLanguage();$('worldTitle').textContent=worlds[world].title;$('worldDesc').textContent=language==='en'?['Where every journey begins','A realm of energy · A different atmosphere','A world of treasure · A different atmosphere'][world]:worlds[world].desc;update()});
 
 
