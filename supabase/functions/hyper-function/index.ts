@@ -191,7 +191,7 @@ Deno.serve(async (req: Request) => {
       const stake = Number(body?.stake);
       const selectedLines = body?.selectedLines;
       const roundId = body?.roundId;
-      if (!Number.isSafeInteger(stake) || ![5, 10, 20, 25].includes(stake) ||
+      if (!Number.isSafeInteger(stake) || ![5, 10, 20, 25, 50, 100, 250, 500, 1000].includes(stake) ||
           !Array.isArray(selectedLines) || selectedLines.length < 1 || selectedLines.length > 3 ||
           selectedLines.some((n: unknown) => !Number.isInteger(n) || ![0, 1, 2].includes(n as number)) ||
           new Set(selectedLines).size !== selectedLines.length ||
