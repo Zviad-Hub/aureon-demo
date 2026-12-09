@@ -497,7 +497,7 @@ img,svg,video,canvas{max-width:100%}
  <label>ახალი პაროლი<input id="newPassword" type="password" required minlength="8" autocomplete="new-password"></label>
  <p id="passwordUpdateMessage" role="status"></p><button type="submit">პაროლის შეცვლა</button>
  </form></dialog>
-<dialog id="accountDialog" class="account-dialog"><h2 id="profileName">AUREON</h2><p id="profileCountry"></p><p>ელფოსტა: <strong id="profileEmail"></strong></p><p>სასურველი საფულე: <strong id="cabinetWalletPreference"></strong></p><hr><h3>ანგარიშის მდგომარეობა</h3><p>ვირტუალური ბალანსი: <strong id="cabinetBalance">0</strong> კრედიტი</p><p>თამაშები: <strong id="cabinetSpins">0</strong></p><p>მოგებული კრედიტები: <strong id="cabinetWins">0</strong></p><p>დაკავშირებული საფულე: <strong id="cabinetWalletAddress">არ არის დაკავშირებული</strong></p><p class="wallet-foot">ანგარიშის ნახვა შესაძლებელია ჩვეულებრივი ბრაუზერიდანაც. საფულის დაკავშირება დამატებითი, არასავალდებულო ფუნქციაა.</p><button type="button" id="logoutBtn" class="close">გასვლა</button><button type="button" id="accountClose" class="close">დახურვა</button></dialog>
+<dialog id="accountDialog" class="account-dialog"><h2 id="profileName">AUREON</h2><p id="profileCountry"></p><p>ელფოსტა: <strong id="profileEmail"></strong></p><p>სასურველი საფულე: <strong id="cabinetWalletPreference"></strong></p><hr><h3>ანგარიშის მდგომარეობა</h3><p>ვირტუალური ბალანსი: <strong id="cabinetBalance">0</strong> კრედიტი</p><p>მოგებული კრედიტები: <strong id="cabinetWins">0</strong></p><p>დაკავშირებული საფულე: <strong id="cabinetWalletAddress">არ არის დაკავშირებული</strong></p><p class="wallet-foot">ანგარიშის ნახვა შესაძლებელია ჩვეულებრივი ბრაუზერიდანაც. საფულის დაკავშირება დამატებითი, არასავალდებულო ფუნქციაა.</p><button type="button" id="logoutBtn" class="close">გასვლა</button><button type="button" id="accountClose" class="close">დახურვა</button></dialog>
 <div class="portal-choice" id="portalChoice" role="dialog" aria-modal="true" aria-labelledby="portalChoiceTitle">
  <div class="portal-card"><div class="portal-kicker">✧ AUREON · MYSTERY PORTAL ✧</div><h2 id="portalChoiceTitle">საგანძურის პორტალი გაიხსნა!</h2><p>აირჩიე ერთი იდუმალი სკივრი და აღმოაჩინე შენი ვირტუალური ჯილდო.</p>
  <div class="portal-chests"><button class="portal-chest" data-chest="0" aria-label="აირჩიე პირველი სკივრი"><span>♜</span><small>სკივრი I</small></button><button class="portal-chest" data-chest="1" aria-label="აირჩიე მეორე სკივრი"><span>♜</span><small>სკივრი II</small></button><button class="portal-chest" data-chest="2" aria-label="აირჩიე მესამე სკივრი"><span>♜</span><small>სკივრი III</small></button></div>
@@ -560,8 +560,8 @@ let currentUser=null,currentProfile=null,linkedWalletAddress=null,authReady=fals
 const accountRead=()=>currentUser?{name:currentProfile?.username||currentUser.user_metadata?.username||currentUser.email?.split('@')[0]||'Explorer',country:currentProfile?.country_code||currentUser.user_metadata?.country_code||'OTHER',wallet:currentProfile?.wallet_preference||currentUser.user_metadata?.wallet_preference||'later'}:null;
 const authMessage=(id,msg)=>{const el=$(id);if(el)el.textContent=msg||''};
 const refreshAccountButton=()=>{const p=accountRead();$('accountBtn').textContent=p?'👤 '+p.name:'👤 კაბინეტი'};
-async function loadPlayerProfile(user){if(!supabaseClient||!user)return;const {data,error}=await supabaseClient.from('player_profiles').select('username,country_code,wallet_preference').eq('user_id',user.id).maybeSingle();if(error){console.error('AUREON profile load:',error.message);currentProfile={username:user.user_metadata?.username||user.email?.split('@')[0]||'Explorer',country_code:user.user_metadata?.country_code||'OTHER',wallet_preference:user.user_metadata?.wallet_preference||'later'};}else{currentProfile=data||{username:user.user_metadata?.username||user.email?.split('@')[0]||'Explorer',country_code:'OTHER',wallet_preference:'later'};}linkedWalletAddress=null;const {data:walletLink,error:walletLinkError}=await supabaseClient.from('user_wallet_links').select('wallet_address').eq('user_id',user.id).maybeSingle();if(walletLinkError){console.warn('AUREON saved wallet load:',walletLinkError.message);}else{linkedWalletAddress=walletLink?.wallet_address||null;}updateWalletLinkStatus();await loadGameState();await loadDemoCreditBalance();update();refreshAccountButton();}
-function showAccount(){const p=accountRead();if(!p){$('loginDialog').showModal();return;}$('profileName').textContent=p.name;$('profileCountry').textContent=p.country;$('profileEmail').textContent=currentUser?.email||'';$('cabinetWalletPreference').textContent=p.wallet;$('cabinetBalance').textContent=format(balance);$('cabinetSpins').textContent=format(spins);$('cabinetWins').textContent=format(totalWin);$('cabinetWalletAddress').textContent=linkedWalletAddress||connectedWallet||'არ არის დაკავშირებული';$('accountDialog').showModal();}
+async function loadPlayerProfile(user){if(!supabaseClient||!user)return;const {data,error}=await supabaseClient.from('player_profiles').select('username,country_code,wallet_preference').eq('user_id',user.id).maybeSingle();if(error){console.error('AUREON profile load:',error.message);currentProfile={username:user.user_metadata?.username||user.email?.split('@')[0]||'Explorer',country_code:user.user_metadata?.country_code||'OTHER',wallet_preference:user.user_metadata?.wallet_preference||'later'};}else{currentProfile=data||{username:user.user_metadata?.username||user.email?.split('@')[0]||'Explorer',country_code:'OTHER',wallet_preference:'later'};}linkedWalletAddress=null;const {data:walletLink,error:walletLinkError}=await supabaseClient.from('user_wallet_links').select('wallet_address').eq('user_id',user.id).maybeSingle();if(walletLinkError){console.warn('AUREON saved wallet load:',walletLinkError.message);}else{linkedWalletAddress=walletLink?.wallet_address||null;}updateWalletLinkStatus();await loadGameState();await loadDemoCreditBalance();update();refreshAccountButton();await restoreSavedWalletConnection();}
+function showAccount(){const p=accountRead();if(!p){$('loginDialog').showModal();return;}$('profileName').textContent=p.name;$('profileCountry').textContent=p.country;$('profileEmail').textContent=currentUser?.email||'';$('cabinetWalletPreference').textContent=p.wallet;$('cabinetBalance').textContent=format(balance);$('cabinetWins').textContent=format(totalWin);$('cabinetWalletAddress').textContent=linkedWalletAddress||connectedWallet||'არ არის დაკავშირებული';$('accountDialog').showModal();}
 if(!supabaseClient){$('accountBtn').disabled=true;$('accountBtn').textContent='Supabase config missing';}
 $('accountBtn').addEventListener('click',showAccount);
 // AUREON wallet connection prototype: read-only EIP-1193 account/network access.
@@ -605,6 +605,8 @@ let reownAppKit=null;
 $('walletStatus').textContent='საფულე მზადაა დასაკავშირებლად';
 let walletConnectProvider=null;
 let selectedWalletChoice='other';
+let walletRestoreAttempted=false;
+const WALLET_CONNECTION_KEY='aureon_wallet_connection_type';
 async function connectAureonWallet(){
  const findInjected=(kind)=>discoveredWalletProviders.find(x=>{
   const n=String(x.info?.name||'').toLowerCase();
@@ -693,6 +695,61 @@ async function connectAureonWallet(){
   $('walletNetwork').textContent='ანგარიში ჩვეულებრივ ხელმისაწვდომია';
  }
  if(connectedWallet)$('walletConnectBtn').disabled=true;
+}
+
+
+// Restore an already-authorized wallet session without opening a wallet prompt.
+// The saved address in the AUREON account is never treated as a live connection by itself.
+async function restoreSavedWalletConnection(){
+ if(walletRestoreAttempted||activeWalletProvider||!linkedWalletAddress)return;
+ walletRestoreAttempted=true;
+ const savedType=localStorage.getItem(WALLET_CONNECTION_KEY)||'injected';
+ const matchesSaved=accounts=>Array.isArray(accounts)&&accounts.some(a=>String(a).toLowerCase()===linkedWalletAddress.toLowerCase());
+ try{
+  if(savedType==='walletconnect'){
+   const wcModule=await import('https://esm.sh/@walletconnect/ethereum-provider@2.26.1');
+   const EthereumProvider=wcModule.EthereumProvider||wcModule.default?.EthereumProvider;
+   if(EthereumProvider){
+    walletConnectProvider=await EthereumProvider.init({
+     projectId:'c2c3b6863580657999f8e14bf6b40be6',
+     optionalChains:[1,11155111],showQrModal:true,
+     qrModalOptions:{themeMode:'dark',allWallets:'SHOW'},
+     rpcMap:{1:'https://cloudflare-eth.com',11155111:'https://ethereum-sepolia-rpc.publicnode.com'},
+     methods:['eth_requestAccounts','personal_sign','eth_sendTransaction','eth_chainId','wallet_switchEthereumChain','wallet_addEthereumChain'],
+     events:['chainChanged','accountsChanged'],
+     metadata:{name:'AUREON',description:'AUREON wallet connection demo',url:'https://zviad-hub.github.io/aureon-demo/',icons:['https://zviad-hub.github.io/aureon-demo/favicon.ico']}
+    });
+    if(walletConnectProvider.session&&walletConnectProvider.accounts?.length&&matchesSaved(walletConnectProvider.accounts)){
+     activeWalletProvider=walletConnectProvider;
+     const chain=await walletConnectProvider.request({method:'eth_chainId'});
+     renderWallet(linkedWalletAddress,chain);
+     walletConnectProvider.on('accountsChanged',async a=>{if(!a?.length){renderWallet(null,null);return;}const c=await walletConnectProvider.request({method:'eth_chainId'});renderWallet(a[0],c);});
+     walletConnectProvider.on('chainChanged',c=>{if(connectedWallet)renderWallet(connectedWallet,c);});
+     walletConnectProvider.on('disconnect',()=>{activeWalletProvider=null;renderWallet(null,null);});
+     $('walletStatus').textContent='შენახული WalletConnect სესია აღდგენილია';
+     return;
+    }
+   }
+  }else{
+   const providers=[...discoveredWalletProviders.map(x=>x.provider)];
+   if(window.ethereum&&!providers.includes(window.ethereum))providers.push(window.ethereum);
+   for(const candidate of providers){
+    try{
+     const accounts=await candidate.request({method:'eth_accounts'});
+     if(matchesSaved(accounts)){
+      activeWalletProvider=candidate;
+      const chain=await candidate.request({method:'eth_chainId'});
+      renderWallet(linkedWalletAddress,chain);
+      $('walletStatus').textContent='შენახული საფულე ავტომატურად აღდგა';
+      candidate.on?.('accountsChanged',async a=>{if(!a?.length){renderWallet(null,null);return;}const c=await candidate.request({method:'eth_chainId'});renderWallet(a[0],c);});
+      candidate.on?.('chainChanged',c=>{if(connectedWallet)renderWallet(connectedWallet,c);});
+      return;
+     }
+    }catch(e){/* try the next installed wallet */}
+   }
+  }
+ }catch(error){console.warn('AUREON wallet session restore:',error);}
+ updateWalletLinkStatus();
 }
 
 // Authenticated server-side Sepolia verification. This endpoint verifies only; it never credits game balance.
