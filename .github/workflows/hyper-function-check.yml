@@ -5,6 +5,8 @@ on:
     paths:
       - "supabase/functions/hyper-function/**"
       - ".github/workflows/hyper-function-check.yml"
+      - "deno.json"
+      - "package.json"
   pull_request:
     paths:
       - "supabase/functions/hyper-function/**"
