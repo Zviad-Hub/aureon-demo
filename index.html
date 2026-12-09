@@ -597,7 +597,7 @@ walletOwnershipBtn.addEventListener('click',verifyAureonWalletOwnership);
   // Open the complete wallet directory immediately; no intermediate wallet picker.
   if(reownAppKit&&typeof reownAppKit.open==='function'){
    try{
-    reownAppKit.open({view:'Connect'});
+    reownAppKit.open({view:'AllWallets'});
     $('walletStatus').textContent='აირჩიე საფულე სრული სიიდან…';
    }catch(error){
     console.error('Reown wallet directory failed:',error);
