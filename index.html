@@ -482,39 +482,62 @@ img,svg,video,canvas{max-width:100%}
 <script src="supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.reown.com/appkit/latest/wagmi.js"></script>
+<script>
+/* Independent navigation: menu remains functional even if the game module has an error. */
+(function(){
+ const byId=id=>document.getElementById(id);
+ const overlay=byId('menuOverlay'),toggle=byId('menuToggle');
+ const close=byId('menuClose'),backdrop=byId('menuBackdrop'),content=byId('menuContent');
+ if(!overlay||!toggle||!close||!backdrop||!content)return;
+ document.body.appendChild(overlay);
+ document.body.appendChild(toggle);
+ toggle.style.cssText += ';position:fixed!important;top:max(12px,env(safe-area-inset-top))!important;right:max(12px,env(safe-area-inset-right))!important;left:auto!important;bottom:auto!important;z-index:2147483647!important;display:flex!important;pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important;';
+ overlay.style.cssText += ';position:fixed!important;inset:0!important;z-index:2147483646!important;';
+ toggle.setAttribute('aria-haspopup','dialog');
+ const openMenu=()=>{
+  overlay.hidden=false;
+  document.body.classList.add('menu-open');
+  toggle.setAttribute('aria-expanded','true');
+  toggle.setAttribute('aria-label','მენიუს დახურვა');
+  close.focus();
+ };
+ const closeMenu=()=>{
+  overlay.hidden=true;
+  document.body.classList.remove('menu-open');
+  toggle.setAttribute('aria-expanded','false');
+  toggle.setAttribute('aria-label','მენიუს გახსნა');
+  toggle.focus();
+ };
+ toggle.addEventListener('click',()=>overlay.hidden?openMenu():closeMenu());
+ close.addEventListener('click',closeMenu);
+ backdrop.addEventListener('click',closeMenu);
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!overlay.hidden)closeMenu();});
+ const statsNode=document.querySelector('.stats');
+ const gameBoard=document.querySelector('.game');
+ if(statsNode){
+  const secondary=[...statsNode.children].filter(node=>!node.classList.contains('balance-stat'));
+  if(secondary.length){
+   const menuStats=document.createElement('div');
+   menuStats.className='stats';
+   secondary.forEach(node=>menuStats.appendChild(node));
+   content.appendChild(menuStats);
+  }
+  const balanceCard=statsNode.querySelector('.balance-stat');
+  if(balanceCard&&gameBoard){
+   balanceCard.classList.add('game-balance');
+   gameBoard.prepend(balanceCard);
+  }
+  statsNode.remove();
+ }
+ ['wallet-panel','helpbar','worlds','extras','notice','footer'].forEach(cls=>{
+  const node=document.querySelector('.'+cls);
+  if(node&&!content.contains(node))content.appendChild(node);
+ });
+})();
+</script>
 <script type="module">
 (()=>{
 const $=id=>document.getElementById(id);
-
-const menuOverlay=$('menuOverlay'),menuToggle=$('menuToggle');
- // Mount both navigation controls directly under body to avoid header/ancestor hit-testing and stacking issues.
- document.body.appendChild(menuOverlay);
- document.body.appendChild(menuToggle);
- menuToggle.style.cssText += ';position:fixed!important;top:max(12px,env(safe-area-inset-top))!important;right:max(12px,env(safe-area-inset-right))!important;left:auto!important;bottom:auto!important;z-index:2147483647!important;display:flex!important;pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important;';
- menuToggle.setAttribute('aria-haspopup','dialog');
-const openMenu=()=>{menuOverlay.hidden=false;document.body.classList.add('menu-open');menuToggle.setAttribute('aria-expanded','true');menuToggle.setAttribute('aria-label','მენიუს დახურვა');$('menuClose').focus();};
-const closeMenu=()=>{menuOverlay.hidden=true;document.body.classList.remove('menu-open');menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label','მენიუს გახსნა');menuToggle.focus();};
-menuToggle.addEventListener('click',()=>menuOverlay.hidden?openMenu():closeMenu());
-$('menuClose').addEventListener('click',closeMenu);
-$('menuBackdrop').addEventListener('click',closeMenu);
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!menuOverlay.hidden)closeMenu();});
-const quickActions=$('menuQuickActions'),menuContent=$('menuContent');
-// Quick-action buttons are already inside the drawer; keep their IDs stable for app handlers.
-const statsNode=document.querySelector('.stats');
-const gameBoard=document.querySelector('.game');
-if(statsNode){
- const secondaryStats=[...statsNode.children].filter(node=>!node.classList.contains('balance-stat'));
- const menuStats=document.createElement('div');menuStats.className='stats';
- secondaryStats.forEach(node=>menuStats.appendChild(node));
- if(secondaryStats.length)menuContent.appendChild(menuStats);
- const balanceCard=statsNode.querySelector('.balance-stat');
- if(balanceCard&&gameBoard){
-  balanceCard.classList.add('game-balance');
-  gameBoard.prepend(balanceCard);
- }
- statsNode.remove();
-}
-['wallet-panel','helpbar','worlds','extras','notice','footer'].forEach(cls=>{const node=document.querySelector('.'+cls);if(node)menuContent.appendChild(node);});
 
 const cfg=window.AUREON_SUPABASE_CONFIG||{};
 const supabaseClient=(window.supabase&&cfg.url&&cfg.anonKey)?window.supabase.createClient(cfg.url,cfg.anonKey):null;
