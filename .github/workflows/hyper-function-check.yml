@@ -1,0 +1,28 @@
+name: AUREON Edge Function Check
+
+on:
+  push:
+    paths:
+      - "supabase/functions/hyper-function/**"
+      - ".github/workflows/hyper-function-check.yml"
+  pull_request:
+    paths:
+      - "supabase/functions/hyper-function/**"
+      - ".github/workflows/hyper-function-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deno-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check AUREON Edge Function
+        run: deno check supabase/functions/hyper-function/index.ts
