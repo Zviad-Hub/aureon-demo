@@ -487,8 +487,11 @@ img,svg,video,canvas{max-width:100%}
 const $=id=>document.getElementById(id);
 
 const menuOverlay=$('menuOverlay'),menuToggle=$('menuToggle');
- // Keep the drawer attached to body so fixed positioning is never clipped by page layout containers.
+ // Mount both navigation controls directly under body to avoid header/ancestor hit-testing and stacking issues.
  document.body.appendChild(menuOverlay);
+ document.body.appendChild(menuToggle);
+ menuToggle.style.cssText += ';position:fixed!important;top:max(12px,env(safe-area-inset-top))!important;right:max(12px,env(safe-area-inset-right))!important;left:auto!important;bottom:auto!important;z-index:2147483647!important;display:flex!important;pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important;';
+ menuToggle.setAttribute('aria-haspopup','dialog');
 const openMenu=()=>{menuOverlay.hidden=false;document.body.classList.add('menu-open');menuToggle.setAttribute('aria-expanded','true');menuToggle.setAttribute('aria-label','მენიუს დახურვა');$('menuClose').focus();};
 const closeMenu=()=>{menuOverlay.hidden=true;document.body.classList.remove('menu-open');menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label','მენიუს გახსნა');menuToggle.focus();};
 menuToggle.addEventListener('click',()=>menuOverlay.hidden?openMenu():closeMenu());
