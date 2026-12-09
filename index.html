@@ -418,7 +418,7 @@ async function checkTreasuryTransaction(){
  treasuryCheckBtn.disabled=true;
  setTreasuryCheckResult('სერვერი ამოწმებს AUREON-ის სახაზინო მისამართზე გადარიცხვას…');
  try{
-  const {data,error}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'verify_treasury_deposit',txHash}});
+  const {data,error}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'verify_treasury_deposit',txHash:hash}});
   if(error){
    console.error('AUREON treasury verification:',error);
    setTreasuryCheckResult('სერვერული შემოწმება ვერ შესრულდა: '+(data?.error||error.message||'უცნობი შეცდომა.'),'error');
