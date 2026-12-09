@@ -614,7 +614,7 @@ let currentUser=null,currentProfile=null,linkedWalletAddress=null,authReady=fals
 const accountRead=()=>currentUser?{name:currentProfile?.username||currentUser.user_metadata?.username||currentUser.email?.split('@')[0]||'Explorer',country:currentProfile?.country_code||currentUser.user_metadata?.country_code||'OTHER',wallet:currentProfile?.wallet_preference||currentUser.user_metadata?.wallet_preference||'later'}:null;
 const authMessage=(id,msg)=>{const el=$(id);if(el)el.textContent=msg||''};
 const refreshAccountButton=()=>{const p=accountRead();$('accountBtn').textContent=p?'👤 '+p.name:'👤 კაბინეტი'};
-async function loadPlayerProfile(user){if(!supabaseClient||!user)return;const {data,error}=await supabaseClient.from('player_profiles').select('username,country_code,wallet_preference').eq('user_id',user.id).maybeSingle();if(error){console.error('AUREON profile load:',error.message);currentProfile={username:user.user_metadata?.username||user.email?.split('@')[0]||'Explorer',country_code:user.user_metadata?.country_code||'OTHER',wallet_preference:user.user_metadata?.wallet_preference||'later'};}else{currentProfile=data||{username:user.user_metadata?.username||user.email?.split('@')[0]||'Explorer',country_code:'OTHER',wallet_preference:'later'};}linkedWalletAddress=null;const {data:walletLink,error:walletLinkError}=await supabaseClient.from('user_wallet_links').select('wallet_address').eq('user_id',user.id).maybeSingle();if(walletLinkError){console.warn('AUREON saved wallet load:',walletLinkError.message);}else{linkedWalletAddress=walletLink?.wallet_address||null;}updateWalletLinkStatus();await loadGameState();await loadDemoCreditBalance();update();refreshAccountButton();await restoreSavedWalletConnection();}
+async function loadPlayerProfile(user){if(!supabaseClient||!user)return;const {data,error}=await supabaseClient.from('player_profiles').select('username,country_code,wallet_preference').eq('user_id',user.id).maybeSingle();if(error){console.error('AUREON profile load:',error.message);currentProfile={username:user.user_metadata?.username||user.email?.split('@')[0]||'Explorer',country_code:user.user_metadata?.country_code||'OTHER',wallet_preference:user.user_metadata?.wallet_preference||'later'};}else{currentProfile=data||{username:user.user_metadata?.username||user.email?.split('@')[0]||'Explorer',country_code:'OTHER',wallet_preference:'later'};}linkedWalletAddress=null;const {data:walletLink,error:walletLinkError}=await supabaseClient.from('user_wallet_links').select('wallet_address').eq('user_id',user.id).maybeSingle();if(walletLinkError){console.warn('AUREON saved wallet load:',walletLinkError.message);}else{linkedWalletAddress=walletLink?.wallet_address||null;}updateWalletLinkStatus();await loadGameState();await maybeRunRequestedGameReset(user);await loadDemoCreditBalance();update();refreshAccountButton();await restoreSavedWalletConnection();}
 function showAccount(){const p=accountRead();if(!p){$('loginDialog').showModal();return;}$('profileName').textContent=p.name;$('profileCountry').textContent=p.country;$('profileEmail').textContent=currentUser?.email||'';$('cabinetWalletPreference').textContent=p.wallet;$('cabinetBalance').textContent=format(balance);$('cabinetWins').textContent=format(totalWin);$('cabinetWalletAddress').textContent=linkedWalletAddress||connectedWallet||'არ არის დაკავშირებული';$('accountDialog').showModal();}
 if(!supabaseClient){$('accountBtn').disabled=true;$('accountBtn').textContent='Supabase config missing';}
 $('accountBtn').addEventListener('click',showAccount);
@@ -1276,6 +1276,69 @@ let selectedLines=[0,1,2];
   }
  }
  async function loadGameState(){remoteStateReady=false;if(!currentUser){resetSessionState();return}let v=null,cloudStateFound=false;if(supabaseClient&&currentUser){const {data,error}=await supabaseClient.from('player_game_state').select('state').eq('user_id',currentUser.id).maybeSingle();if(error){console.error('AUREON cloud load:',error.message);try{const raw=localStorage.getItem(gameStateKey());if(raw)v=JSON.parse(raw)}catch(e){}if(v)applyGameState(v);return;}if(data?.state){v=data.state;cloudStateFound=true;}else{try{const raw=localStorage.getItem(gameStateKey());if(raw)v=JSON.parse(raw)}catch(e){}}}if(v)applyGameState(v);remoteStateReady=!!(supabaseClient&&currentUser);if(remoteStateReady&&!cloudStateFound)saveGameState();}
+ async function maybeRunRequestedGameReset(user){
+  let params;
+  try{params=new URLSearchParams(window.location.search);}catch(e){return;}
+  if(params.get('reset-game')!=='1'||!user||!supabaseClient)return;
+  const marker='aureon_game_reset_20261209_v1:'+user.id;
+  try{
+   const existing=localStorage.getItem(marker);
+   if(existing==='done'){
+    params.delete('reset-game');
+    const cleanUrl=window.location.pathname+(params.toString()?'?'+params.toString():'')+window.location.hash;
+    window.history.replaceState(null,'',cleanUrl);
+    return;
+   }
+   if(existing==='pending')return;
+   localStorage.setItem(marker,'pending');
+  }catch(e){}
+  balance=1000;
+  spins=0;
+  totalWin=0;
+  discoveries=0;
+  portalProgress=0;
+  consecutiveMisses=0;
+  world=0;
+  unlocked=0;
+  portalOpen=false;
+  freeTutorialSpin=false;
+  freeBonusSpins=0;
+  selectedLines=[0,1,2];
+  $('bet').value='10';
+  chestPrizes=makeChestPrizeValues(10);
+  language='ka';
+  document.documentElement.lang='ka';
+  $('langBtn').textContent='EN';
+  document.querySelectorAll('.line-choice').forEach(b=>{b.classList.add('active');b.setAttribute('aria-pressed','true')});
+  $('portalChoice').classList.remove('show');
+  $('bonusBanner').classList.remove('show');
+  closeWinCelebration();
+  renderGrid(randomGrid());
+  update();
+  try{
+   const {error}=await supabaseClient.from('player_game_state').upsert(
+    {user_id:user.id,state:currentGameState(),updated_at:new Date().toISOString()},
+    {onConflict:'user_id'}
+   );
+   if(error)throw error;
+   try{
+    localStorage.setItem(gameStateKey(),JSON.stringify(currentGameState()));
+    localStorage.setItem(marker,'done');
+   }catch(e){}
+   const latest=new URLSearchParams(window.location.search);
+   latest.delete('reset-game');
+   const cleanUrl=window.location.pathname+(latest.toString()?'?'+latest.toString():'')+window.location.hash;
+   window.history.replaceState(null,'',cleanUrl);
+   $('cabinetBalance').textContent=format(balance);
+   $('cabinetWins').textContent=format(totalWin);
+   $('result').textContent='ანგარიში განულდა: ბალანსი 1,000 კრედიტი, მოგება და პროგრესი — 0. საფულე და დეპოზიტები შენარჩუნებულია.';
+  }catch(error){
+   console.error('AUREON game account reset:',error);
+   try{localStorage.removeItem(marker);}catch(e){}
+   $('result').textContent='განულება სერვერზე ვერ შეინახა: '+(error?.message||'უცნობი შეცდომა')+'. სცადე ბმულის ხელახლა გახსნა.';
+  }
+ }
+
  function resetSessionState(){balance=500;spins=0;totalWin=0;discoveries=0;portalProgress=0;consecutiveMisses=0;world=0;unlocked=0;portalOpen=false;freeTutorialSpin=false;freeBonusSpins=0;selectedLines=[0,1,2];$('bet').value='10';chestPrizes=makeChestPrizeValues(10);language='ka';document.documentElement.lang='ka';$('langBtn').textContent='EN';document.querySelectorAll('.line-choice').forEach(b=>{b.classList.add('active');b.setAttribute('aria-pressed','true')});$('portalChoice').classList.remove('show');$('bonusBanner').classList.remove('show');closeWinCelebration();renderGrid(randomGrid());update();}
 function evaluate(grid,stake){const lineStake=stake/selectedLines.length;let win=0,marked=[],winningRows=[],jokerHit=false;for(const r of selectedLines){let best=null;for(const target of Object.keys(payouts).filter(x=>x!=='joker')){let c=0;while(c<5){if(grid[r][c]!==target&&grid[r][c]!=='joker'){c++;continue}let begin=c;while(c<5&&(grid[r][c]===target||grid[r][c]==='joker'))c++;const run=c-begin;if(run>=3){const hasJoker=grid[r].slice(begin,c).includes('joker');const value=payouts[target]*(run-2)*(hasJoker?2:1);if(!best||value>best.value)best={begin,end:c,value,hasJoker}}}}if(best){win+=lineStake*best.value;winningRows.push(r);if(best.hasJoker)jokerHit=true;for(let k=best.begin;k<best.end;k++)marked.push(r+':'+k)}}return {win,marked,winningRows,jokerHit}}
 function playTone(freq=440,duration=.12,type='sine',volume=.055){if(!soundOn||!audioCtx)return;const schedule=()=>{if(!soundOn||!audioCtx||audioCtx.state!=='running')return;try{const now=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,now);g.gain.setValueAtTime(volume,now);g.gain.exponentialRampToValueAtTime(.001,now+duration);o.connect(g);g.connect(audioCtx.destination);o.start(now);o.stop(now+duration)}catch(e){}};if(audioCtx.state!=='running'){audioCtx.resume().then(schedule).catch(()=>{});return}schedule()}
