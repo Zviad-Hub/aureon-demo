@@ -258,7 +258,7 @@ body.menu-open{overflow:hidden}
 <dialog id="tutorial"><h2>როგორ ვითამაშო?</h2><p>თამაში არის 5×3 დაფა და იყენებს მხოლოდ ვირტუალურ კრედიტებს.</p><ol><li><strong>აირჩიე ფსონი</strong> — აირჩიე კრედიტების რაოდენობა ერთი დატრიალებისთვის.</li><li><strong>აირჩიე სათამაშო ზოლები</strong> — ჩართე 1, 2 ან 3 ჰორიზონტალური ზოლი. ფსონი მთლიანად ერთ დატრიალებაზეა და ზოლების რაოდენობა ფასს არ ზრდის.</li><li><strong>დაატრიალე</strong> — დააჭირე ოქროს ღილაკს „დატრიალება“.</li><li><strong>ნახე შედეგი</strong> — ერთ ჰორიზონტალურ ზოლზე გვერდიგვერდ 3 ან მეტი შესაბამისი სიმბოლო ვირტუალურ ჯილდოს იძლევა.</li></ol><p><strong>სიმბოლოების კოეფიციენტები:</strong> 💎 ბრილიანტი ×8 · 🔮 სფერო ×6 · 🌙 მთვარე ×5 · 🗝️ გასაღები ×4 · 🪙 მონეტა ×3 · ⭐ ვარსკვლავი ×2.</p><p><strong>🃏 ჯოკერი</strong> ცვლის ჩვეულებრივ სიმბოლოს და ამ ხაზის ჯილდოს აორმაგებს.</p><p>საწყისი ბალანსია 1,000 ვირტუალური კრედიტი. მათი შეძენა ან განაღდება შეუძლებელია. შედეგები დემო-გენერატორით იქმნება; მოგების ალბათობები და RTP სერტიფიცირებული არ არის.</p><div class="tutorial-actions"><button class="primary" id="startTutorial">უფასო საცდელი დატრიალება</button><button class="close" id="skipTutorial">დახურვა</button></div></dialog>
 <script src="supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script type="module" src="https://cdn.reown.com/appkit/latest/wagmi.js"></script>
+<script src="https://cdn.reown.com/appkit/latest/wagmi.js"></script>
 <script type="module">
 (()=>{
 const $=id=>document.getElementById(id);
@@ -321,11 +321,10 @@ function shortWalletAddress(address){return address?address.slice(0,8)+'…'+add
 function renderWallet(address,chainId){connectedWallet=address||null;$('walletStatus').textContent=address?'დაკავშირებულია':'არ არის დაკავშირებული';$('walletAddress').textContent=address?shortWalletAddress(address):'—';$('walletAddress').title=address||'';$('walletNetwork').textContent=chainId?walletNetworkName(chainId):'—';$('walletDetail').classList.toggle('show',!!address);$('walletConnectBtn').disabled=!!address;$('walletSepoliaBtn').hidden=!address||String(chainId).toLowerCase()==='0xaa36a7';$('walletDisconnectBtn').disabled=!address;}
 let reownAppKit=null;
 try{
- if(window.AppKit?.createAppKit && window.AppKit?.WagmiAdapter && window.AppKit?.networks){
+ if(window.AppKit?.createAppKit && window.AppKit?.mainnet && window.AppKit?.sepolia){
   const reownProjectId='c2c3b6863580657999f8e14bf6b40be6';
-  const reownNetworks=[window.AppKit.networks.mainnet,window.AppKit.networks.sepolia];
-  const reownAdapter=new window.AppKit.WagmiAdapter({projectId:reownProjectId,networks:reownNetworks});
-  reownAppKit=window.AppKit.createAppKit({adapters:[reownAdapter],projectId:reownProjectId,networks:reownNetworks,metadata:{name:'AUREON',description:'AUREON wallet connection demo',url:'https://zviad-hub.github.io/aureon-demo/',icons:['https://zviad-hub.github.io/aureon-demo/favicon.ico']},features:{analytics:false}});
+  const reownNetworks=[window.AppKit.mainnet,window.AppKit.sepolia];
+  reownAppKit=window.AppKit.createAppKit({projectId:reownProjectId,networks:reownNetworks,metadata:{name:'AUREON',description:'AUREON wallet connection demo',url:'https://zviad-hub.github.io/aureon-demo/',icons:['https://zviad-hub.github.io/aureon-demo/favicon.ico']},features:{analytics:false}});
   reownAppKit.subscribeAccount(account=>{
    if(account?.isConnected && account?.address){
     const chainId=account?.chainId;
@@ -339,7 +338,7 @@ try{
    if(chainId)renderWallet(connectedWallet,chainId);
   });
  }else{
-  console.warn('Reown AppKit CDN or required EVM adapter exports did not load.');
+  console.warn('Reown AppKit CDN did not expose the expected browser API.');
  }
 }catch(e){
  console.error('Reown AppKit init failed:',e);
