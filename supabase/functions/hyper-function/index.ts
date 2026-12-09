@@ -51,8 +51,14 @@ function secureRandomIndex(max: number): number {
 }
 
 function createServerGrid(): string[][] {
+  // Match the current game design: 5.5% Joker, with the other six symbols
+  // sharing the remaining probability equally. Keep randomness server-side.
   return Array.from({ length: 3 }, () =>
-    Array.from({ length: 5 }, () => GAME_SYMBOLS[secureRandomIndex(GAME_SYMBOLS.length)])
+    Array.from({ length: 5 }, () =>
+      secureRandomIndex(10_000) < 550
+        ? "joker"
+        : GAME_SYMBOLS[secureRandomIndex(6)]
+    )
   );
 }
 
