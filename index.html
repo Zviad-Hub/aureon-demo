@@ -1060,7 +1060,8 @@ withdrawalSubmitBtn?.addEventListener('click',async()=>{
   withdrawalResult.className='wallet-check-result error';
  }finally{withdrawalSubmitBtn.disabled=false;}
 });
-\nloadGameState();renderGrid(randomGrid());update();if(portalOpen)$('portalChoice').classList.add('show');window.addEventListener('pagehide',saveGameState);window.addEventListener('beforeunload',saveGameState);
+
+loadGameState();renderGrid(randomGrid());update();if(portalOpen)$('portalChoice').classList.add('show');window.addEventListener('pagehide',saveGameState);window.addEventListener('beforeunload',saveGameState);
 })();
 </script>
 
