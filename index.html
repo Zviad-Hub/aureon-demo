@@ -90,7 +90,7 @@ body[data-world="2"] .world-badge{border-color:#d49a5c;color:#ffdaa1}
 
 
 /* Simplified portal and a larger, uninterrupted play board */
-.world-scene{display:none!important}
+.world-scene{display:block!important;height:clamp(112px,17vw,168px);margin:0 0 14px;border-radius:16px;background-size:cover;box-shadow:inset 0 0 34px #0008,0 10px 26px #0005}
 .extras{grid-template-columns:1fr}
 .extras .panel{padding:9px 12px}
 .extras .panel h3{margin-bottom:3px}
@@ -610,8 +610,13 @@ img,svg,video,canvas{max-width:100%}
 <script type="module">
 (()=>{
 const $=id=>document.getElementById(id);
+const BET_PREFERENCE_KEY='aureon_selected_bet_v1';
+const VALID_BETS=['5','10','20','25','50','100','250','500','1000'];
+const readSavedBet=()=>{try{const v=localStorage.getItem(BET_PREFERENCE_KEY);return VALID_BETS.includes(String(v))?String(v):null;}catch(e){return null;}};
+const saveSelectedBet=()=>{try{if(VALID_BETS.includes(String($('bet').value)))localStorage.setItem(BET_PREFERENCE_KEY,String($('bet').value));}catch(e){}};
 // Initialize shared UI language before any wallet/auth callbacks can reference it.
 let language='ka';
+if(readSavedBet())$('bet').value=readSavedBet();
 
 const cfg=window.AUREON_SUPABASE_CONFIG||{};
 const supabaseClient=(window.supabase&&cfg.url&&cfg.anonKey)?window.supabase.createClient(cfg.url,cfg.anonKey):null;
@@ -671,7 +676,7 @@ let usingOkxUniversal=false;
 const WALLET_CONNECTION_KEY='aureon_wallet_connection_type';
 const REMEMBER_DEVICE_KEY='aureon_remember_device';
 const shouldRememberDevice=()=>{try{return localStorage.getItem(REMEMBER_DEVICE_KEY)==='1';}catch(e){return false;}};
-function syncRememberDevicePreference(){const remember=shouldRememberDevice();const form=$('loginForm'),password=$('loginPassword');if(form)form.autocomplete=remember?'on':'off';if(password)password.autocomplete=remember?'current-password':'off';if(!remember){try{localStorage.removeItem(WALLET_CONNECTION_KEY);}catch(e){}}else if(activeWalletProvider&&connectedWallet){const type=activeWalletProvider===walletConnectProvider?'walletconnect':usingOkxUniversal?'okxconnect':'injected';try{localStorage.setItem(WALLET_CONNECTION_KEY,type);}catch(e){}}}
+function syncRememberDevicePreference(){const remember=shouldRememberDevice();const form=$('loginForm'),password=$('loginPassword');if(form)form.autocomplete=remember?'on':'off';if(password)password.autocomplete=remember?'current-password':'off';if(activeWalletProvider&&connectedWallet){const type=activeWalletProvider===walletConnectProvider?'walletconnect':usingOkxUniversal?'okxconnect':'injected';try{localStorage.setItem(WALLET_CONNECTION_KEY,type);}catch(e){}}}
 $('rememberDevice')?.addEventListener('change',()=>{const remember=$('rememberDevice').checked;try{if(remember)localStorage.setItem(REMEMBER_DEVICE_KEY,'1');else localStorage.removeItem(REMEMBER_DEVICE_KEY);}catch(e){console.warn('AUREON remember-device preference:',e);}syncRememberDevicePreference();});
 try{$('rememberDevice').checked=localStorage.getItem(REMEMBER_DEVICE_KEY)==='1';}catch(e){}
 async function connectAureonWallet(){
@@ -692,12 +697,13 @@ async function connectAureonWallet(){
    if(!OKXUniversalProvider)throw new Error('OKX Connect მოდული ვერ ჩაიტვირთა');
    okxUniversalProvider=await OKXUniversalProvider.init({dappMetaData:{name:'AUREON',icon:'https://zviad-hub.github.io/aureon-demo/favicon.ico'}});
    usingOkxUniversal=true;
-   const session=await okxUniversalProvider.connect({namespaces:{eip155:{chains:['eip155:11155111'],defaultChain:'11155111',rpcMap:{'11155111':'https://ethereum-sepolia-rpc.publicnode.com'}}}});
-   const sessionAccounts=session?.namespaces?.eip155?.accounts||[];
+   let session=okxUniversalProvider.session;
+   let sessionAccounts=session?.namespaces?.eip155?.accounts||[];
+   if(!sessionAccounts.length){session=await okxUniversalProvider.connect({namespaces:{eip155:{chains:['eip155:11155111'],defaultChain:'11155111',rpcMap:{'11155111':'https://ethereum-sepolia-rpc.publicnode.com'}}}});sessionAccounts=session?.namespaces?.eip155?.accounts||[];}
    const first=sessionAccounts.find(x=>x.startsWith('eip155:11155111:'))||sessionAccounts[0];
    const address=first?.split(':').pop();
    if(!address)throw new Error('OKX-მა მისამართი არ დააბრუნა');
-   provider={request:(args)=>okxUniversalProvider.request(args,'eip155:11155111'),on:()=>{},disconnect:()=>okxUniversalProvider.disconnect()};
+   provider={request:(args)=>okxUniversalProvider.request(args,'eip155:11155111'),on:(event,handler)=>okxUniversalProvider.on?.(event,handler),disconnect:()=>okxUniversalProvider.disconnect()};
    activeWalletProvider=provider;
    renderWallet(address,11155111);
    $('walletConnectBtn').disabled=true;
@@ -738,14 +744,17 @@ async function connectAureonWallet(){
     walletConnectProvider.on('disconnect',()=>{if(provider===walletConnectProvider)renderWallet(null,null);});
    }
    provider=walletConnectProvider;
-   $('walletStatus').textContent='აირჩიე საფულე ან დაასკანერე QR-კოდი…';
-   await provider.connect();
+   const existingWcAccounts=[...(provider.accounts||[]),...(provider.session?.namespaces?.eip155?.accounts||[])];
+   if(!existingWcAccounts.length){
+    $('walletStatus').textContent='აირჩიე საფულე ან დაასკანერე QR-კოდი…';
+    await provider.connect();
+   }
   }
   const accounts=await provider.request({method:'eth_requestAccounts'});
   const chainId=await provider.request({method:'eth_chainId'});
   if(!accounts||!accounts.length)throw new Error('საფულის ანგარიში ვერ მოიძებნა');
   activeWalletProvider=provider;
-  try{if(shouldRememberDevice())localStorage.setItem(WALLET_CONNECTION_KEY,provider===walletConnectProvider?'walletconnect':usingOkxUniversal?'okxconnect':'injected');else localStorage.removeItem(WALLET_CONNECTION_KEY);}catch(e){}
+  try{localStorage.setItem(WALLET_CONNECTION_KEY,provider===walletConnectProvider?'walletconnect':usingOkxUniversal?'okxconnect':'injected');}catch(e){}
   renderWallet(accounts[0],chainId);
   if(injected){
    provider.on?.('accountsChanged',async a=>{
@@ -777,7 +786,7 @@ window.addEventListener('eip6963:announceProvider',()=>{
  }
 });
 async function restoreSavedWalletConnection(){
- if(!shouldRememberDevice()||!linkedWalletAddress||walletRestoreInProgress)return;
+ if(!linkedWalletAddress||walletRestoreInProgress)return;
  if(activeWalletProvider&&connectedWallet&&connectedWallet.toLowerCase()===linkedWalletAddress.toLowerCase())return;
  if(walletRestoreAttempted)return;
  walletRestoreAttempted=true;
@@ -1380,7 +1389,7 @@ let selectedLines=[0,1,2];
    const lines=v.selectedLines.map(Number).filter(x=>[0,1,2].includes(x));
    if(lines.length)selectedLines=[...new Set(lines)];
   }
-  if(['5','10','20','25','50','100','250','500','1000'].includes(String(v.bet)))$('bet').value=String(v.bet);
+  const preferredBet=readSavedBet()||String(v.bet||'');if(VALID_BETS.includes(preferredBet))$('bet').value=preferredBet;saveSelectedBet();
   // Never restore legacy 25/40/60 chest prizes from old cloud saves.
   chestPrizes=portalOpen?shuffleChestPrizes():makeChestPrizeValues(Number($('bet').value));
   if(v.language==='ka'||v.language==='en'){
@@ -1403,7 +1412,7 @@ let selectedLines=[0,1,2];
   $('result').textContent='ბალანსის ბრაუზერიდან განულება გამორთულია — სერვერული კრედიტები დაცულია.';
  }
 
- function resetSessionState(){balance=500;spins=0;totalWin=0;discoveries=0;portalProgress=0;consecutiveMisses=0;world=0;unlocked=0;portalOpen=false;freeTutorialSpin=false;freeBonusSpins=0;selectedLines=[0,1,2];$('bet').value='10';chestPrizes=makeChestPrizeValues(10);language='ka';document.documentElement.lang='ka';$('langBtn').textContent='EN';document.querySelectorAll('.line-choice').forEach(b=>{b.classList.add('active');b.setAttribute('aria-pressed','true')});$('portalChoice').classList.remove('show');$('bonusBanner').classList.remove('show');closeWinCelebration();renderGrid(randomGrid());update();}
+ function resetSessionState(){balance=500;spins=0;totalWin=0;discoveries=0;portalProgress=0;consecutiveMisses=0;world=0;unlocked=0;portalOpen=false;freeTutorialSpin=false;freeBonusSpins=0;selectedLines=[0,1,2];$('bet').value=readSavedBet()||'10';saveSelectedBet();chestPrizes=makeChestPrizeValues(Number($('bet').value));language='ka';document.documentElement.lang='ka';$('langBtn').textContent='EN';document.querySelectorAll('.line-choice').forEach(b=>{b.classList.add('active');b.setAttribute('aria-pressed','true')});$('portalChoice').classList.remove('show');$('bonusBanner').classList.remove('show');closeWinCelebration();renderGrid(randomGrid());update();}
 function evaluate(grid,stake){const lineStake=stake/selectedLines.length;let win=0,marked=[],winningRows=[],jokerHit=false;for(const r of selectedLines){let best=null;for(const target of Object.keys(payouts).filter(x=>x!=='joker')){let c=0;while(c<5){if(grid[r][c]!==target&&grid[r][c]!=='joker'){c++;continue}let begin=c;while(c<5&&(grid[r][c]===target||grid[r][c]==='joker'))c++;const run=c-begin;if(run>=3){const hasJoker=grid[r].slice(begin,c).includes('joker');const value=payouts[target]*(run-2)*(hasJoker?2:1);if(!best||value>best.value)best={begin,end:c,value,hasJoker}}}}if(best){win+=lineStake*best.value;winningRows.push(r);if(best.hasJoker)jokerHit=true;for(let k=best.begin;k<best.end;k++)marked.push(r+':'+k)}}return {win,marked,winningRows,jokerHit}}
 function playTone(freq=440,duration=.12,type='sine',volume=.055){if(!soundOn||!audioCtx)return;const schedule=()=>{if(!soundOn||!audioCtx||audioCtx.state!=='running')return;try{const now=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,now);g.gain.setValueAtTime(volume,now);g.gain.exponentialRampToValueAtTime(.001,now+duration);o.connect(g);g.connect(audioCtx.destination);o.start(now);o.stop(now+duration)}catch(e){}};if(audioCtx.state!=='running'){audioCtx.resume().then(schedule).catch(()=>{});return}schedule()}
 function playSweep(from,to,duration=.5,volume=.045,type='sawtooth'){if(!soundOn||!audioCtx)return;const schedule=()=>{if(!soundOn||!audioCtx||audioCtx.state!=='running')return;try{const now=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(from,now);o.frequency.exponentialRampToValueAtTime(Math.max(25,to),now+duration);g.gain.setValueAtTime(.001,now);g.gain.linearRampToValueAtTime(volume,now+.06);g.gain.exponentialRampToValueAtTime(.001,now+duration);o.connect(g);g.connect(audioCtx.destination);o.start(now);o.stop(now+duration)}catch(e){}};if(audioCtx.state!=='running'){audioCtx.resume().then(schedule).catch(()=>{});return}schedule()}
@@ -1532,7 +1541,7 @@ async function chooseChest(i){
   await loadDemoCreditBalance();
  }finally{treasureBusy=false;}
 }
-document.querySelectorAll('.line-choice').forEach(btn=>btn.addEventListener('click',()=>{if(busy)return;const row=Number(btn.dataset.line);if(selectedLines.includes(row)){if(selectedLines.length===1){$('result').textContent='მინიმუმ ერთი სათამაშო ზოლი უნდა იყოს ჩართული.';return}selectedLines=selectedLines.filter(x=>x!==row)}else{selectedLines.push(row);selectedLines.sort()}document.querySelectorAll('.line-choice').forEach(b=>{const on=selectedLines.includes(Number(b.dataset.line));b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});$('result').textContent='ჩართულია '+selectedLines.length+' სათამაშო ზოლი.';update()}));$('spinBtn').addEventListener('click',spin);$('bet').addEventListener('change',update);$('soundBtn').addEventListener('click',async()=>{if(soundOn){soundOn=false;localStorage.setItem('aureon_sound_preference','off');$('soundBtn').textContent='♫ ხმა: გამორთ.';$('soundBtn').setAttribute('aria-pressed','false');return}try{const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)throw new Error('Web Audio unavailable');audioCtx=audioCtx||new AudioContextClass({latencyHint:'interactive'});await audioCtx.resume();if(audioCtx.state!=='running')throw new Error('Audio context did not resume');soundOn=true;localStorage.setItem('aureon_sound_preference','on');$('soundBtn').textContent='♫ ხმა: ჩართულია';$('soundBtn').setAttribute('aria-pressed','true');playTone(660,.24,'sine',.09);setTimeout(()=>playTone(880,.2,'triangle',.07),180)}catch(e){soundOn=false;$('soundBtn').textContent='♫ აუდიო მიუწვდომელია — ისევ სცადე';$('soundBtn').setAttribute('aria-pressed','false')}});$('closeBigWin').addEventListener('click',closeWinCelebration);$('bigWin').addEventListener('click',e=>{if(e.target===$('bigWin'))closeWinCelebration()});document.querySelectorAll('.world').forEach((b,i)=>b.addEventListener('click',()=>{if(i<=unlocked){world=i;update()}else{$('result').textContent=language==='ka'?'ეს სამყარო ჯერ ჩაკეტილია.':'This world is not unlocked yet.'}}));document.querySelectorAll('.portal-chest').forEach((b)=>b.addEventListener('click',()=>chooseChest(Number(b.dataset.chest))));
+document.querySelectorAll('.line-choice').forEach(btn=>btn.addEventListener('click',()=>{if(busy)return;const row=Number(btn.dataset.line);if(selectedLines.includes(row)){if(selectedLines.length===1){$('result').textContent='მინიმუმ ერთი სათამაშო ზოლი უნდა იყოს ჩართული.';return}selectedLines=selectedLines.filter(x=>x!==row)}else{selectedLines.push(row);selectedLines.sort()}document.querySelectorAll('.line-choice').forEach(b=>{const on=selectedLines.includes(Number(b.dataset.line));b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});$('result').textContent='ჩართულია '+selectedLines.length+' სათამაშო ზოლი.';update()}));$('spinBtn').addEventListener('click',spin);$('bet').addEventListener('change',()=>{saveSelectedBet();chestPrizes=makeChestPrizeValues(Number($('bet').value));update();});$('soundBtn').addEventListener('click',async()=>{if(soundOn){soundOn=false;localStorage.setItem('aureon_sound_preference','off');$('soundBtn').textContent='♫ ხმა: გამორთ.';$('soundBtn').setAttribute('aria-pressed','false');return}try{const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)throw new Error('Web Audio unavailable');audioCtx=audioCtx||new AudioContextClass({latencyHint:'interactive'});await audioCtx.resume();if(audioCtx.state!=='running')throw new Error('Audio context did not resume');soundOn=true;localStorage.setItem('aureon_sound_preference','on');$('soundBtn').textContent='♫ ხმა: ჩართულია';$('soundBtn').setAttribute('aria-pressed','true');playTone(660,.24,'sine',.09);setTimeout(()=>playTone(880,.2,'triangle',.07),180)}catch(e){soundOn=false;$('soundBtn').textContent='♫ აუდიო მიუწვდომელია — ისევ სცადე';$('soundBtn').setAttribute('aria-pressed','false')}});$('closeBigWin').addEventListener('click',closeWinCelebration);$('bigWin').addEventListener('click',e=>{if(e.target===$('bigWin'))closeWinCelebration()});document.querySelectorAll('.world').forEach((b,i)=>b.addEventListener('click',()=>{if(i<=unlocked){world=i;update()}else{$('result').textContent=language==='ka'?'ეს სამყარო ჯერ ჩაკეტილია.':'This world is not unlocked yet.'}}));document.querySelectorAll('.portal-chest').forEach((b)=>b.addEventListener('click',()=>chooseChest(Number(b.dataset.chest))));
 $('guideBtn').addEventListener('click',()=>$('tutorial').showModal());$('startTutorial').addEventListener('click',()=>{if(!authReady||!currentUser){$('tutorial').close();$('loginDialog').showModal();return}$('tutorial').close();freeTutorialSpin=false;$('result').textContent='ინსტრუქცია დასრულებულია. დატრიალება ხორციელდება სერვერზე და მითითებული ფსონი ჩამოიჭრება.';update();});$('skipTutorial').addEventListener('click',()=>$('tutorial').close());
 $('langBtn').addEventListener('click',()=>{language=language==='ka'?'en':'ka';applyAureonLanguage();$('worldTitle').textContent=worlds[world].title;$('worldDesc').textContent=language==='en'?['Where every journey begins','A realm of energy · A different atmosphere','A world of treasure · A different atmosphere'][world]:worlds[world].desc;update()});
 
@@ -1569,7 +1578,7 @@ withdrawalSubmitBtn?.addEventListener('click',async()=>{
  }finally{withdrawalSubmitBtn.disabled=false;}
 });
 
-loadGameState();renderGrid(randomGrid());update();if(portalOpen)$('portalChoice').classList.add('show');window.addEventListener('pagehide',saveGameState);window.addEventListener('beforeunload',saveGameState);
+loadGameState();renderGrid(randomGrid());update();if(portalOpen)$('portalChoice').classList.add('show');window.addEventListener('pagehide',()=>{saveSelectedBet();saveGameState();});window.addEventListener('beforeunload',()=>{saveSelectedBet();saveGameState();});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){saveSelectedBet();saveGameState();}});
 })();
 </script>
 
