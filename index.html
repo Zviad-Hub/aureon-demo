@@ -392,11 +392,11 @@ async function connectAureonWallet(){
      events:['chainChanged','accountsChanged'],
      metadata:{name:'AUREON',description:'AUREON wallet connection demo',url:'https://zviad-hub.github.io/aureon-demo/',icons:['https://zviad-hub.github.io/aureon-demo/favicon.ico']}
     });
-    // Start on the wallet picker; the QR flow begins only after the player chooses a wallet.
+    // Open the complete wallet directory first instead of the QR-first connection screen.
     const walletModal=walletConnectProvider.modal;
     if(walletModal&&typeof walletModal.open==='function'&&!walletModal.__aureonConnectFirst){
      const originalModalOpen=walletModal.open.bind(walletModal);
-     walletModal.open=(options)=>originalModalOpen({...((options&&typeof options==='object')?options:{}),view:'Connect'});
+     walletModal.open=(options)=>originalModalOpen({...((options&&typeof options==='object')?options:{}),view:'AllWallets'});
      walletModal.__aureonConnectFirst=true;
     }
     walletConnectProvider.on('accountsChanged',async accounts=>{
