@@ -142,7 +142,7 @@ body[data-world="2"] .world-badge{border-color:#d49a5c;color:#ffdaa1}
 .deposit-balance{margin-top:10px;padding-top:9px;border-top:1px solid #34445d;color:#aebbd0;font-size:11px;display:flex;justify-content:space-between;gap:8px}
 .deposit-balance strong{color:#9ee6c6;font-size:14px}
 @media(max-width:600px){.wallet-panel{padding:12px}.wallet-buttons{gap:7px}.wallet-connect{font-size:11px;padding:10px 5px}.deposit-amount strong{font-size:17px}}
-.account-dialog{width:min(520px,calc(100% - 24px));max-height:85vh;overflow:auto;padding:22px;background:#111e32;color:#f4f0e6;border:1px solid #b88e4c;border-radius:16px}.account-dialog h2{color:#f3d58f}.account-dialog label{display:block;margin:12px 0;font-size:12px}.account-dialog input,.account-dialog select{display:block;width:100%;padding:10px;margin-top:5px;background:#0b1627;color:white;border:1px solid #435875;border-radius:8px}.account-dialog button{padding:10px;margin:8px 6px 0 0;border-radius:8px}
+.account-dialog{width:min(520px,calc(100% - 24px));max-height:85vh;overflow:auto;padding:22px;background:#111e32;color:#f4f0e6;border:1px solid #b88e4c;border-radius:16px}.account-dialog h2{color:#f3d58f}.account-dialog label{display:block;margin:12px 0;font-size:12px}.account-dialog input,.account-dialog select{display:block;width:100%;padding:10px;margin-top:5px;background:#0b1627;color:white;border:1px solid #435875;border-radius:8px}.account-dialog button{padding:10px;margin:8px 6px 0 0;border-radius:8px}.account-dialog .remember-device{display:flex;align-items:center;gap:9px;margin:12px 0;color:#e8d8b0;font-size:12px}.account-dialog .remember-device input{width:17px;height:17px;flex:0 0 17px;margin:0;padding:0;accent-color:#d6b56e}.account-dialog .remember-note{margin:-5px 0 10px;color:#91a0b6;font-size:10px;line-height:1.45}
 
 /* AUREON compact mobile-first navigation */
 .menu-toggle{width:44px;height:44px;border:1px solid #8d7045;border-radius:12px;background:linear-gradient(145deg,#1b2b43,#101827);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 0 18px #d6ad5520}
@@ -540,7 +540,8 @@ img,svg,video,canvas{max-width:100%}
 <dialog id="loginDialog" class="account-dialog">
  <h2>AUREON — შესვლა</h2><form id="loginForm">
  <label>ელფოსტა<input id="loginEmail" type="email" required autocomplete="email"></label>
- <label>პაროლი<input id="loginPassword" type="password" required autocomplete="current-password"></label>
+ <label>პაროლი<input id="loginPassword" name="password" type="password" required autocomplete="current-password"></label>
+ <label class="remember-device"><input id="rememberDevice" type="checkbox" value="yes"> დამიმახსოვრე ამ მოწყობილობაზე</label><p class="remember-note">თანხმობის შემთხვევაში ბრაუზერი შემოგთავაზებს პაროლის უსაფრთხოდ შენახვას, ხოლო AUREON შეეცდება საფულის მოქმედი სესიის აღდგენას. Seed Phrase და პირადი გასაღები არ ინახება.</p>
  <p id="loginMessage" role="status"></p>
  <button type="submit">შესვლა</button><button type="button" id="forgotPasswordBtn" class="close">პაროლის აღდგენა</button><button type="button" id="openRegisterBtn" class="close">ახალი ანგარიშის შექმნა</button><button type="button" id="loginCancel" class="close">დახურვა</button></form></dialog>
 <dialog id="passwordUpdateDialog" class="account-dialog">
@@ -664,6 +665,11 @@ let walletRestoreAttempted=false;
 let walletRestoreInProgress=false;
 let usingOkxUniversal=false;
 const WALLET_CONNECTION_KEY='aureon_wallet_connection_type';
+const REMEMBER_DEVICE_KEY='aureon_remember_device';
+const shouldRememberDevice=()=>{try{return localStorage.getItem(REMEMBER_DEVICE_KEY)==='1';}catch(e){return false;}};
+function syncRememberDevicePreference(){const remember=shouldRememberDevice();const form=$('loginForm'),password=$('loginPassword');if(form)form.autocomplete=remember?'on':'off';if(password)password.autocomplete=remember?'current-password':'off';if(!remember){try{localStorage.removeItem(WALLET_CONNECTION_KEY);}catch(e){}}else if(activeWalletProvider&&connectedWallet){const type=activeWalletProvider===walletConnectProvider?'walletconnect':usingOkxUniversal?'okxconnect':'injected';try{localStorage.setItem(WALLET_CONNECTION_KEY,type);}catch(e){}}}
+$('rememberDevice')?.addEventListener('change',()=>{const remember=$('rememberDevice').checked;const form=$('loginForm'),password=$('loginPassword');if(form)form.autocomplete=remember?'on':'off';if(password)password.autocomplete=remember?'current-password':'off';});
+try{$('rememberDevice').checked=localStorage.getItem(REMEMBER_DEVICE_KEY)==='1';}catch(e){}
 async function connectAureonWallet(){
  usingOkxUniversal=false;
  const findInjected=(kind)=>discoveredWalletProviders.find(x=>{
@@ -735,7 +741,7 @@ async function connectAureonWallet(){
   const chainId=await provider.request({method:'eth_chainId'});
   if(!accounts||!accounts.length)throw new Error('საფულის ანგარიში ვერ მოიძებნა');
   activeWalletProvider=provider;
-  try{localStorage.setItem(WALLET_CONNECTION_KEY,provider===walletConnectProvider?'walletconnect':usingOkxUniversal?'okxconnect':'injected');}catch(e){}
+  try{if(shouldRememberDevice())localStorage.setItem(WALLET_CONNECTION_KEY,provider===walletConnectProvider?'walletconnect':usingOkxUniversal?'okxconnect':'injected');else localStorage.removeItem(WALLET_CONNECTION_KEY);}catch(e){}
   renderWallet(accounts[0],chainId);
   if(injected){
    provider.on?.('accountsChanged',async a=>{
@@ -767,7 +773,7 @@ window.addEventListener('eip6963:announceProvider',()=>{
  }
 });
 async function restoreSavedWalletConnection(){
- if(!linkedWalletAddress||walletRestoreInProgress)return;
+ if(!shouldRememberDevice()||!linkedWalletAddress||walletRestoreInProgress)return;
  if(activeWalletProvider&&connectedWallet&&connectedWallet.toLowerCase()===linkedWalletAddress.toLowerCase())return;
  if(walletRestoreAttempted)return;
  walletRestoreAttempted=true;
@@ -1147,7 +1153,7 @@ $('walletSepoliaBtn').addEventListener('click',switchAureonToSepolia);
 $('walletDisconnectBtn').addEventListener('click',async()=>{try{await activeWalletProvider?.disconnect?.();}catch(e){console.warn('Wallet disconnect:',e)}activeWalletProvider=null;renderWallet(null,null);$('walletStatus').textContent='AUREON-ის ეკრანი გასუფთავებულია';$('walletAddress').title='';});
 
 $('registerForm').addEventListener('submit',async e=>{e.preventDefault();if(!supabaseClient){authMessage('registerMessage','Supabase კონფიგურაცია ვერ ჩაიტვირთა.');return;}const email=$('registerEmail').value.trim(),password=$('registerPassword').value,name=$('displayName').value.trim();if(name.length<3){authMessage('registerMessage','სახელი მინიმუმ 3 სიმბოლო უნდა იყოს.');return;}authMessage('registerMessage','ანგარიში იქმნება…');const {data,error}=await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:'https://zviad-hub.github.io/aureon-demo/',data:{username:name,country_code:$('country').value,wallet_preference:$('walletPreference').value}}});if(error){authMessage('registerMessage','შეცდომა: '+error.message);return;}if(data.session&&data.user){saveGameState();currentUser=data.user;await loadPlayerProfile(data.user);$('registerDialog').close();showAccount();}else{authMessage('registerMessage','რეგისტრაცია მიღებულია. ელფოსტაზე გამოგზავნილ ბმულზე დააჭირე ანგარიშის გასააქტიურებლად, შემდეგ შედი სისტემაში.');}});
-$('loginForm').addEventListener('submit',async e=>{e.preventDefault();if(!supabaseClient){authMessage('loginMessage','Supabase კონფიგურაცია ვერ ჩაიტვირთა.');return;}authMessage('loginMessage','მიმდინარეობს შესვლა…');const {data,error}=await supabaseClient.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});if(error){authMessage('loginMessage','შესვლა ვერ მოხერხდა: '+error.message);return;}currentUser=data.user;await loadPlayerProfile(data.user);$('loginDialog').close();showAccount();});
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();if(!supabaseClient){authMessage('loginMessage','Supabase კონფიგურაცია ვერ ჩაიტვირთა.');return;}const previousRemember=shouldRememberDevice();const remember=$('rememberDevice').checked;try{if(remember)localStorage.setItem(REMEMBER_DEVICE_KEY,'1');else localStorage.removeItem(REMEMBER_DEVICE_KEY);}catch(e){}syncRememberDevicePreference();authMessage('loginMessage','მიმდინარეობს შესვლა…');const {data,error}=await supabaseClient.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});if(error){try{if(previousRemember)localStorage.setItem(REMEMBER_DEVICE_KEY,'1');else localStorage.removeItem(REMEMBER_DEVICE_KEY);}catch(e){}syncRememberDevicePreference();authMessage('loginMessage','შესვლა ვერ მოხერხდა: '+error.message);return;}currentUser=data.user;await loadPlayerProfile(data.user);$('loginDialog').close();showAccount();});
 $('forgotPasswordBtn').addEventListener('click',async()=>{if(!supabaseClient)return;const email=$('loginEmail').value.trim();if(!email){authMessage('loginMessage','ჯერ ელფოსტა ჩაწერე.');return;}authMessage('loginMessage','აღდგენის ბმული იგზავნება…');const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:location.href});authMessage('loginMessage',error?'შეცდომა: '+error.message:'თუ ეს ელფოსტა რეგისტრირებულია, პაროლის აღდგენის ბმული გამოგზავნილია.');});
 $('passwordUpdateForm').addEventListener('submit',async e=>{e.preventDefault();const password=$('newPassword').value;if(password.length<8){authMessage('passwordUpdateMessage','პაროლი მინიმუმ 8 სიმბოლო უნდა იყოს.');return;}const {error}=await supabaseClient.auth.updateUser({password});if(error){authMessage('passwordUpdateMessage','შეცდომა: '+error.message);return;}authMessage('passwordUpdateMessage','პაროლი წარმატებით შეიცვალა.');setTimeout(()=>$('passwordUpdateDialog').close(),900);});
 $('openLoginBtn').addEventListener('click',()=>{$('registerDialog').close();$('loginDialog').showModal()});
