@@ -39,6 +39,56 @@ async function rpc(method: string, params: unknown[]) {
   return payload.result;
 }
 
+const GAME_SYMBOLS = ["diamond", "orb", "moon", "key", "coin", "star", "joker"] as const;
+const GAME_PAYOUTS: Record<string, number> = {
+  diamond: 5.2, orb: 3.9, moon: 3.25, key: 2.6, coin: 1.95, star: 1.3,
+};
+
+function secureRandomIndex(max: number): number {
+  const values = new Uint32Array(1);
+  crypto.getRandomValues(values);
+  return values[0] % max;
+}
+
+function createServerGrid(): string[][] {
+  return Array.from({ length: 3 }, () =>
+    Array.from({ length: 5 }, () => GAME_SYMBOLS[secureRandomIndex(GAME_SYMBOLS.length)])
+  );
+}
+
+function evaluateServerGrid(grid: string[][], stake: number, selectedLines: number[]) {
+  const lineStake = stake / selectedLines.length;
+  let win = 0;
+  const marked: string[] = [];
+  const winningRows: number[] = [];
+  let jokerHit = false;
+
+  for (const row of selectedLines) {
+    let best: { begin: number; end: number; value: number; hasJoker: boolean } | null = null;
+    for (const target of Object.keys(GAME_PAYOUTS)) {
+      let c = 0;
+      while (c < 5) {
+        if (grid[row][c] !== target && grid[row][c] !== "joker") { c++; continue; }
+        const begin = c;
+        while (c < 5 && (grid[row][c] === target || grid[row][c] === "joker")) c++;
+        const run = c - begin;
+        if (run >= 3) {
+          const hasJoker = grid[row].slice(begin, c).includes("joker");
+          const value = GAME_PAYOUTS[target] * (run - 2) * (hasJoker ? 2 : 1);
+          if (!best || value > best.value) best = { begin, end: c, value, hasJoker };
+        }
+      }
+    }
+    if (best) {
+      win += lineStake * best.value;
+      winningRows.push(row);
+      if (best.hasJoker) jokerHit = true;
+      for (let k = best.begin; k < best.end; k++) marked.push(row + ":" + k);
+    }
+  }
+  return { winAmount: Math.floor(win), marked, winningRows, jokerHit };
+}
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders });
 }
@@ -135,6 +185,55 @@ Deno.serve(async (req: Request) => {
       }
       if (consumed !== true) return json({ error: "კოდი უკვე გამოყენებულია ან ვადაგასულია." }, 409);
       return json({ ok: true, walletVerified: true, walletAddress: normalized, message: "საფულის მფლობელობა დადასტურებულია." });
+    }
+
+    if (action === "play_game_round") {
+      const stake = Number(body?.stake);
+      const selectedLines = body?.selectedLines;
+      const roundId = body?.roundId;
+      if (!Number.isSafeInteger(stake) || ![5, 10, 20, 25].includes(stake) ||
+          !Array.isArray(selectedLines) || selectedLines.length < 1 || selectedLines.length > 3 ||
+          selectedLines.some((n: unknown) => !Number.isInteger(n) || ![0, 1, 2].includes(n as number)) ||
+          new Set(selectedLines).size !== selectedLines.length ||
+          typeof roundId !== "string" ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(roundId)) {
+        return json({ error: "ფსონის, ხაზების ან თამაშის იდენტიფიკატორი არასწორია." }, 400);
+      }
+
+      const grid = createServerGrid();
+      const evaluated = evaluateServerGrid(grid, stake, selectedLines);
+      const outcome = {
+        grid,
+        selectedLines,
+        marked: evaluated.marked,
+        winningRows: evaluated.winningRows,
+        jokerHit: evaluated.jokerHit,
+      };
+      const { data: settled, error: settleError } = await admin.rpc("settle_aureon_game_round", {
+        p_user_id: userId,
+        p_round_id: roundId,
+        p_stake: stake,
+        p_win_amount: evaluated.winAmount,
+        p_outcome: outcome,
+      });
+      if (settleError || !settled) {
+        console.error("game round settlement:", settleError);
+        const message = settleError?.message || "თამაშის შედეგის სერვერზე შენახვა ვერ მოხერხდა.";
+        const status = message.toLowerCase().includes("insufficient") ? 409 : 500;
+        return json({ error: status === 409 ? "არასაკმარისი კრედიტებია." : "თამაშის შედეგი ვერ დამუშავდა. ბალანსი არ შეცვლილა." }, status);
+      }
+      return json({
+        ok: true,
+        roundId: settled.round_id,
+        grid: settled.outcome.grid,
+        selectedLines: settled.outcome.selectedLines,
+        marked: settled.outcome.marked,
+        winningRows: settled.outcome.winningRows,
+        jokerHit: settled.outcome.jokerHit,
+        winAmount: settled.win_amount,
+        balance: settled.balance,
+        replayed: settled.replayed,
+      });
     }
 
     if (action === "create_withdrawal_request") {
