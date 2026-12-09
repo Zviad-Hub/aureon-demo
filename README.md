@@ -27,3 +27,15 @@ This is an entertainment prototype using virtual credits only. It has no deposit
 2. Separate game math from presentation and add reproducible test cases.
 3. Add formal paytable, probability model, and independent math verification.
 4. Review Georgian and target-market legal requirements before any commercial integration.
+
+
+## AUREON / AUC token foundation (draft)
+The repository now includes a zero-budget preparation layer for a future AUC token:
+- [Technical specification](./docs/AUC_TOKEN_SPEC.md)
+- [Tokenomics working draft](./docs/AUC_TOKENOMICS.md)
+- [Ecosystem integration design](./docs/AUC_ECOSYSTEM_INTEGRATION.md)
+- [Security and launch checklist](./docs/AUC_SECURITY_AND_LAUNCH_CHECKLIST.md)
+- [ERC-20 contract template](./contracts/AureonCoin.sol) — not deployed or audited
+- [Asset registry migration](./supabase/migrations/20261209_aureon_asset_registry.sql) — must be reviewed and run manually in Supabase
+
+**Important:** `DEMO_AUC` remains the existing non-redeemable demo balance. The future `AUC` token is only a design record; no real token or contract has been deployed. The draft tokenomics figures are proposals, not approved allocations.
