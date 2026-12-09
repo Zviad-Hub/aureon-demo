@@ -137,6 +137,58 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, walletVerified: true, walletAddress: normalized, message: "საფულის მფლობელობა დადასტურებულია." });
     }
 
+    // AUREON treasury testnet verification. This verifies only; it does not credit funds.
+    if (action === "verify_treasury_deposit") {
+      const txHash = body?.txHash;
+      if (typeof txHash !== "string" || !/^0x[a-fA-F0-9]{64}$/.test(txHash)) {
+        return json({ error: "ტრანზაქციის Hash არასწორია." }, 400);
+      }
+      const { data: link, error: linkError } = await admin.from("user_wallet_links")
+        .select("wallet_address").eq("user_id", userId).maybeSingle();
+      if (linkError) return json({ error: "ვერ მოხერხდა დადასტურებული საფულის მოძებნა." }, 500);
+      if (!link?.wallet_address) return json({ error: "wallet_not_linked", message: "ჯერ დაადასტურე შენი პირადი საფულის მფლობელობა." }, 403);
+      const senderWallet = ethers.getAddress(link.wallet_address);
+      const treasuryAddress = ethers.getAddress("0xe911afbf2f2364b7c5038c2b7f0c213af47fb345");
+
+      const chainId = await rpc("eth_chainId", []);
+      if (String(chainId).toLowerCase() !== CHAIN_ID) {
+        return json({ error: "სერვერი Sepolia ქსელთან არ არის დაკავშირებული." }, 503);
+      }
+      const [tx, receipt, latestHex] = await Promise.all([
+        rpc("eth_getTransactionByHash", [txHash]),
+        rpc("eth_getTransactionReceipt", [txHash]),
+        rpc("eth_blockNumber", []),
+      ]);
+      if (!tx || !receipt) return json({ verified: false, credited: false, message: "ტრანზაქცია ჯერ არ მოიძებნა ან ბლოკში არ მოხვედრილა.", confirmations: 0, required: REQUIRED_CONFIRMATIONS });
+      if (receipt.status !== "0x1") return json({ error: "ტრანზაქცია წარუმატებელია." }, 400);
+      if (!tx.from || tx.from.toLowerCase() !== senderWallet.toLowerCase()) {
+        return json({ error: "ტრანზაქციის გამგზავნი არ ემთხვევა შენს AUREON ანგარიშზე მიბმულ საფულეს." }, 403);
+      }
+      if (!tx.to || tx.to.toLowerCase() !== treasuryAddress.toLowerCase()) {
+        return json({ error: "ტრანზაქციის მიმღები არ ემთხვევა AUREON-ის სატესტო სახაზინო საფულეს." }, 403);
+      }
+      const value = BigInt(tx.value || "0x0");
+      if (value <= 0n) return json({ error: "ტრანზაქციაში მიღებული ETH ვერ დადასტურდა." }, 400);
+      const blockNumber = Number(BigInt(receipt.blockNumber));
+      const latestBlock = Number(BigInt(latestHex));
+      const confirmations = Math.max(0, latestBlock - blockNumber + 1);
+      if (confirmations < REQUIRED_CONFIRMATIONS) {
+        return json({ verified: false, credited: false, message: "ტრანზაქცია ნაპოვნია, მაგრამ ჯერ საკმარისი დადასტურებები არ აქვს.", confirmations, required: REQUIRED_CONFIRMATIONS });
+      }
+      return json({
+        verified: true,
+        credited: false,
+        amountETH: ethers.formatEther(value),
+        txHash,
+        blockNumber,
+        confirmations,
+        senderWallet,
+        treasuryAddress,
+        network: "Sepolia",
+        message: "AUREON-ის სატესტო სახაზინო გადარიცხვა დადასტურებულია. კრედიტები ჯერ არ დარიცხულა.",
+      });
+    }
+
     // Backward-compatible default action: server-side Sepolia transaction verification.
     const txHash = body?.txHash;
     if (typeof txHash !== "string" || !/^0x[a-fA-F0-9]{64}$/.test(txHash)) {
