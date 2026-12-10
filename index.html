@@ -1608,7 +1608,8 @@ withdrawalSubmitBtn?.addEventListener('click',async()=>{
   const money=n=>Number(n).toLocaleString(language==='ka'?'ka-GE':'en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
    withdrawalResult.textContent='მოთხოვნა მიღებულია ✓ № '+r.request_id+' · მოთხოვნილი: '+r.credits_requested+' · საკომისიო: '+money(r.fee_credits)+' · წმინდა: '+money(r.credits_net)+' AUC · სტატუსი: მოლოდინში. თანხა ჯერ არ გადარიცხულა.';
   withdrawalResult.className='wallet-check-result success';
-  activeWithdrawalRequest={id:r.request_id,request_type:r.request_type,credits_requested:r.credits_requested,fee_credits:r.fee_credits,credits_net:r.credits_net,status:r.status||'pending'};\n  withdrawalSubmitBtn.disabled=true;withdrawalSubmitBtn.textContent='მოთხოვნა უკვე არსებობს';
+  activeWithdrawalRequest={id:r.request_id,request_type:r.request_type,credits_requested:r.credits_requested,fee_credits:r.fee_credits,credits_net:r.credits_net,status:r.status||'pending'};
+  withdrawalSubmitBtn.disabled=true;withdrawalSubmitBtn.textContent='მოთხოვნა უკვე არსებობს';
  }catch(error){
   await loadWithdrawalRequests();
   if(!activeWithdrawalRequest){withdrawalResult.textContent=error.message||'გატანის მოთხოვნა ვერ შესრულდა.';
