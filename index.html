@@ -768,11 +768,11 @@ async function connectAureonWallet(){
   }
  }catch(e){
   console.error('AUREON wallet connection failed:',e);
-  $('walletStatus').textContent='საფულესთან კავშირი ვერ მოხერხდა';
+  $('walletStatus').textContent='საფულე ჯერ არ არის დაკავშირებული';
   $('walletConnectBtn').disabled=false;
   $('walletDetail').classList.add('show');
-  $('walletAddress').textContent=e?.code===4001?'მომხმარებელმა გააუქმა კავშირი.':(e?.message||'შეცდომის დეტალები იხილე ბრაუზერის კონსოლში.');
-  $('walletNetwork').textContent='ანგარიში ჩვეულებრივ ხელმისაწვდომია';
+  $('walletAddress').textContent=e?.code===4001?'კავშირი გაუქმებულია. დააკავშირე საფულე.':'დააკავშირე საფულე';
+  $('walletNetwork').textContent='ქსელი ჯერ უცნობია';
  }
  if(connectedWallet)$('walletConnectBtn').disabled=true;
 }
