@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d17">
+<title>AUREON — ადმინისტრატორი</title>
+<style>
+:root{color-scheme:dark;--bg:#080d17;--panel:#101a2b;--line:#293852;--gold:#e8c778;--text:#f4f0e6;--muted:#9ba8bc;--red:#ed8e86;--mint:#63d9b0}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px 16px;background:radial-gradient(ellipse at 50% -20%,#243451 0,transparent 55%),#080d17;color:var(--text);font-family:system-ui,-apple-system,sans-serif}.wrap{max-width:620px;margin:30px auto}.brand{color:var(--gold);letter-spacing:.2em;font-weight:800;text-align:center;margin-bottom:8px}h1{text-align:center;font-family:Georgia,serif;font-weight:500;margin:0 0 8px}p{color:var(--muted);line-height:1.55;font-size:13px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}label{display:block;color:var(--muted);font-size:12px;margin:14px 0 6px}input{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#080f1b;color:var(--text);font:inherit}button{width:100%;padding:13px;border:1px solid #927344;border-radius:10px;background:linear-gradient(120deg,#d7b66d,#a77b35);color:#17120a;font-weight:700;margin-top:12px}button.secondary{background:#111c2c;color:var(--text);border-color:var(--line)}button:disabled{opacity:.55}#adminTools[hidden],#loginPanel[hidden]{display:none}.result{font-size:12px;overflow-wrap:anywhere;padding:10px;border-radius:9px;background:#080f1b;margin-top:10px;color:var(--muted);min-height:36px}.error{color:var(--red)}.success{color:var(--mint)}a{color:var(--gold);font-size:12px;text-decoration:none}
+</style>
+</head>
+<body>
+<main class="wrap">
+ <div class="brand">AUREON</div><h1>ადმინისტრატორის პანელი</h1>
+ <p style="text-align:center">ეს შესასვლელი განკუთვნილია მხოლოდ ავტორიზებული ადმინისტრატორისთვის. მოთამაშის ანგარიშები აქ ტექნიკურ ფუნქციებს ვერ გამოიყენებენ.</p>
+ <section class="panel" id="loginPanel">
+  <h2>ადმინისტრატორის შესვლა</h2>
+  <form id="loginForm">
+   <label for="email">ელფოსტა</label><input id="email" type="email" autocomplete="username" required>
+   <label for="password">პაროლი</label><input id="password" type="password" autocomplete="current-password" required>
+   <button id="loginBtn" type="submit">შესვლა</button>
+  </form>
+  <div class="result" id="loginResult" role="status">შედი ადმინისტრატორის ანგარიშით.</div>
+ </section>
+ <section class="panel" id="adminTools" hidden>
+  <p id="adminIdentity"></p>
+  <h2>Sepolia ტექნიკური შემოწმება</h2>
+  <label for="sepoliaHash">Sepolia ტრანზაქციის Hash</label><input id="sepoliaHash" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="66">
+  <button id="sepoliaBtn" type="button">ტრანზაქციის შემოწმება</button><div class="result" id="sepoliaResult">შემოწმება მხოლოდ წაკითხვადია; AUC არ ირიცხება.</div>
+  <label for="treasuryHash">AUREON-ის სატესტო სახაზინო ტრანზაქციის Hash</label><input id="treasuryHash" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="66">
+  <button id="treasuryBtn" type="button">სახაზინო ტრანზაქციის შემოწმება</button><div class="result" id="treasuryResult">მოწმდება Sepolia ქსელი და სახაზინო მისამართი.</div>
+  <button class="secondary" id="logoutBtn" type="button">ადმინისტრატორიდან გამოსვლა</button>
+ </section>
+ <p style="text-align:center"><a href="./">AUREON მოთამაშის გვერდზე დაბრუნება</a></p>
+</main>
+<script src="supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(()=>{
+ const cfg=window.AUREON_SUPABASE_CONFIG;
+ const client=cfg?.url&&cfg?.anonKey?window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+ const $=id=>document.getElementById(id);
+ const message=(id,text,kind='')=>{$(id).textContent=text;$(id).className='result'+(kind?' '+kind:'');};
+ async function verifyAdmin(){
+  if(!client)return false;
+  const {data:{session}}=await client.auth.getSession();
+  if(!session)return false;
+  const {data,error}=await client.functions.invoke('hyper-function',{body:{action:'admin_check'}});
+  if(error||!data?.isAdmin){message('loginResult',data?.error||error?.message||'ამ ანგარიშს ადმინისტრატორის უფლება არ აქვს.','error');$('adminTools').hidden=true;return false;}
+  $('loginPanel').hidden=true;$('adminTools').hidden=false;$('adminIdentity').textContent='შესულია: '+(session.user.email||'ადმინისტრატორი');
+  return true;
+ }
+ $('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!client){message('loginResult','Supabase კონფიგურაცია ვერ ჩაიტვირთა.','error');return;}
+  $('loginBtn').disabled=true;message('loginResult','მიმდინარეობს შესვლა…');
+  try{
+   const {error}=await client.auth.signInWithPassword({email:$('email').value.trim().toLowerCase(),password:$('password').value});
+   if(error)throw error;
+   if(!await verifyAdmin())await client.auth.signOut();
+  }catch(err){message('loginResult','შესვლა ვერ მოხერხდა: '+(err.message||'უცნობი შეცდომა'),'error');}
+  finally{$('loginBtn').disabled=false;}
+ });
+ async function checkHash(inputId,buttonId,resultId,action){
+  const hash=$(inputId).value.trim();if(!/^0x[a-fA-F0-9]{64}$/.test(hash)){message(resultId,'Hash არასწორია — საჭიროა 0x-ით დაწყებული 66 სიმბოლო.','error');return;}
+  $(buttonId).disabled=true;message(resultId,'სერვერი ამოწმებს Sepolia ბლოკჩეინზე…');
+  try{
+   const {data,error}=await client.functions.invoke('hyper-function',{body:{action,txHash:hash}});
+   if(error||!data)throw new Error(data?.error||error?.message||'სერვერის პასუხი ვერ მივიღეთ.');
+   if(data.verified===false){message(resultId,(data.message||'ტრანზაქცია ჯერ არ დადასტურებულა.')+' დადასტურებები: '+(data.confirmations??0)+'/'+(data.required??12));return;}
+   if(data.verified===true){message(resultId,'დადასტურებულია ✓ '+data.amountETH+' Sepolia ETH · ბლოკი '+data.blockNumber+' · დადასტურებები '+data.confirmations+'/12 · გამგზავნი '+data.senderWallet+' · მიმღები '+data.recipientWallet+'. AUC არ დარიცხულა.','success');return;}
+   throw new Error(data.error||data.message||'ტრანზაქცია ვერ დადასტურდა.');
+  }catch(err){message(resultId,'შემოწმება ვერ შესრულდა: '+err.message,'error');}
+  finally{$(buttonId).disabled=false;}
+ }
+ $('sepoliaBtn').addEventListener('click',()=>checkHash('sepoliaHash','sepoliaBtn','sepoliaResult','admin_verify_sepolia'));
+ $('treasuryBtn').addEventListener('click',()=>checkHash('treasuryHash','treasuryBtn','treasuryResult','admin_verify_treasury_test'));
+ $('logoutBtn').addEventListener('click',async()=>{await client.auth.signOut();$('adminTools').hidden=true;$('loginPanel').hidden=false;message('loginResult','სესიიდან გამოხვედი.');});
+ verifyAdmin().catch(err=>message('loginResult','ადმინისტრატორის შემოწმება ვერ შესრულდა: '+err.message,'error'));
+})();
+</script>
+</body></html>

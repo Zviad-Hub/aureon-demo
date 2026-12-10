@@ -118,6 +118,72 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const action = body?.action;
 
+    // Server-side role lookup. Admin accounts are not player accounts.
+    const { data: adminRow, error: adminLookupError } = await admin
+      .from("aureon_admin_users").select("user_id").eq("user_id", userId).maybeSingle();
+    if (adminLookupError) {
+      console.error("admin role lookup:", adminLookupError);
+      return json({ error: "ანგარიშის როლის შემოწმება ვერ მოხერხდა." }, 500);
+    }
+    const isAureonAdmin = !!adminRow;
+
+    if (action === "admin_check") {
+      return isAureonAdmin
+        ? json({ ok: true, isAdmin: true })
+        : json({ error: "ამ ანგარიშს ადმინისტრატორის უფლება არ აქვს." }, 403);
+    }
+    if (isAureonAdmin && !["admin_verify_sepolia", "admin_verify_treasury_test"].includes(action)) {
+      return json({ error: "ადმინისტრატორის ანგარიში მოთამაშის ფუნქციებს ვერ გამოიყენებს." }, 403);
+    }
+    if (!isAureonAdmin && typeof action === "string" && action.startsWith("admin_")) {
+      return json({ error: "ადმინისტრატორის უფლება არ გაქვს." }, 403);
+    }
+
+    if (action === "admin_verify_sepolia" || action === "admin_verify_treasury_test") {
+      const txHash = body?.txHash;
+      if (typeof txHash !== "string" || !/^0x[a-fA-F0-9]{64}$/.test(txHash)) {
+        return json({ error: "ტრანზაქციის Hash არასწორია." }, 400);
+      }
+      const chainId = await rpc("eth_chainId", []);
+      if (String(chainId).toLowerCase() !== CHAIN_ID) {
+        return json({ error: "სერვერი Sepolia ქსელთან არ არის დაკავშირებული." }, 503);
+      }
+      const [tx, receipt, latestHex] = await Promise.all([
+        rpc("eth_getTransactionByHash", [txHash]),
+        rpc("eth_getTransactionReceipt", [txHash]),
+        rpc("eth_blockNumber", []),
+      ]);
+      if (!tx || !receipt) {
+        return json({ verified: false, credited: false, message: "ტრანზაქცია ჯერ არ მოიძებნა ან ბლოკში არ მოხვედრილა.", confirmations: 0, required: REQUIRED_CONFIRMATIONS });
+      }
+      if (receipt.status !== "0x1") return json({ error: "ტრანზაქცია წარუმატებელია." }, 400);
+      const value = BigInt(tx.value || "0x0");
+      if (value <= 0n) return json({ error: "ტრანზაქციაში ETH თანხა ვერ დადასტურდა." }, 400);
+      const treasuryAddress = "0xe911afbf2f2364b7c5038c2b7f0c213af47fb345";
+      if (action === "admin_verify_treasury_test" &&
+          (!tx.to || tx.to.toLowerCase() !== treasuryAddress.toLowerCase())) {
+        return json({ error: "ტრანზაქციის მიმღები AUREON-ის სატესტო სახაზინო მისამართს არ ემთხვევა." }, 403);
+      }
+      const blockNumber = Number(BigInt(receipt.blockNumber));
+      const latestBlock = Number(BigInt(latestHex));
+      const confirmations = Math.max(0, latestBlock - blockNumber + 1);
+      if (confirmations < REQUIRED_CONFIRMATIONS) {
+        return json({ verified: false, credited: false, message: "ტრანზაქცია ნაპოვნია, მაგრამ ჯერ საკმარისი დადასტურებები არ აქვს.", confirmations, required: REQUIRED_CONFIRMATIONS });
+      }
+      return json({
+        verified: true,
+        credited: false,
+        amountETH: ethers.formatEther(value),
+        blockNumber,
+        confirmations,
+        senderWallet: tx.from,
+        recipientWallet: tx.to,
+        treasuryAddress: action === "admin_verify_treasury_test" ? treasuryAddress : undefined,
+        network: "Sepolia",
+        message: "ტრანზაქცია დადასტურებულია. ეს ადმინისტრატორის ტექნიკური შემოწმებაა; კრედიტები არ დარიცხულა და თანხა არ გადარიცხულა.",
+      });
+    }
+
     if (action === "create_wallet_challenge") {
       if (typeof body.walletAddress !== "string" || !ethers.isAddress(body.walletAddress)) {
         return json({ error: "საფულის მისამართი არასწორია." }, 400);
