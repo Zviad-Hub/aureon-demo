@@ -291,6 +291,19 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    if (action === "get_withdrawal_requests") {
+      const { data: requests, error: historyError } = await admin.from("aureon_withdrawal_requests")
+        .select("id,request_type,credits_requested,fee_credits,credits_net,wallet_address,network,status,tx_hash,created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (historyError) {
+        console.error("withdrawal history:", historyError);
+        return json({ error: "გატანის მოთხოვნების ისტორია ვერ ჩაიტვირთა." }, 500);
+      }
+      return json({ ok: true, requests: requests || [] });
+    }
+
     if (action === "create_withdrawal_request") {
       const requestType = body?.requestType;
       const credits = Number(body?.credits);
@@ -303,6 +316,21 @@ Deno.serve(async (req: Request) => {
       if (walletError) return json({ error: "შენახული საფულის შემოწმება ვერ მოხერხდა." }, 500);
       if (!walletLink?.wallet_address) {
         return json({ error: "ჯერ დაადასტურე საფულის მფლობელობა AUREON ანგარიშში." }, 403);
+      }
+      const { data: activeRequest, error: activeRequestError } = await admin.from("aureon_withdrawal_requests")
+        .select("id,request_type,credits_requested,fee_credits,credits_net,status,created_at")
+        .eq("user_id", userId)
+        .eq("request_type", requestType)
+        .in("status", ["pending", "approved"])
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (activeRequestError) {
+        console.error("active withdrawal lookup:", activeRequestError);
+        return json({ error: "არსებული მოთხოვნის შემოწმება ვერ მოხერხდა. ახალი მოთხოვნა არ შექმნილა." }, 500);
+      }
+      if (activeRequest) {
+        return json({ ok: false, existingRequest: activeRequest, error: "ამ ტიპის გატანის მოთხოვნა უკვე არსებობს და ჯერ დამუშავებული არ არის." }, 409);
       }
       const { data: request, error: requestError } = await admin.rpc("create_aureon_withdrawal_request", {
         p_user_id: userId,
