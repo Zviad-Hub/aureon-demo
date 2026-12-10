@@ -1567,10 +1567,10 @@ withdrawalSubmitBtn?.addEventListener('click',async()=>{
  withdrawalResult.textContent='სერვერი ამოწმებს უფლებამოსილ AUC და შენახულ საფულეს…';
  withdrawalResult.className='wallet-check-result';
  try{
-  const {data,error}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'create_withdrawal_request',requestType:withdrawalType.value,AUC:amount}});
+  const {data,error}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'create_withdrawal_request',requestType:withdrawalType.value,credits:amount}});
   if(error||!data?.ok)throw new Error(data?.error||error?.message||'მოთხოვნა ვერ შეიქმნა.');
   const r=data.request;
-  withdrawalResult.textContent='მოთხოვნა მიღებულია ✓ № '+r.request_id+' · მოთხოვნილი: '+r.AUC_requested+' · საკომისიო: '+r.fee_AUC+' · წმინდა: '+r.AUC_net+' AUC · სტატუსი: მოლოდინში. თანხა ჯერ არ გადარიცხულა.';
+  withdrawalResult.textContent='მოთხოვნა მიღებულია ✓ № '+r.request_id+' · მოთხოვნილი: '+r.credits_requested+' · საკომისიო: '+r.fee_credits+' · წმინდა: '+r.credits_net+' AUC · სტატუსი: მოლოდინში. თანხა ჯერ არ გადარიცხულა.';
   withdrawalResult.className='wallet-check-result success';
  }catch(error){
   withdrawalResult.textContent=error.message||'გატანის მოთხოვნა ვერ შესრულდა.';
