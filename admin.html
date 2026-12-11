@@ -8,6 +8,56 @@
 <style>
 :root{color-scheme:dark;--bg:#080d17;--panel:#101a2b;--line:#293852;--gold:#e8c778;--text:#f4f0e6;--muted:#9ba8bc;--red:#ed8e86;--mint:#63d9b0}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px 16px;background:radial-gradient(ellipse at 50% -20%,#243451 0,transparent 55%),#080d17;color:var(--text);font-family:system-ui,-apple-system,sans-serif}.wrap{max-width:620px;margin:30px auto}.brand{color:var(--gold);letter-spacing:.2em;font-weight:800;text-align:center;margin-bottom:8px}h1{text-align:center;font-family:Georgia,serif;font-weight:500;margin:0 0 8px}p{color:var(--muted);line-height:1.55;font-size:13px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}label{display:block;color:var(--muted);font-size:12px;margin:14px 0 6px}input{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#080f1b;color:var(--text);font:inherit}button{width:100%;padding:13px;border:1px solid #927344;border-radius:10px;background:linear-gradient(120deg,#d7b66d,#a77b35);color:#17120a;font-weight:700;margin-top:12px}button.secondary{background:#111c2c;color:var(--text);border-color:var(--line)}button:disabled{opacity:.55}#adminTools[hidden],#loginPanel[hidden]{display:none}.result{font-size:12px;overflow-wrap:anywhere;padding:10px;border-radius:9px;background:#080f1b;margin-top:10px;color:var(--muted);min-height:36px}.error{color:var(--red)}.success{color:var(--mint)}a{color:var(--gold);font-size:12px;text-decoration:none}
+
+/* AUREON CYBER visual layer */
+:root{color-scheme:dark;--bg:#070b16;--panel:#0d1628;--panel2:#111e34;--line:#243957;--cyan:#55e6ff;--violet:#a78bfa;--gold:#e8c778;--text:#edf5ff;--muted:#8fa4c2;--red:#ff8297;--mint:#5de2bd}
+body{padding:24px 20px;background:radial-gradient(ellipse at 12% 0%,rgba(40,111,180,.22),transparent 34%),radial-gradient(ellipse at 88% 8%,rgba(117,67,194,.17),transparent 30%),#070b16}
+.wrap{max-width:1240px;margin:12px auto}
+.brand{text-align:left;color:var(--cyan);font-size:13px;letter-spacing:.34em;text-shadow:0 0 18px rgba(85,230,255,.45);margin:0 0 5px}
+h1{text-align:left;font-family:system-ui,sans-serif;font-weight:750;letter-spacing:.02em;font-size:clamp(25px,4vw,36px);margin:0 0 8px}
+h2{font-size:18px;letter-spacing:.01em}
+p{font-size:13px}
+.panel{background:linear-gradient(145deg,rgba(17,30,52,.96),rgba(10,18,33,.98));border:1px solid rgba(86,129,177,.25);border-radius:18px;padding:20px;margin:14px 0;box-shadow:0 12px 35px rgba(0,0,0,.18)}
+#adminTools{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+#adminTools>p,#adminTools>.admin-nav{grid-column:1/-1}
+#adminTools>section:nth-of-type(1){grid-column:1/-1}
+#adminTools>section:nth-of-type(2){grid-column:span 5}
+#adminTools>section:nth-of-type(3){grid-column:span 7}
+#adminTools>h2,#adminTools>label,#adminTools>input,#adminTools>button,#adminTools>#sepoliaResult,#adminTools>#treasuryResult{grid-column:1/-1}
+#adminTools>.panel{margin:0}
+#dashboardStats{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#dashboardStats .result{background:linear-gradient(145deg,#12233c,#0b1425);border:1px solid rgba(85,230,255,.16);border-radius:13px;padding:14px;min-height:92px}
+#dashboardStats strong{color:var(--cyan)!important;font-size:25px!important;text-shadow:0 0 16px rgba(85,230,255,.18)}
+.result{background:#080f1d;border:1px solid rgba(86,129,177,.18);border-radius:12px}
+button{background:linear-gradient(110deg,#42dff5,#8d7cff);border:0;color:#07101d;font-weight:800;cursor:pointer;transition:transform .18s,filter .18s}
+button:hover{filter:brightness(1.12);transform:translateY(-1px)}
+button.secondary{background:#14243b;color:#dff8ff;border:1px solid #31506f}
+input{background:#080f1d;border-color:#29415f}
+a{color:var(--cyan)}
+.admin-nav{display:flex;gap:8px;flex-wrap:wrap;padding:8px 0 12px}
+.admin-nav a{padding:9px 13px;border:1px solid #29415f;border-radius:999px;background:#0d1a2d;color:#b9d8ef;font-size:12px}
+.admin-nav a:hover{border-color:var(--cyan);color:var(--cyan)}
+.chart-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;margin-top:14px}
+.chart-card{background:linear-gradient(145deg,#0b172a,#0a1220);border:1px solid rgba(86,129,177,.2);border-radius:14px;padding:15px;min-width:0}
+.chart-title{font-weight:700;font-size:13px;margin-bottom:12px;color:#dff6ff}
+.bar-chart{height:145px;display:flex;align-items:end;gap:8px;padding:12px 4px 0;border-bottom:1px solid #29415f}
+.bar-day{flex:1;display:flex;align-items:end;justify-content:center;gap:3px;height:100%;position:relative}
+.bar{width:38%;min-height:2px;border-radius:5px 5px 0 0;background:linear-gradient(180deg,var(--cyan),#2675aa);box-shadow:0 0 12px rgba(85,230,255,.15)}
+.bar.win{background:linear-gradient(180deg,var(--violet),#654bb0);box-shadow:0 0 12px rgba(167,139,250,.15)}
+.bar-labels{display:flex;justify-content:space-around;color:var(--muted);font-size:10px;padding-top:7px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin-top:9px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--cyan)}.dot.violet{background:var(--violet)}
+.donut-wrap{display:flex;align-items:center;justify-content:center;gap:18px;min-height:145px;flex-wrap:wrap}
+.donut{width:116px;height:116px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--cyan) 0 50%,var(--violet) 50% 100%)}
+.donut:after{content:"";position:absolute;inset:13px;background:#0c1729;border-radius:50%}
+.donut-center{position:relative;z-index:1;text-align:center;font-size:11px;color:var(--muted)}
+.donut-center strong{display:block;color:#fff;font-size:18px}
+.donut-legend{font-size:11px;color:var(--muted);line-height:2}
+.table-wrap{overflow-x:auto}
+table th{color:#8fa4c2;font-weight:600;padding:9px 6px}
+table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
+@media(max-width:760px){body{padding:16px 12px}.wrap{margin:4px auto}#adminTools{display:block}#adminTools>.panel{margin:12px 0}#dashboardStats{grid-template-columns:repeat(2,minmax(0,1fr))!important}.chart-grid{grid-template-columns:1fr}.panel{padding:15px}}
+
 </style>
 </head>
 <body>
@@ -36,27 +86,32 @@
  </section>
  <section class="panel" id="adminTools" hidden>
   <p id="adminIdentity"></p>
-  <section class="panel">
+  <nav class="admin-nav"><a href="#overview">Overview</a><a href="#analytics">Analytics</a><a href="#withdrawals">Withdrawals</a><a href="#activity">Activity</a><a href="#system">System checks</a></nav>
+  <section class="panel" id="overview">
    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-    <h2 style="margin:0">AUREON — სტატისტიკა</h2>
+    <h2 style="margin:0">AUREON — Control Center</h2>
     <button class="secondary" id="refreshDashboardBtn" type="button" style="width:auto;margin:0">განახლება</button>
    </div>
    <p>მონაცემები იტვირთება Supabase-დან. თანხები არის სატესტო DEMO_AUC კრედიტები და არა რეალური ფული.</p>
    <div id="dashboardStats" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">
     <div class="result">სტატისტიკა ჯერ არ ჩატვირთულა.</div>
    </div>
+   <div class="chart-grid" id="analytics">
+    <div class="chart-card"><div class="chart-title">ბოლო აქტივობების დინამიკა</div><div id="activityChart" class="bar-chart"><div style="color:var(--muted);font-size:12px">მონაცემები იტვირთება…</div></div><div class="bar-labels" id="activityChartLabels"></div><div class="legend"><span><i class="dot"></i> ფსონები</span><span><i class="dot violet"></i> მოგებები</span></div></div>
+    <div class="chart-card"><div class="chart-title">ფინანსური მიმოხილვა · DEMO</div><div class="donut-wrap"><div class="donut" id="financeDonut"><div class="donut-center"><strong id="financeTotal">0</strong>კრედიტი</div></div><div class="donut-legend" id="financeLegend">ფსონები: —<br>მოგებები: —</div></div></div>
+   </div>
    <div class="result" id="dashboardResult" role="status">მონაცემების ჩასატვირთად დააჭირე „განახლება“.</div>
   </section>
-  <section class="panel">
+  <section class="panel" id="withdrawals">
    <h2>გატანის მოთხოვნები</h2>
    <p>აქ ჩანს მოთხოვნები და მათი სტატუსი. ამჟამად ეს არის სატესტო რიგი — რეალური გადახდა/ავტომატური დამტკიცება გამორთულია.</p>
    <div id="withdrawalList" class="result">მოთხოვნები ჯერ არ ჩატვირთულა.</div>
   </section>
-  <section class="panel">
+  <section class="panel" id="activity">
    <h2>ბოლო აქტივობები</h2>
    <div id="activityList" class="result">აქტივობები ჯერ არ ჩატვირთულა.</div>
   </section>
-  <h2>Sepolia ტექნიკური შემოწმება</h2>
+  <h2 id="system">Sepolia ტექნიკური შემოწმება</h2>
   <label for="sepoliaHash">Sepolia ტრანზაქციის Hash</label><input id="sepoliaHash" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="66">
   <button id="sepoliaBtn" type="button">ტრანზაქციის შემოწმება</button><div class="result" id="sepoliaResult">შემოწმება მხოლოდ წაკითხვადია; AUC არ ირიცხება.</div>
   <label for="treasuryHash">AUREON-ის სატესტო სახაზინო ტრანზაქციის Hash</label><input id="treasuryHash" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="66">
@@ -160,6 +215,26 @@
    const requests=data.withdrawals||[];
    $('withdrawalList').innerHTML=requests.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th align="left">თარიღი</th><th align="left">ტიპი</th><th align="right">მოთხოვნა</th><th align="left">სტატუსი</th><th align="left">საფულე</th></tr></thead><tbody>'+requests.map(r=>'<tr style="border-top:1px solid var(--line)"><td style="padding:8px 4px">'+esc(new Date(r.created_at).toLocaleString())+'</td><td>'+esc(r.request_type)+'</td><td align="right">'+fmt(r.credits_requested)+'</td><td>'+esc(r.status)+'</td><td style="overflow-wrap:anywhere">'+esc(r.wallet_address)+'</td></tr>').join('')+'</tbody></table></div>':'მოთხოვნები ჯერ არ არის.';
    const activity=data.recentActivity||[];
+   // Charts use only the ledger rows returned by the server; no synthetic financial values.
+   const byDay={};
+   activity.forEach(r=>{
+    const d=new Date(r.created_at);if(Number.isNaN(d.getTime()))return;
+    const key=d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    if(!byDay[key])byDay[key]={stake:0,win:0};
+    const type=String(r.type||r.entry_type||r.description||'').toLowerCase();
+    const amount=Math.abs(Number(r.amount)||0);
+    if(type.includes('stake'))byDay[key].stake+=amount;
+    if(type.includes('winn'))byDay[key].win+=amount;
+   });
+   const days=Object.entries(byDay).slice(0,7).reverse();
+   const maxBar=Math.max(1,...days.flatMap(([,v])=>[v.stake,v.win]));
+   $('activityChart').innerHTML=days.length?days.map(([day,v])=>'<div class="bar-day" title="'+esc(day)+' · ფსონები '+fmt(v.stake)+' · მოგებები '+fmt(v.win)+'"><div class="bar" style="height:'+Math.max(2,v.stake/maxBar*100)+'%"></div><div class="bar win" style="height:'+Math.max(2,v.win/maxBar*100)+'%"></div></div>').join(''):'<div style="color:var(--muted);font-size:12px">საკმარისი აქტივობის მონაცემი არ არის.</div>';
+   $('activityChartLabels').innerHTML=days.map(([day])=>'<span>'+esc(day)+'</span>').join('');
+   const stakes=Number(s.totalGameStakes)||0,winnings=Number(s.totalGameWinnings)||0,combined=stakes+winnings;
+   const stakePct=combined?stakes/combined*100:50;
+   $('financeDonut').style.background='conic-gradient(var(--cyan) 0 '+stakePct+'%,var(--violet) '+stakePct+'% 100%)';
+   $('financeTotal').textContent=fmt(combined);
+   $('financeLegend').innerHTML='ფსონები: '+fmt(stakes)+'<br>მოგებები: '+fmt(winnings);
    $('activityList').innerHTML=activity.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th align="left">თარიღი</th><th align="left">მოვლენა</th><th align="right">რაოდენობა</th><th align="left">მომხმარებელი</th></tr></thead><tbody>'+activity.map(r=>'<tr style="border-top:1px solid var(--line)"><td style="padding:8px 4px">'+esc(new Date(r.created_at).toLocaleString())+'</td><td>'+esc(r.description||r.type)+'</td><td align="right">'+fmt(r.amount)+'</td><td style="overflow-wrap:anywhere">'+esc(r.user_id)+'</td></tr>').join('')+'</tbody></table></div>':'აქტივობა ჯერ არ არის.';
    message('dashboardResult','განახლებულია: '+new Date(data.generatedAt).toLocaleString()+' · '+(data.notes?.finance||''),'success');
   }catch(err){message('dashboardResult','შეცდომა: '+err.message,'error');}
