@@ -708,7 +708,10 @@ if(readSavedBet())$('bet').value=readSavedBet();
 
 const cfg=window.AUREON_SUPABASE_CONFIG||{};
 const AUTH_REDIRECT_URL=`${location.origin}${location.pathname}`;
-const supabaseClient=(window.supabase&&cfg.url&&cfg.anonKey)?window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1',autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}}):null;
+// Give each browser tab its own persistent auth namespace and session storage.
+const PLAYER_TAB_ID_KEY='aureon_player_tab_id_v1';
+const playerTabId=(()=>{try{let id=sessionStorage.getItem(PLAYER_TAB_ID_KEY);if(!id){id=(window.crypto?.randomUUID?.()||('tab-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)));sessionStorage.setItem(PLAYER_TAB_ID_KEY,id);}return id;}catch(e){return 'tab-'+(window.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));}})();
+const supabaseClient=(window.supabase&&cfg.url&&cfg.anonKey)?window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+playerTabId,storage:window.sessionStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}}):null;
 let currentUser=null,currentProfile=null,linkedWalletAddress=null,authReady=false,playerDataReady=false;
 const accountRead=()=>currentUser?{name:currentProfile?.username||currentUser.user_metadata?.username||currentUser.email?.split('@')[0]||'Explorer',country:currentProfile?.country_code||currentUser.user_metadata?.country_code||'OTHER',wallet:currentProfile?.wallet_preference||currentUser.user_metadata?.wallet_preference||'later'}:null;
 const authMessage=(id,msg)=>{const el=$(id);if(el)el.textContent=msg||''};
