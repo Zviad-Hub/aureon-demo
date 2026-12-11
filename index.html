@@ -875,14 +875,15 @@ window.addEventListener('eip6963:announceProvider',()=>{
  }
 });
 async function restoreSavedWalletConnection(){
- if(!linkedWalletAddress||walletRestoreInProgress)return;
- if(activeWalletProvider&&connectedWallet&&connectedWallet.toLowerCase()===linkedWalletAddress.toLowerCase())return;
+ const restoreUserId=currentUser?.id;const restoreAddress=linkedWalletAddress;
+ if(!restoreUserId||!restoreAddress||walletRestoreInProgress)return;
+ if(activeWalletProvider&&connectedWallet&&connectedWallet.toLowerCase()===restoreAddress.toLowerCase())return;
  if(walletRestoreAttempted)return;
  walletRestoreAttempted=true;
  walletRestoreInProgress=true;
  let walletRestoreSucceeded=false;
  const savedType=(()=>{try{return localStorage.getItem(WALLET_CONNECTION_KEY)||'';}catch(e){return '';}})();
- const matchesSaved=accounts=>(Array.isArray(accounts)?accounts:[]).some(a=>{
+ const matchesSaved=accounts=>currentUser?.id===restoreUserId&&linkedWalletAddress?.toLowerCase()===restoreAddress.toLowerCase()&&(Array.isArray(accounts)?accounts:[]).some(a=>{
   const address=String(a||'').includes(':')?String(a).split(':').pop():String(a||'');
   return address.toLowerCase()===linkedWalletAddress.toLowerCase();
  });
@@ -987,8 +988,9 @@ async function restoreSavedWalletConnection(){
   walletRestoreInProgress=false;
   if(!walletRestoreSucceeded)walletRestoreAttempted=false;
  }
+ if(currentUser?.id!==restoreUserId||linkedWalletAddress?.toLowerCase()!==restoreAddress.toLowerCase())return;
  updateWalletLinkStatus();
- if(linkedWalletAddress&&!connectedWallet){
+ if(restoreAddress&&!connectedWallet){
   $('walletStatus').textContent=language==='en'?'Saved address found — the active wallet session could not be restored. Press Connect wallet.':'შენახული მისამართი ნაპოვნია — საფულის აქტიური სესია ვერ აღდგა. დააჭირე დაკავშირებას.';
  }
 }
@@ -1182,7 +1184,7 @@ $('loginCancel').addEventListener('click',()=>$('loginDialog').close());
 $('accountClose').addEventListener('click',()=>$('accountDialog').close());
 $('logoutBtn').addEventListener('click',async()=>{await persistGameStateNow();const {error}=await supabaseClient.auth.signOut();if(error){$('result').textContent='გასვლა ვერ მოხერხდა: '+error.message;return;}currentUser=null;currentProfile=null;linkedWalletAddress=null;updateWalletLinkStatus();resetSessionState();refreshAccountButton();$('accountDialog').close();$('result').textContent='სესიიდან გამოხვედი. ხელახლა შესასვლელად გამოიყენე ელფოსტა და პაროლი.';});
 let walletRestoreUserId=null;
-if(supabaseClient){supabaseClient.auth.onAuthStateChange((event,session)=>{const nextUser=session?.user||null;const previousUserId=currentUser?.id||null;currentUser=nextUser;if(previousUserId!==(nextUser?.id||null)){activeWalletProvider=null;connectedWallet=null;renderWallet(null,null);walletRestoreAttempted=false;}authReady=true;if(!currentUser){walletRestoreUserId=null;walletRestoreAttempted=false;}else if(walletRestoreUserId!==currentUser.id){walletRestoreUserId=currentUser.id;walletRestoreAttempted=false;}if(event==='PASSWORD_RECOVERY')$('passwordUpdateDialog').showModal();if(!currentUser){playerDataReady=true;currentProfile=null;linkedWalletAddress=null;updateWalletLinkStatus();resetSessionState();refreshAccountButton();}else{playerDataReady=false;const user=currentUser;Promise.resolve().then(async()=>{await loadPlayerProfile(user);if(currentUser?.id===user.id)playerDataReady=true;});}});supabaseClient.auth.getSession().then(async({data})=>{authReady=true;if(data.session?.user){currentUser=data.session.user;playerDataReady=false;await loadPlayerProfile(currentUser);playerDataReady=true;}else{currentUser=null;currentProfile=null;playerDataReady=true;resetSessionState();refreshAccountButton();}}).catch(err=>{authReady=true;playerDataReady=true;console.error('AUREON auth session:',err);resetSessionState();});}else{authReady=true;playerDataReady=true;}
+if(supabaseClient){supabaseClient.auth.onAuthStateChange((event,session)=>{const nextUser=session?.user||null;const previousUserId=currentUser?.id||null;currentUser=nextUser;if(previousUserId!==(nextUser?.id||null)){activeWalletProvider=null;connectedWallet=null;renderWallet(null,null);walletRestoreAttempted=false;walletRestoreInProgress=false;}authReady=true;if(!currentUser){walletRestoreUserId=null;walletRestoreAttempted=false;}else if(walletRestoreUserId!==currentUser.id){walletRestoreUserId=currentUser.id;walletRestoreAttempted=false;}if(event==='PASSWORD_RECOVERY')$('passwordUpdateDialog').showModal();if(!currentUser){playerDataReady=true;currentProfile=null;linkedWalletAddress=null;updateWalletLinkStatus();resetSessionState();refreshAccountButton();}else{playerDataReady=false;const user=currentUser;Promise.resolve().then(async()=>{await loadPlayerProfile(user);if(currentUser?.id===user.id)playerDataReady=true;});}});supabaseClient.auth.getSession().then(async({data})=>{authReady=true;if(data.session?.user){currentUser=data.session.user;playerDataReady=false;await loadPlayerProfile(currentUser);playerDataReady=true;}else{currentUser=null;currentProfile=null;playerDataReady=true;resetSessionState();refreshAccountButton();}}).catch(err=>{authReady=true;playerDataReady=true;console.error('AUREON auth session:',err);resetSessionState();});}else{authReady=true;playerDataReady=true;}
 refreshAccountButton();
 window.addEventListener('pageshow',()=>{
  if(currentUser&&linkedWalletAddress&&!connectedWallet){
