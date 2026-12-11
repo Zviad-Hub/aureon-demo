@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { ethers } from "npm:ethers@6";
+import { evaluateServerGrid } from "./game_math.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -40,7 +41,6 @@ async function rpc(method: string, params: unknown[]) {
 }
 
 const GAME_SYMBOLS = ["diamond", "orb", "moon", "key", "coin", "star", "joker"] as const;
-import { evaluateServerGrid } from "./game_math.ts";
 
 function secureRandomIndex(max: number): number {
   const values = new Uint32Array(1);
