@@ -8,6 +8,7 @@ set search_path = ''
 as $$
 declare
   v_wallet text;
+  v_wallet_verified boolean := false;
   v_deposit_total bigint := 0;
   v_deposit_reserved bigint := 0;
   v_game_net bigint := 0;
@@ -17,7 +18,8 @@ begin
     raise exception 'user_id is required';
   end if;
 
-  select wallet_address into v_wallet
+  select wallet_address, (verified_at is not null)
+    into v_wallet, v_wallet_verified
     from public.user_wallet_links
    where user_id = p_user_id;
 
@@ -45,7 +47,7 @@ begin
      and status in ('pending', 'approved', 'paid');
 
   return pg_catalog.jsonb_build_object(
-    'wallet_verified', v_wallet is not null,
+    'wallet_verified', coalesce(v_wallet_verified, false),
     'wallet_address', v_wallet,
     'deposit_refund', pg_catalog.jsonb_build_object(
       'earned', v_deposit_total,
