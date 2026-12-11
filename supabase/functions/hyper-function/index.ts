@@ -132,11 +132,39 @@ Deno.serve(async (req: Request) => {
         ? json({ ok: true, isAdmin: true })
         : json({ error: "ამ ანგარიშს ადმინისტრატორის უფლება არ აქვს." }, 403);
     }
-    if (isAureonAdmin && !["admin_verify_sepolia", "admin_verify_treasury_test", "admin_get_dashboard"].includes(action)) {
+    if (isAureonAdmin && !["admin_verify_sepolia", "admin_verify_treasury_test", "admin_get_dashboard", "admin_process_withdrawal"].includes(action)) {
       return json({ error: "ადმინისტრატორის ანგარიში მოთამაშის ფუნქციებს ვერ გამოიყენებს." }, 403);
     }
     if (!isAureonAdmin && typeof action === "string" && action.startsWith("admin_")) {
       return json({ error: "ადმინისტრატორის უფლება არ გაქვს." }, 403);
+    }
+
+    if (action === "admin_process_withdrawal") {
+      const requestId = body?.requestId;
+      const decision = body?.decision;
+      const adminNote = typeof body?.adminNote === "string" ? body.adminNote.slice(0, 500) : "";
+      if (typeof requestId !== "string" ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId) ||
+          !["approved", "rejected"].includes(decision)) {
+        return json({ error: "მოთხოვნის ID ან გადაწყვეტილება არასწორია." }, 400);
+      }
+      const { data: result, error: processError } = await admin.rpc("admin_process_aureon_withdrawal", {
+        p_request_id: requestId,
+        p_admin_id: userId,
+        p_decision: decision,
+        p_admin_note: adminNote,
+      });
+      if (processError || !result?.ok) {
+        console.error("admin withdrawal decision:", processError);
+        return json({ error: processError?.message || "გატანის მოთხოვნის დამუშავება ვერ მოხერხდა." }, 400);
+      }
+      return json({
+        ok: true,
+        result,
+        message: decision === "approved"
+          ? "მოთხოვნა დამტკიცდა. ეს არ ნიშნავს გადარიცხვას — თანხა ჯერ არ გაგზავნილა."
+          : "მოთხოვნა უარყოფილია. რეზერვირებული ლიმიტი გათავისუფლდა; თანხა არ გადარიცხულა.",
+      });
     }
 
     if (action === "admin_get_dashboard") {
@@ -200,7 +228,7 @@ Deno.serve(async (req: Request) => {
           pendingWithdrawals: pending.length,
           totalWithdrawalRequests: withdrawals.length
         },
-        withdrawals: withdrawals.slice(0, 100),
+        withdrawals: withdrawals.slice(0, 100).map((r: any) => ({ ...r, user_email: userEmailById.get(r.user_id) || "" })),
         recentActivity,
         notes: {
           finance: "ყველა თანხა DEMO_AUC/სატესტო კრედიტია და არ წარმოადგენს რეალურ ფულად შემოსავალს.",
