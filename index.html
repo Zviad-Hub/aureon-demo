@@ -906,7 +906,7 @@ async function restoreSavedWalletConnection(){
   if(currentUser?.id!==restoreUserId||!provider||!address||address.toLowerCase()!==restoreAddress.toLowerCase())return false;
   activeWalletProvider=provider;
   walletRestoreSucceeded=true;
-  try{localStorage.setItem(WALLET_CONNECTION_KEY,type);}catch(e){}
+  try{saveWalletConnectionType(type);}catch(e){}
   renderWallet(address,chainId);
   $('walletStatus').textContent=label;
   provider.on?.('accountsChanged',async accounts=>{
