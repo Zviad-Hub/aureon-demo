@@ -772,10 +772,11 @@ const walletConnectionStorageKey=()=>`${WALLET_CONNECTION_KEY}:${walletSessionSc
 const getSavedWalletConnectionType=()=>{try{return sessionStorage.getItem(walletConnectionStorageKey())||'';}catch(e){return '';}};
 const saveWalletConnectionType=type=>{try{sessionStorage.setItem(walletConnectionStorageKey(),type);}catch(e){}};
 const REMEMBER_DEVICE_KEY='aureon_remember_device';
-const shouldRememberDevice=()=>{try{return localStorage.getItem(REMEMBER_DEVICE_KEY)==='1';}catch(e){return false;}};
+const rememberDeviceStorageKey=()=>`${REMEMBER_DEVICE_KEY}:${playerTabId}`;
+const shouldRememberDevice=()=>{try{return sessionStorage.getItem(rememberDeviceStorageKey())==='1';}catch(e){return false;}};
 function syncRememberDevicePreference(){const remember=shouldRememberDevice();const form=$('loginForm'),password=$('loginPassword');if(form)form.autocomplete=remember?'on':'off';if(password)password.autocomplete=remember?'current-password':'off';if(activeWalletProvider&&connectedWallet){const type=activeWalletProvider===walletConnectProvider?'walletconnect':usingOkxUniversal?'okxconnect':'injected';try{saveWalletConnectionType(type);}catch(e){}}}
-$('rememberDevice')?.addEventListener('change',()=>{const remember=$('rememberDevice').checked;try{if(remember)localStorage.setItem(REMEMBER_DEVICE_KEY,'1');else localStorage.removeItem(REMEMBER_DEVICE_KEY);}catch(e){console.warn('AUREON remember-device preference:',e);}syncRememberDevicePreference();});
-try{$('rememberDevice').checked=localStorage.getItem(REMEMBER_DEVICE_KEY)==='1';}catch(e){}
+$('rememberDevice')?.addEventListener('change',()=>{const remember=$('rememberDevice').checked;try{if(remember)sessionStorage.setItem(rememberDeviceStorageKey(),'1');else sessionStorage.removeItem(rememberDeviceStorageKey());}catch(e){console.warn('AUREON remember-device preference:',e);}syncRememberDevicePreference();});
+try{$('rememberDevice').checked=sessionStorage.getItem(rememberDeviceStorageKey())==='1';}catch(e){}
 async function connectAureonWallet(){
  const walletOwnerUserId=currentUser?.id||null;
  if(!walletOwnerUserId){$('walletStatus').textContent='საფულის დასაკავშირებლად ჯერ შედი AUREON ანგარიშში.';return;}
