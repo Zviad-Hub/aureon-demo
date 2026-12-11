@@ -20,6 +20,7 @@
    <label for="email">ელფოსტა</label><input id="email" type="email" autocomplete="username" required>
    <label for="password">პაროლი</label><input id="password" type="password" autocomplete="current-password" required>
    <button id="loginBtn" type="submit">შესვლა</button>
+   <button id="forgotPasswordBtn" class="secondary" type="button">დაგავიწყდა პაროლი?</button>
   </form>
   <div class="result" id="loginResult" role="status">შედი ადმინისტრატორის ანგარიშით.</div>
  </section>
@@ -51,6 +52,20 @@
   $('loginPanel').hidden=true;$('adminTools').hidden=false;$('adminIdentity').textContent='შესულია: '+(session.user.email||'ადმინისტრატორი');
   return true;
  }
+ $('forgotPasswordBtn').addEventListener('click',async()=>{
+  if(!client){message('loginResult','Supabase კონფიგურაცია ვერ ჩაიტვირთა.','error');return;}
+  const email=$('email').value.trim().toLowerCase();
+  if(!email){message('loginResult','ჯერ შეიყვანე ადმინისტრატორის ელფოსტა.','error');$('email').focus();return;}
+  const button=$('forgotPasswordBtn');button.disabled=true;
+  message('loginResult','პაროლის აღდგენის ბმული იგზავნება…');
+  try{
+   const redirectTo=new URL('./',window.location.href).href;
+   const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo});
+   if(error)throw error;
+   message('loginResult','თუ ეს ელფოსტა რეგისტრირებულია, აღდგენის ბმული გამოგზავნილია. გახსენი წერილი და ბმულით დაბრუნდი AUREON-ის მთავარ გვერდზე, სადაც ახალ პაროლს დააყენებ.','success');
+  }catch(err){message('loginResult','პაროლის აღდგენა ვერ შესრულდა: '+(err.message||'უცნობი შეცდომა'),'error');}
+  finally{button.disabled=false;}
+ });
  $('loginForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!client){message('loginResult','Supabase კონფიგურაცია ვერ ჩაიტვირთა.','error');return;}
   $('loginBtn').disabled=true;message('loginResult','მიმდინარეობს შესვლა…');
