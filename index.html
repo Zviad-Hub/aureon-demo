@@ -437,6 +437,40 @@ img,svg,video,canvas{max-width:100%}
 .reel-motion-track>.cell{width:100%;min-width:0;min-height:0;margin:0;aspect-ratio:auto;flex:0 0 auto;filter:none!important}
 .reels.spinning .reel-motion-track .symbol-art{animation:none!important;filter:blur(.45px) drop-shadow(0 5px 7px #0009)}
 
+
+/* Fix reel overlay coordinate space and keep the full laptop game visible. */
+.reels.reel-motion-active{position:relative}
+.reels.reel-motion-active>.reel-motion-layer{position:absolute;inset:0}
+@media (min-width:900px) and (max-height:850px){
+ .shell{padding-top:4px!important;padding-bottom:8px!important}
+ .top{margin:0 0 2px!important}
+ .hero{padding:0!important;margin:0!important}
+ .hero-art{display:none!important}
+ .hero h1{font-size:30px!important;line-height:1.05;margin:0 0 3px!important}
+ .hero p{display:none!important}
+ .stats{margin:3px auto 5px!important}
+ .stat{padding:5px 9px!important}
+ .balance-stat strong{font-size:21px!important}
+ .game{padding:8px 11px!important}
+ .game>.game-balance{margin-bottom:7px!important;padding:6px 10px!important}
+ .world-head{margin-bottom:5px!important}
+ .world-title{font-size:17px!important}
+ .world-sub{font-size:9px!important}
+ .reels-wrap{padding:6px!important}
+ .reels{gap:4px!important}
+ .cell{aspect-ratio:1.65/1!important}
+ .symbol-art{width:68%;height:68%}
+ .game>.line-picker{margin:6px 0!important;padding:6px 8px!important}
+ .line-label{margin-bottom:4px!important}
+ .line-choice{padding:6px 5px!important}
+ .line-hint{margin-top:3px!important;font-size:9px!important}
+ .controls{margin-top:5px!important;padding:6px!important}
+ .spin{min-height:42px!important;padding:8px 12px!important}
+ .betbox{padding:5px 8px!important}
+ .cost-note{margin-top:4px!important;font-size:9px!important}
+ .result{margin:3px 0 0!important;min-height:15px!important;font-size:10px!important}
+}
+
 </style>
 </head>
 <body>
@@ -1254,7 +1288,7 @@ function startReelMotion(){
  originals.forEach(cell=>{cell.style.visibility='hidden';});
  for(let c=0;c<5;c++){
   const first=originals[c].getBoundingClientRect();
-  const last=originals[10*5+c].getBoundingClientRect();
+  const last=originals[10+c].getBoundingClientRect();
   const width=first.width,height=first.height,step=height+gap;
   const column=document.createElement('div');
   column.className='reel-motion-column';
