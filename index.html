@@ -474,14 +474,22 @@ img,svg,video,canvas{max-width:100%}
 }
 
 
-/* AUREON symbol artwork: keep every complete illustration comfortably inside its frame. */
-#reels .cell{display:grid;place-items:center;overflow:hidden}
+/* Give reel symbols real inner breathing room; never let artwork touch or cross the frame. */
+#reels .cell,
+#reels .reel-motion-track>.cell{
+ box-sizing:border-box!important;
+ padding:7px!important;
+ display:grid;
+ place-items:center;
+ overflow:hidden;
+}
 #reels .cell .symbol-art,
 #reels .reel-motion-layer .symbol-art,
 #reels .reel-motion-track .symbol-art{
- width:88%!important;height:88%!important;
- max-width:88%!important;max-height:88%!important;
- min-width:0;min-height:0;margin:auto;
+ box-sizing:border-box!important;
+ width:100%!important;height:100%!important;
+ max-width:100%!important;max-height:100%!important;
+ min-width:0;min-height:0;margin:0;
  display:grid;place-items:center;flex:0 0 auto;
 }
 #reels .cell .symbol-art svg,
@@ -489,7 +497,10 @@ img,svg,video,canvas{max-width:100%}
 #reels .reel-motion-track .symbol-art svg{
  display:block;width:100%!important;height:100%!important;
  max-width:100%!important;max-height:100%!important;
- object-fit:contain;overflow:visible;
+ object-fit:contain;overflow:hidden;
+}
+@media(max-width:600px){
+ #reels .cell,#reels .reel-motion-track>.cell{padding:5px!important}
 }
 
 </style>
