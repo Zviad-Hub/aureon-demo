@@ -473,6 +473,25 @@ img,svg,video,canvas{max-width:100%}
  .result{margin:3px 0 0!important;min-height:15px!important;font-size:10px!important}
 }
 
+
+/* AUREON symbol artwork: keep every complete illustration comfortably inside its frame. */
+#reels .cell{display:grid;place-items:center;overflow:hidden}
+#reels .cell .symbol-art,
+#reels .reel-motion-layer .symbol-art,
+#reels .reel-motion-track .symbol-art{
+ width:88%!important;height:88%!important;
+ max-width:88%!important;max-height:88%!important;
+ min-width:0;min-height:0;margin:auto;
+ display:grid;place-items:center;flex:0 0 auto;
+}
+#reels .cell .symbol-art svg,
+#reels .reel-motion-layer .symbol-art svg,
+#reels .reel-motion-track .symbol-art svg{
+ display:block;width:100%!important;height:100%!important;
+ max-width:100%!important;max-height:100%!important;
+ object-fit:contain;overflow:visible;
+}
+
 </style>
 </head>
 <body>
