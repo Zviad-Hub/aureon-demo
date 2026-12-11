@@ -277,11 +277,13 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
    const maxBar=Math.max(1,...days.flatMap(([,v])=>[v.stake,v.win]));
    $('activityChart').innerHTML=days.length?days.map(([day,v])=>'<div class="bar-day" title="'+esc(day)+' · ფსონები '+fmt(v.stake)+' · მოგებები '+fmt(v.win)+'"><div class="bar" style="height:'+Math.max(2,v.stake/maxBar*100)+'%"></div><div class="bar win" style="height:'+Math.max(2,v.win/maxBar*100)+'%"></div></div>').join(''):'<div style="color:var(--muted);font-size:12px">საკმარისი აქტივობის მონაცემი არ არის.</div>';
    $('activityChartLabels').innerHTML=days.map(([day])=>'<span>'+esc(day)+'</span>').join('');
-   const stakes=Number(s.totalGameStakes)||0,winnings=Number(s.totalGameWinnings)||0,combined=stakes+winnings;
-   const stakePct=combined?stakes/combined*100:50;
-   $('financeDonut').style.background='conic-gradient(var(--cyan) 0 '+stakePct+'%,var(--violet) '+stakePct+'% 100%)';
-   $('financeTotal').textContent=fmt(combined);
-   $('financeLegend').innerHTML='ფსონები: '+fmt(stakes)+'<br>მოგებები: '+fmt(winnings);
+   const stakes=Number(s.totalGameStakes)||0,winnings=Number(s.totalGameWinnings)||0;
+   const houseNet=Number(s.netHouseDemoCredits ?? (stakes-winnings))||0;
+   const houseSharePct=stakes>0?Math.max(0,houseNet)/stakes*100:0;
+   const playerWinPct=stakes>0?Math.min(100,Math.max(0,winnings/stakes*100)):0;
+   $('financeDonut').style.background='conic-gradient(var(--violet) 0 '+playerWinPct+'%,var(--cyan) '+playerWinPct+'% 100%)';
+   $('financeTotal').textContent=houseSharePct.toFixed(1)+'%';
+   $('financeLegend').innerHTML='<span style="color:var(--violet)">●</span> მოთამაშეთა მოგებები: '+fmt(winnings)+'<br><span style="color:var(--cyan)">●</span> კაზინოს წმინდა წილი: '+fmt(houseNet)+'<br><span style="color:var(--muted)">ფსონების ჯამი: '+fmt(stakes)+'</span>';
    allRecentActivity=activity;
    renderRecentActivity();
    message('dashboardResult','განახლებულია: '+new Date(data.generatedAt).toLocaleString()+' · '+(data.notes?.finance||''),'success');
