@@ -67,8 +67,8 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
  <section class="panel" id="loginPanel">
   <h2>ადმინისტრატორის შესვლა</h2>
   <form id="loginForm">
-   <label for="email">ელფოსტა</label><input id="email" type="email" autocomplete="username" required>
-   <label for="password">პაროლი</label><input id="password" type="password" autocomplete="current-password" required>
+   <label for="email">ელფოსტა</label><input id="email" name="username" type="email" autocomplete="section-aureon-admin username" required>
+   <label for="password">პაროლი</label><input id="password" name="password" type="password" autocomplete="section-aureon-admin current-password" required>
    <button id="loginBtn" type="submit">შესვლა</button>
    <button id="forgotPasswordBtn" class="secondary" type="button">დაგავიწყდა პაროლი?</button>
   </form>
@@ -133,7 +133,7 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
 <script>
 (()=>{
  const cfg=window.AUREON_SUPABASE_CONFIG;
- const client=cfg?.url&&cfg?.anonKey?window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+ const client=cfg?.url&&cfg?.anonKey?window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-admin-auth-v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
  const $=id=>document.getElementById(id);
  const message=(id,text,kind='')=>{$(id).textContent=text;$(id).className='result'+(kind?' '+kind:'');};
  function showRecovery(){
