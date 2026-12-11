@@ -260,7 +260,7 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
    ];
    $('dashboardStats').innerHTML=cards.map(([label,value])=>'<div class="result"><div>'+esc(label)+'</div><strong style="display:block;color:var(--gold);font-size:22px;margin-top:5px">'+fmt(value)+'</strong></div>').join('');
    const requests=data.withdrawals||[];
-   $('withdrawalList').innerHTML=requests.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th align="left">თარიღი</th><th align="left">ტიპი</th><th align="right">მოთხოვნა</th><th align="left">სტატუსი</th><th align="left">საფულე</th></tr></thead><tbody>'+requests.map(r=>'<tr style="border-top:1px solid var(--line)"><td style="padding:8px 4px">'+esc(new Date(r.created_at).toLocaleString())+'</td><td>'+esc(r.request_type)+'</td><td align="right">'+fmt(r.credits_requested)+'</td><td>'+esc(r.status)+'</td><td style="overflow-wrap:anywhere">'+esc(r.wallet_address)+'</td></tr>').join('')+'</tbody></table></div>':'მოთხოვნები ჯერ არ არის.';
+   $('withdrawalList').innerHTML=requests.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th align="left">თარიღი</th><th align="left">მოთამაშე</th><th align="left">ტიპი</th><th align="right">მოთხოვნა</th><th align="right">სუფთა</th><th align="left">სტატუსი</th><th align="left">საფულე</th><th>მართვა</th></tr></thead><tbody>'+requests.map(r=>'<tr style="border-top:1px solid var(--line)"><td style="padding:8px 4px">'+esc(new Date(r.created_at).toLocaleString())+'</td><td>'+esc(r.user_email||r.user_id)+'</td><td>'+esc(r.request_type==='game_winnings'?'თამაშის წმინდა მოგება':'დეპოზიტის დაბრუნება')+'</td><td align="right">'+fmt(r.credits_requested)+'</td><td align="right">'+fmt(r.credits_net)+'</td><td>'+esc(r.status)+'</td><td style="overflow-wrap:anywhere">'+esc(r.wallet_address)+'</td><td>'+(r.status==='pending'?'<button type="button" data-withdrawal-action="approved" data-request-id="'+esc(r.id)+'" style="width:auto;margin:2px;padding:6px 8px">დამტკიცება</button><button type="button" class="secondary" data-withdrawal-action="rejected" data-request-id="'+esc(r.id)+'" style="width:auto;margin:2px;padding:6px 8px">უარყოფა</button>':'—')+'</td></tr>').join('')+'</tbody></table></div>':'მოთხოვნები ჯერ არ არის.';
    const activity=data.recentActivity||[];
    // Charts use only the ledger rows returned by the server; no synthetic financial values.
    const byDay={};
@@ -291,6 +291,23 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
   finally{btn.disabled=false;}
  }
  $('refreshDashboardBtn').addEventListener('click',loadDashboard);
+ $('withdrawalList').addEventListener('click',async event=>{
+  const btn=event.target.closest('button[data-withdrawal-action]');
+  if(!btn||btn.disabled)return;
+  const decision=btn.dataset.withdrawalAction,requestId=btn.dataset.requestId;
+  const verb=decision==='approved'?'დამტკიცება':'უარყოფა';
+  if(!confirm('დარწმუნებული ხარ, რომ გინდა ამ მოთხოვნის '+verb+'? ეს მოქმედება თანხას არ გადარიცხავს.'))return;
+  let adminNote='';
+  if(decision==='rejected')adminNote=prompt('უარყოფის მიზეზი (არასავალდებულო):')||'';
+  btn.disabled=true;
+  try{
+   const {data,error}=await client.functions.invoke('hyper-function',{body:{action:'admin_process_withdrawal',requestId,decision,adminNote}});
+   if(error||!data?.ok)throw new Error(data?.error||error?.message||'მოთხოვნა ვერ დამუშავდა.');
+   message('dashboardResult',data.message||'მოთხოვნა განახლდა.','success');
+   await loadDashboard();
+  }catch(err){message('dashboardResult','შეცდომა: '+err.message,'error');btn.disabled=false;}
+ });
+
  async function checkHash(inputId,buttonId,resultId,action){
   const hash=$(inputId).value.trim();if(!/^0x[a-fA-F0-9]{64}$/.test(hash)){message(resultId,'Hash არასწორია — საჭიროა 0x-ით დაწყებული 66 სიმბოლო.','error');return;}
   $(buttonId).disabled=true;message(resultId,'სერვერი ამოწმებს Sepolia ბლოკჩეინზე…');
