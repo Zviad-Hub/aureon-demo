@@ -505,11 +505,9 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "create_withdrawal_request") {
-      const requestType = body?.requestType;
       const credits = Number(body?.credits);
-      if (!["deposit_refund", "game_winnings"].includes(requestType) ||
-          !Number.isSafeInteger(credits) || credits <= 1) {
-        return json({ error: "გატანის ტიპი ან კრედიტების რაოდენობა არასწორია." }, 400);
+      if (!Number.isSafeInteger(credits) || credits < 1) {
+        return json({ error: "შეიყვანე მინიმუმ 1 AUC." }, 400);
       }
       const { data: walletLink, error: walletError } = await admin.from("user_wallet_links")
         .select("wallet_address").eq("user_id", userId).maybeSingle();
@@ -520,7 +518,6 @@ Deno.serve(async (req: Request) => {
       const { data: activeRequest, error: activeRequestError } = await admin.from("aureon_withdrawal_requests")
         .select("id,request_type,credits_requested,fee_credits,credits_net,status,created_at")
         .eq("user_id", userId)
-        .eq("request_type", requestType)
         .in("status", ["pending", "approved"])
         .order("created_at", { ascending: false })
         .limit(1)
@@ -534,7 +531,7 @@ Deno.serve(async (req: Request) => {
       }
       const { data: request, error: requestError } = await admin.rpc("create_aureon_withdrawal_request", {
         p_user_id: userId,
-        p_request_type: requestType,
+        p_request_type: "balance",
         p_credits: credits,
       });
       if (requestError) {
@@ -544,7 +541,7 @@ Deno.serve(async (req: Request) => {
       return json({
         ok: true,
         request,
-        message: "მოთხოვნა მიღებულია. თანხა ჯერ არ გადარიცხულა; მოთხოვნა საჭიროებს შემოწმებასა და ადმინისტრატორის დამტკიცებას.",
+        message: "მოთხოვნა მიღებულია. თანხა ჯერ არ გადარიცხულა; სატესტო გადახდა გამორთულია.",
       });
     }
 
