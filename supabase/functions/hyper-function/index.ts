@@ -505,6 +505,9 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "create_withdrawal_request") {
+      const requestType = ["deposit_refund", "game_winnings"].includes(body?.requestType)
+        ? body.requestType
+        : "balance";
       const credits = Number(body?.credits);
       if (!Number.isSafeInteger(credits) || credits < 1) {
         return json({ error: "შეიყვანე მინიმუმ 1 AUC." }, 400);
@@ -531,7 +534,7 @@ Deno.serve(async (req: Request) => {
       }
       const { data: request, error: requestError } = await admin.rpc("create_aureon_withdrawal_request", {
         p_user_id: userId,
-        p_request_type: "balance",
+        p_request_type: requestType,
         p_credits: credits,
       });
       if (requestError) {
