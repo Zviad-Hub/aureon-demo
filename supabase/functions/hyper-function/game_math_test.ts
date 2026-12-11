@@ -42,7 +42,7 @@ Deno.test("non-winning grid pays zero", () => {
   assertEquals(evaluateServerGrid(grid, 1000, [0, 1, 2]).winAmount, 0);
 });
 
-Deno.test("a winning run must start at the left edge and contain at least three symbols", () => {
+Deno.test("a contiguous run of at least three matching symbols pays according to the paytable", () => {
   const grid = [
     ["coin", "diamond", "diamond", "diamond", "star"],
     ["star", "orb", "moon", "key", "coin"],
