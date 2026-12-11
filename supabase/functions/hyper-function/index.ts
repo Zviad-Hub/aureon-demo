@@ -132,11 +132,80 @@ Deno.serve(async (req: Request) => {
         ? json({ ok: true, isAdmin: true })
         : json({ error: "ამ ანგარიშს ადმინისტრატორის უფლება არ აქვს." }, 403);
     }
-    if (isAureonAdmin && !["admin_verify_sepolia", "admin_verify_treasury_test"].includes(action)) {
+    if (isAureonAdmin && !["admin_verify_sepolia", "admin_verify_treasury_test", "admin_get_dashboard"].includes(action)) {
       return json({ error: "ადმინისტრატორის ანგარიში მოთამაშის ფუნქციებს ვერ გამოიყენებს." }, 403);
     }
     if (!isAureonAdmin && typeof action === "string" && action.startsWith("admin_")) {
       return json({ error: "ადმინისტრატორის უფლება არ გაქვს." }, 403);
+    }
+
+    if (action === "admin_get_dashboard") {
+      // Read-only admin dashboard. No balances, requests, or payouts are modified.
+      const [usersResult, ledgerResult, houseResult, withdrawalsResult] = await Promise.all([
+        admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+        admin.from("demo_credit_ledger")
+          .select("id,user_id,entry_type,amount,created_at,description,reference_hash")
+          .order("created_at", { ascending: false }).limit(5000),
+        admin.from("aureon_house_ledger")
+          .select("id,player_id,event_type,direction,amount,created_at,description")
+          .order("created_at", { ascending: false }).limit(5000),
+        admin.from("aureon_withdrawal_requests")
+          .select("id,user_id,request_type,credits_requested,fee_credits,credits_net,wallet_address,network,status,tx_hash,admin_note,created_at,processed_at")
+          .order("created_at", { ascending: false }).limit(500),
+      ]);
+      if (usersResult.error || ledgerResult.error || houseResult.error || withdrawalsResult.error) {
+        console.error("admin dashboard read:", usersResult.error || ledgerResult.error || houseResult.error || withdrawalsResult.error);
+        return json({ error: "ადმინისტრატორის სტატისტიკის ჩატვირთვა ვერ მოხერხდა." }, 500);
+      }
+      const users = usersResult.data.users || [];
+      const players = users.filter((u: any) => u.id !== userId);
+      const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+      const activePlayers30d = players.filter((u: any) =>
+        u.last_sign_in_at && new Date(u.last_sign_in_at).getTime() >= thirtyDaysAgo
+      ).length;
+      const ledger = ledgerResult.data || [];
+      const house = houseResult.data || [];
+      const withdrawals = withdrawalsResult.data || [];
+      const sum = (rows: any[], predicate: (row: any) => boolean) =>
+        rows.filter(predicate).reduce((total, row) => total + Number(row.amount || 0), 0);
+      const stakes = sum(house, (r: any) => r.direction === "IN");
+      const winnings = sum(house, (r: any) => r.direction === "OUT");
+      const deposits = sum(ledger, (r: any) => r.entry_type === "testnet_credit" && Number(r.amount) > 0);
+      const pending = withdrawals.filter((r: any) => r.status === "pending");
+      const recentActivity = [
+        ...ledger.slice(0, 100).map((r: any) => ({
+          id: r.id, type: r.entry_type, user_id: r.user_id, amount: r.amount,
+          created_at: r.created_at, description: r.description || r.entry_type
+        })),
+        ...withdrawals.slice(0, 100).map((r: any) => ({
+          id: r.id, type: "withdrawal_" + r.status, user_id: r.user_id,
+          amount: r.credits_requested, created_at: r.created_at,
+          description: r.request_type + " · " + r.status
+        }))
+      ].sort((a: any, b: any) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      ).slice(0, 30);
+      return json({
+        ok: true,
+        generatedAt: new Date().toISOString(),
+        stats: {
+          totalPlayers: players.length,
+          activePlayers30d,
+          totalDepositedDemoCredits: deposits,
+          totalGameStakes: stakes,
+          totalGameWinnings: winnings,
+          netHouseDemoCredits: stakes - winnings,
+          totalGameMovements: house.length,
+          pendingWithdrawals: pending.length,
+          totalWithdrawalRequests: withdrawals.length
+        },
+        withdrawals: withdrawals.slice(0, 100),
+        recentActivity,
+        notes: {
+          finance: "ყველა თანხა DEMO_AUC/სატესტო კრედიტია და არ წარმოადგენს რეალურ ფულად შემოსავალს.",
+          withdrawals: "გატანის მოთხოვნები მხოლოდ სანახავია. რეალური ფულადი გატანა და ავტომატური გადახდა გამორთულია."
+        }
+      });
     }
 
     if (action === "admin_verify_sepolia" || action === "admin_verify_treasury_test") {
