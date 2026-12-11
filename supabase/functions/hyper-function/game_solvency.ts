@@ -16,6 +16,14 @@ function assertNonNegativeSafeInteger(value: number, label: string) {
   }
 }
 
+function assertPlayerClaimsBacked(state: SolvencyState) {
+  assertNonNegativeSafeInteger(state.playerPayoutReserve, "playerPayoutReserve");
+  assertNonNegativeSafeInteger(state.playerLiability, "playerLiability");
+  if (state.playerPayoutReserve < state.playerLiability) {
+    throw new Error("Existing player liabilities are not fully backed.");
+  }
+}
+
 export function availablePrizeBankroll(state: SolvencyState): number {
   assertNonNegativeSafeInteger(state.prizeBankroll, "prizeBankroll");
   assertNonNegativeSafeInteger(state.committedExposure, "committedExposure");
@@ -26,6 +34,7 @@ export function availablePrizeBankroll(state: SolvencyState): number {
 }
 
 export function reserveRoundExposure(state: SolvencyState, maxPayout: number): SolvencyState {
+  assertPlayerClaimsBacked(state);
   assertNonNegativeSafeInteger(maxPayout, "maxPayout");
   if (maxPayout === 0) throw new Error("maxPayout must be greater than zero.");
   if (availablePrizeBankroll(state) < maxPayout) {
@@ -39,6 +48,7 @@ export function settleRoundExposure(
   reservedExposure: number,
   actualWin: number,
 ): SolvencyState {
+  assertPlayerClaimsBacked(state);
   assertNonNegativeSafeInteger(reservedExposure, "reservedExposure");
   assertNonNegativeSafeInteger(actualWin, "actualWin");
   if (reservedExposure > state.committedExposure || actualWin > reservedExposure) {
@@ -61,6 +71,7 @@ export function settleRoundExposure(
 }
 
 export function planAutomaticReplenishment(state: SolvencyState) {
+  assertPlayerClaimsBacked(state);
   assertNonNegativeSafeInteger(state.contingencyAvailable, "contingencyAvailable");
   assertNonNegativeSafeInteger(state.refillThreshold, "refillThreshold");
   assertNonNegativeSafeInteger(state.targetAvailableBankroll, "targetAvailableBankroll");
@@ -86,6 +97,7 @@ export function planAutomaticReplenishment(state: SolvencyState) {
 }
 
 export function payPlayerClaim(state: SolvencyState, amount: number): SolvencyState {
+  assertPlayerClaimsBacked(state);
   assertNonNegativeSafeInteger(amount, "amount");
   if (amount === 0 || amount > state.playerLiability || amount > state.playerPayoutReserve) {
     throw new Error("Player claim is not fully covered by the payout reserve.");
