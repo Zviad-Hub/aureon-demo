@@ -172,13 +172,14 @@ Deno.serve(async (req: Request) => {
       const winnings = sum(house, (r: any) => r.direction === "OUT");
       const deposits = sum(ledger, (r: any) => r.entry_type === "testnet_credit" && Number(r.amount) > 0);
       const pending = withdrawals.filter((r: any) => r.status === "pending");
+      const userEmailById = new Map(users.map((u: any) => [u.id, u.email || ""]));
       const recentActivity = [
         ...ledger.slice(0, 100).map((r: any) => ({
-          id: r.id, type: r.entry_type, user_id: r.user_id, amount: r.amount,
+          id: r.id, type: r.entry_type, user_id: r.user_id, user_email: userEmailById.get(r.user_id) || "", amount: r.amount,
           created_at: r.created_at, description: r.description || r.entry_type
         })),
         ...withdrawals.slice(0, 100).map((r: any) => ({
-          id: r.id, type: "withdrawal_" + r.status, user_id: r.user_id,
+          id: r.id, type: "withdrawal_" + r.status, user_id: r.user_id, user_email: userEmailById.get(r.user_id) || "",
           amount: r.credits_requested, created_at: r.created_at,
           description: r.request_type + " · " + r.status
         }))
