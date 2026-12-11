@@ -1,6 +1,13 @@
--- Serialize withdrawal reservations across all players.
+-- Serialize withdrawal reservations across all players and make client retries idempotent.
 -- This is a database concurrency guard for DEMO_AUC credits; it does NOT
 -- create or assert a real-token payout reserve. Real payouts remain disabled.
+
+alter table public.aureon_withdrawal_requests
+  add column if not exists idempotency_key uuid;
+
+create unique index if not exists aureon_withdrawal_idempotency_key_uidx
+  on public.aureon_withdrawal_requests (idempotency_key)
+  where idempotency_key is not null;
 
 create index if not exists aureon_withdrawal_active_user_idx
   on public.aureon_withdrawal_requests (user_id, created_at)
@@ -10,10 +17,13 @@ create index if not exists aureon_withdrawal_active_global_idx
   on public.aureon_withdrawal_requests (status, created_at)
   where status in ('pending', 'approved', 'paid');
 
-create or replace function public.create_aureon_withdrawal_request(
+drop function if exists public.create_aureon_withdrawal_request(uuid, text, bigint);
+
+create function public.create_aureon_withdrawal_request(
   p_user_id uuid,
   p_request_type text,
-  p_credits bigint
+  p_credits bigint,
+  p_idempotency_key uuid
 )
 returns jsonb
 language plpgsql
@@ -28,6 +38,7 @@ declare
   v_net numeric;
   v_request_id uuid;
   v_processed_at timestamptz := pg_catalog.now();
+  v_existing public.aureon_withdrawal_requests%rowtype;
 begin
   if p_user_id is null or p_request_type not in ('deposit_refund','game_winnings','balance') then
     raise exception 'invalid withdrawal request';
@@ -35,16 +46,43 @@ begin
   if p_credits is null or p_credits < 1 then
     raise exception 'amount must be at least 1 AUC';
   end if;
+  if p_idempotency_key is null then
+    raise exception 'idempotency key is required';
+  end if;
 
-  -- One short critical section for all players. This makes simultaneous
-  -- requests observe a consistent reservation order while preserving each
-  -- player's independent balance check below.
+  -- Serialize the short reservation transaction across all players.
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended('aureon:global-withdrawal-reservations', 0)
   );
 
-  -- Keep the per-player lock as a second line of defence and to serialize
-  -- withdrawal creation with that player's game/deposit balance operations.
+  -- A retry with the same client key returns the original request, never
+  -- creating a second reservation or a second payout job.
+  select *
+    into v_existing
+    from public.aureon_withdrawal_requests
+   where idempotency_key = p_idempotency_key
+   for update;
+
+  if found then
+    if v_existing.user_id <> p_user_id then
+      raise exception 'idempotency key belongs to another player';
+    end if;
+    return pg_catalog.jsonb_build_object(
+      'request_id', v_existing.id,
+      'request_type', v_existing.request_type,
+      'credits_requested', v_existing.credits_requested,
+      'fee_credits', v_existing.fee_credits,
+      'credits_net', v_existing.credits_net,
+      'wallet_address', v_existing.wallet_address,
+      'network', v_existing.network,
+      'status', v_existing.status,
+      'automatically_approved', v_existing.status = 'approved',
+      'payout_sent', v_existing.tx_hash is not null,
+      'replayed', true
+    );
+  end if;
+
+  -- Keep the per-player lock and account row lock as additional protection.
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(p_user_id::text || ':balance', 0)
   );
@@ -88,12 +126,12 @@ begin
 
   insert into public.aureon_withdrawal_requests
     (user_id, request_type, credits_requested, fee_credits, credits_net,
-     wallet_address, status, admin_note, processed_at)
+     wallet_address, status, admin_note, processed_at, idempotency_key)
   values
     (p_user_id, 'balance', p_credits, v_fee, v_net, v_wallet,
      'approved',
      'Automatically approved after server-side balance and verified-wallet checks. Payout remains disabled until real asset configuration is completed.',
-     v_processed_at)
+     v_processed_at, p_idempotency_key)
   returning id into v_request_id;
 
   return pg_catalog.jsonb_build_object(
@@ -106,10 +144,14 @@ begin
     'network', 'sepolia',
     'status', 'approved',
     'automatically_approved', true,
-    'payout_sent', false
+    'payout_sent', false,
+    'replayed', false
   );
 end;
 $function$;
+
+revoke all on function public.create_aureon_withdrawal_request(uuid, text, bigint, uuid) from public, anon, authenticated;
+grant execute on function public.create_aureon_withdrawal_request(uuid, text, bigint, uuid) to service_role;
 
 -- Operational visibility into all outstanding requests. These are DEMO_AUC
 -- credit obligations, not proof of real AUC/ETH backing or on-chain payment.
