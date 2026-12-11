@@ -1639,6 +1639,23 @@ const withdrawalAUC=$('withdrawalAUC');
 const withdrawalSubmitBtn=$('withdrawalSubmitBtn');
 const withdrawalResult=$('withdrawalResult');
 let activeWithdrawalRequest=null;
+let withdrawalFallbackIdempotencyKey=null;
+function getWithdrawalIdempotencyKey(){
+ const storageKey='aureon_withdrawal_idempotency:'+currentUser.id;
+ try{
+  let key=sessionStorage.getItem(storageKey);
+  if(!key){key=crypto.randomUUID();sessionStorage.setItem(storageKey,key);}
+  return key;
+ }catch(err){
+  if(!withdrawalFallbackIdempotencyKey)withdrawalFallbackIdempotencyKey=crypto.randomUUID();
+  return withdrawalFallbackIdempotencyKey;
+ }
+}
+function clearWithdrawalIdempotencyKey(){
+ const storageKey='aureon_withdrawal_idempotency:'+currentUser.id;
+ try{sessionStorage.removeItem(storageKey);}catch{}
+ withdrawalFallbackIdempotencyKey=null;
+}
 const withdrawalMoney=n=>Number(n).toLocaleString(language==='ka'?'ka-GE':'en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 function renderWithdrawalRequest(request){
  activeWithdrawalRequest=request||null;
@@ -1695,8 +1712,10 @@ withdrawalSubmitBtn?.addEventListener('click',async()=>{
  if(!linkedWalletAddress){withdrawalResult.textContent='ჯერ დააკავშირე და ხელმოწერით დაადასტურე საფულე.';withdrawalResult.className='wallet-check-result error';return;}
  withdrawalSubmitBtn.disabled=true;withdrawalResult.textContent='სერვერი ამოწმებს შენს გასატან ბალანსს და შენახულ საფულეს…';withdrawalResult.className='wallet-check-result';
  try{
-  const {data,error}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'create_withdrawal_request',credits:amount}});
+  const idempotencyKey=getWithdrawalIdempotencyKey();
+  const {data,error}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'create_withdrawal_request',credits:amount,idempotencyKey}});
   if(error||!data?.ok)throw new Error(data?.error||error?.message||'მოთხოვნა ვერ შეიქმნა.');
+  clearWithdrawalIdempotencyKey();
   const r=data.request;
   withdrawalResult.textContent='სატესტო მოთხოვნა მიღებულია ✓ № '+r.request_id+' · მოთხოვნილი: '+r.credits_requested+' AUC · საკომისიო: '+withdrawalMoney(r.fee_credits)+' · წმინდა: '+withdrawalMoney(r.credits_net)+' AUC · გადარიცხვა არ შესრულებულა.';
   withdrawalResult.className='wallet-check-result success';
