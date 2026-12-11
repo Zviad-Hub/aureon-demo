@@ -194,7 +194,7 @@ as $$
     'asset_code', coalesce(c.asset_code, 'AUC'),
     'token_configured', c.token_contract_address is not null,
     'treasury_configured', c.treasury_address is not null,
-    'secure_signer_configured', c.signer_key_reference is not null,
+    'signer_key_reference_configured', c.signer_key_reference is not null,
     'market_data_source_configured', c.market_data_source is not null,
     'market_quote_required', true,
     'note', 'Payouts remain disabled until secure signer/relayer, verified market quotes, limits, and end-to-end tests are complete.'
