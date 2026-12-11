@@ -465,6 +465,32 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    if (action === "get_withdrawal_eligibility") {
+      const { data: eligibility, error: eligibilityError } = await admin.rpc("get_aureon_withdrawal_eligibility", {
+        p_user_id: userId,
+      });
+      if (eligibilityError || !eligibility) {
+        console.error("withdrawal eligibility:", eligibilityError);
+        return json({ error: "გატანის ხელმისაწვდომი ბალანსის შემოწმება ვერ მოხერხდა." }, 500);
+      }
+      return json({ ok: true, eligibility });
+    }
+
+    if (action === "get_auto_payout_status") {
+      const { data: payoutStatus, error: payoutStatusError } = await admin.rpc("aureon_get_payout_system_status");
+      if (payoutStatusError || !payoutStatus) {
+        console.error("auto payout status:", payoutStatusError);
+        return json({ error: "ავტომატური გატანის სტატუსის შემოწმება ვერ მოხერხდა." }, 500);
+      }
+      return json({
+        ok: true,
+        payoutStatus,
+        message: payoutStatus.payouts_enabled === true
+          ? "გადახდის კონფიგურაცია ჩართულია; კონკრეტული მოთხოვნა მაინც გადის ყველა უსაფრთხოების შემოწმებას."
+          : "ავტომატური გადახდა ჯერ გამორთულია. DEMO_AUC კრედიტები რეალურ ფულად არ გადაირიცხება.",
+      });
+    }
+
     if (action === "get_withdrawal_requests") {
       const { data: requests, error: historyError } = await admin.from("aureon_withdrawal_requests")
         .select("id,request_type,credits_requested,fee_credits,credits_net,wallet_address,network,status,tx_hash,created_at")
@@ -479,11 +505,12 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "create_withdrawal_request") {
-      const requestType = body?.requestType;
+      const requestType = ["deposit_refund", "game_winnings"].includes(body?.requestType)
+        ? body.requestType
+        : "balance";
       const credits = Number(body?.credits);
-      if (!["deposit_refund", "game_winnings"].includes(requestType) ||
-          !Number.isSafeInteger(credits) || credits <= 1) {
-        return json({ error: "გატანის ტიპი ან კრედიტების რაოდენობა არასწორია." }, 400);
+      if (!Number.isSafeInteger(credits) || credits < 1) {
+        return json({ error: "შეიყვანე მინიმუმ 1 AUC." }, 400);
       }
       const { data: walletLink, error: walletError } = await admin.from("user_wallet_links")
         .select("wallet_address").eq("user_id", userId).maybeSingle();
@@ -494,7 +521,6 @@ Deno.serve(async (req: Request) => {
       const { data: activeRequest, error: activeRequestError } = await admin.from("aureon_withdrawal_requests")
         .select("id,request_type,credits_requested,fee_credits,credits_net,status,created_at")
         .eq("user_id", userId)
-        .eq("request_type", requestType)
         .in("status", ["pending", "approved"])
         .order("created_at", { ascending: false })
         .limit(1)
@@ -518,7 +544,7 @@ Deno.serve(async (req: Request) => {
       return json({
         ok: true,
         request,
-        message: "მოთხოვნა მიღებულია. თანხა ჯერ არ გადარიცხულა; მოთხოვნა საჭიროებს შემოწმებასა და ადმინისტრატორის დამტკიცებას.",
+        message: "მოთხოვნა მიღებულია. თანხა ჯერ არ გადარიცხულა; სატესტო გადახდა გამორთულია.",
       });
     }
 
