@@ -428,6 +428,15 @@ img,svg,video,canvas{max-width:100%}
  .game .stats.game-stats .stat small{font-size:8px}
  .game .stats.game-stats .stat strong{font-size:16px}
 }
+
+/* Continuous reel strips: smooth movement while waiting, then eased staggered landing. */
+.reels.reel-motion-active>.cell{visibility:hidden!important}
+.reel-motion-layer{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden}
+.reel-motion-column{position:absolute;overflow:hidden;contain:layout paint}
+.reel-motion-track{position:absolute;left:0;top:0;width:100%;display:flex;flex-direction:column;will-change:transform}
+.reel-motion-track>.cell{width:100%;min-width:0;min-height:0;margin:0;aspect-ratio:auto;flex:0 0 auto;filter:none!important}
+.reels.spinning .reel-motion-track .symbol-art{animation:none!important;filter:blur(.45px) drop-shadow(0 5px 7px #0009)}
+
 </style>
 </head>
 <body>
@@ -1211,6 +1220,104 @@ function applyAureonLanguage(){
  $('langBtn').textContent=en?'ქარ':'EN';document.documentElement.lang=language;
 }
 
+
+function createMotionCell(symbol,width,height){
+ const cell=document.createElement('div');
+ cell.className='cell';
+ cell.style.width=width+'px';
+ cell.style.height=height+'px';
+ cell.style.flex='0 0 '+height+'px';
+ cell.style.aspectRatio='auto';
+ const art=document.createElement('span');
+ art.className='symbol-art';
+ art.innerHTML=symbolArt[symbol]||symbolArt.star;
+ cell.appendChild(art);
+ return cell;
+}
+function randomMotionSymbol(){
+ return Math.random()<.055?'joker':symbols[Math.floor(Math.random()*(symbols.length-1))];
+}
+function startReelMotion(){
+ const root=$('reels');
+ const originals=Array.from(root.children).filter(el=>el.classList.contains('cell'));
+ if(originals.length!==15){
+  return {stop:async grid=>{root.classList.remove('spinning','reel-motion-active');renderGrid(grid,[],[]);}};
+ }
+ const rootRect=root.getBoundingClientRect();
+ const computed=getComputedStyle(root);
+ const gap=parseFloat(computed.rowGap)||0;
+ const layer=document.createElement('div');
+ layer.className='reel-motion-layer';
+ layer.setAttribute('aria-hidden','true');
+ const columns=[];
+ root.classList.add('spinning','reel-motion-active');
+ originals.forEach(cell=>{cell.style.visibility='hidden';});
+ for(let c=0;c<5;c++){
+  const first=originals[c].getBoundingClientRect();
+  const last=originals[10*5+c].getBoundingClientRect();
+  const width=first.width,height=first.height,step=height+gap;
+  const column=document.createElement('div');
+  column.className='reel-motion-column';
+  column.style.left=(first.left-rootRect.left)+'px';
+  column.style.top=(first.top-rootRect.top)+'px';
+  column.style.width=width+'px';
+  column.style.height=(last.bottom-first.top)+'px';
+  const track=document.createElement('div');
+  track.className='reel-motion-track';
+  track.style.gap=gap+'px';
+  for(let i=0;i<5;i++)track.appendChild(createMotionCell(randomMotionSymbol(),width,height));
+  column.appendChild(track);
+  layer.appendChild(column);
+  columns.push({track,width,height,step,offset:0,speed:step*7.2});
+ }
+ root.appendChild(layer);
+ let active=true,lastFrame=0,rafId=0,stopped=false;
+ const tick=now=>{
+  if(!active)return;
+  if(!lastFrame)lastFrame=now;
+  const dt=Math.min(40,now-lastFrame);
+  lastFrame=now;
+  columns.forEach(col=>{
+   col.offset+=col.speed*dt/1000;
+   while(col.offset>=col.step){
+    col.offset-=col.step;
+    col.track.firstElementChild?.remove();
+    col.track.appendChild(createMotionCell(randomMotionSymbol(),col.width,col.height));
+   }
+   col.track.style.transform='translate3d(0,'+(-col.offset)+'px,0)';
+  });
+  rafId=requestAnimationFrame(tick);
+ };
+ rafId=requestAnimationFrame(tick);
+ return {
+  async stop(finalGrid){
+   if(stopped)return;
+   stopped=true;active=false;cancelAnimationFrame(rafId);
+   const finishes=columns.map((col,c)=>{
+    for(let r=0;r<3;r++)col.track.appendChild(createMotionCell(finalGrid[r][c],col.width,col.height));
+    const distance=5*col.step;
+    const from=-col.offset;
+    const duration=1200+c*240;
+    if(typeof col.track.animate==='function'){
+     const animation=col.track.animate([
+      {transform:'translate3d(0,'+from+'px,0)'},
+      {transform:'translate3d(0,'+(-(distance+4))+'px,0)',offset:.92},
+      {transform:'translate3d(0,'+(-distance)+'px,0)'}
+     ],{duration,easing:'cubic-bezier(.16,.72,.22,1)',fill:'forwards'});
+     return animation.finished.catch(()=>{});
+    }
+    col.track.style.transition='transform '+duration+'ms cubic-bezier(.16,.72,.22,1)';
+    requestAnimationFrame(()=>{col.track.style.transform='translate3d(0,'+(-distance)+'px,0)';});
+    return new Promise(resolve=>setTimeout(resolve,duration+30));
+   });
+   await Promise.all(finishes);
+   layer.remove();
+   root.classList.remove('spinning','reel-motion-active','stopping');
+   originals.forEach(cell=>{cell.style.visibility='';});
+  }
+ };
+}
+
 function renderGrid(grid,winning=[],winningRows=[]){
  const root=$('reels');root.innerHTML='';
  for(let r=0;r<3;r++)for(let c=0;c<5;c++){
@@ -1372,22 +1479,40 @@ async function spin(){
  busy=true;$('spinBtn').disabled=true;freeTutorialSpin=false;freeBonusSpins=0;
  $('result').textContent='სერვერი ამოწმებს ფსონს — სიმბოლოები ტრიალებს…';
  const root=$('reels');
- root.classList.remove('stopping');root.classList.add('spinning');
- let keepSpinning=true;
- const spinStartedAt=performance.now();
- const animationPromise=(async()=>{let frame=0;while(keepSpinning||performance.now()-spinStartedAt<900){renderGrid(randomGrid());playSpinTick(frame++);await new Promise(resolve=>setTimeout(resolve,200));}})();
- let settled;
+ root.classList.remove('stopping');
+ const reelMotion=startReelMotion();
  try{
-  const requestPromise=supabaseClient.functions.invoke('hyper-function',{body:{action:'play_game_round',stake,selectedLines,roundId:crypto.randomUUID()}});
-  const {data,error}=await requestPromise;
-  keepSpinning=false;
-  await animationPromise;
+  const {data,error}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'play_game_round',stake,selectedLines,roundId:crypto.randomUUID()}});
   if(error||!data?.ok)throw new Error(data?.error||error?.message||'სერვერზე თამაშის შედეგი ვერ დამუშავდა.');
-  settled=data;
+  if(!Array.isArray(data.grid)||data.grid.length!==3||data.grid.some(row=>!Array.isArray(row)||row.length!==5))throw new Error('სერვერის დაბრუნებული სათამაშო დაფა არასწორია.');
+  await reelMotion.stop(data.grid);
+  const settled=data;
+  $('result').textContent='✧ სერვერული შედეგი მზადაა — ვამოწმებ საბოლოო დაფას…';
+  const grid=settled.grid,winAmount=Number(settled.winAmount||0);
+  renderGrid(grid,[],[]);
+  await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+  applyWinHighlights(settled.marked||[],settled.winningRows||[]);
+  balance=Number(settled.balance);spins++;
+  if(winAmount>0){
+   consecutiveMisses=0;totalWin+=winAmount;discoveries++;portalProgress++;
+   update();flashBalance(winAmount);showBoardWin(winAmount);
+   playComboSound(winAmount,stake,!!settled.jokerHit,(settled.winningRows||[]).length);
+   $('result').textContent='სერვერული მოგება: '+format(winAmount)+' AUC'+(settled.jokerHit?' · 🃏 ჯოკერი ×2':'');
+   if(winAmount>=stake*12)showBigWin(winAmount);
+  }else{
+   consecutiveMisses++;let resetNotice='';
+   if(consecutiveMisses>=2){consecutiveMisses=0;resetNotice=' ახალი სერია დაიწყო.';}
+   $('result').textContent='ამჯერად მოგება არ გამოვიდა.'+resetNotice;playTone(180,.16,'sine',.02);
+  }
+  unlocked=Math.min(2,Math.floor(discoveries/4));
+  let portalJustOpened=false;
+  if(portalProgress>=8&&!portalOpen){portalJustOpened=true;}
+  if(discoveries>=4&&world<2)world=Math.min(2,Math.floor(discoveries/4));
+  update();busy=false;$('spinBtn').disabled=false;
+  if(portalJustOpened)setTimeout(()=>{void openTreasurePortal();},450);
  }catch(error){
-  keepSpinning=false;
-  await animationPromise;
-  root.classList.remove('spinning','stopping');
+  try{await reelMotion.stop(randomGrid());}catch(animationError){console.warn('AUREON reel stop fallback:',animationError);}
+  root.classList.remove('spinning','stopping','reel-motion-active');
   let serverMessage=error?.message||'სერვერთან კავშირი ვერ შედგა.';
   let serverStatus=null,serverPayload=null;
   try{
@@ -1400,32 +1525,9 @@ async function spin(){
   }catch(parseError){console.warn('AUREON game error details unavailable:',parseError);}
   console.error('AUREON server game round:',{message:serverMessage,status:serverStatus,payload:serverPayload,error});
   $('result').textContent=serverMessage+' ფსონი ხელახლა გადაამოწმე.';
+  renderGrid(randomGrid(),[],[]);
   await loadDemoCreditBalance();busy=false;$('spinBtn').disabled=false;return;
  }
- $('result').textContent='✧ სერვერული შედეგი მზადაა — ვამოწმებ საბოლოო დაფას…';
- root.classList.remove('spinning');root.classList.add('stopping');
- const grid=settled.grid,winAmount=Number(settled.winAmount||0);
- renderGrid(grid,settled.marked||[],[]);
- await new Promise(resolve=>setTimeout(resolve,1260));root.classList.remove('stopping');
- applyWinHighlights(settled.marked||[],settled.winningRows||[]);
- balance=Number(settled.balance);spins++;
- if(winAmount>0){
-  consecutiveMisses=0;totalWin+=winAmount;discoveries++;portalProgress++;
-  update();flashBalance(winAmount);showBoardWin(winAmount);
-  playComboSound(winAmount,stake,!!settled.jokerHit,(settled.winningRows||[]).length);
-  $('result').textContent='სერვერული მოგება: '+format(winAmount)+' AUC'+(settled.jokerHit?' · 🃏 ჯოკერი ×2':'');
-  if(winAmount>=stake*12)showBigWin(winAmount);
- }else{
-  consecutiveMisses++;let resetNotice='';
-  if(consecutiveMisses>=2){consecutiveMisses=0;resetNotice=' ახალი სერია დაიწყო.';}
-  $('result').textContent='ამჯერად მოგება არ გამოვიდა.'+resetNotice;playTone(180,.16,'sine',.02);
- }
- unlocked=Math.min(2,Math.floor(discoveries/4));
- let portalJustOpened=false;
- if(portalProgress>=8&&!portalOpen){portalJustOpened=true;}
- if(discoveries>=4&&world<2)world=Math.min(2,Math.floor(discoveries/4));
- update();busy=false;$('spinBtn').disabled=false;
- if(portalJustOpened)setTimeout(()=>{void openTreasurePortal();},450);
 }
 async function chooseChest(i){
  if(!currentUser){$('loginDialog').showModal();return}
