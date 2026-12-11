@@ -29,6 +29,6 @@ jobs:
       - name: Install npm dependencies
         run: npm install --ignore-scripts
       - name: Type-check AUREON Edge Function and payout module
-        run: deno check supabase/functions/hyper-function/index.ts supabase/functions/hyper-function/game_math.ts
+        run: deno check supabase/functions/hyper-function/index.ts supabase/functions/hyper-function/game_math.ts supabase/functions/hyper-function/game_solvency.ts
       - name: Test AUREON payout mathematics
         run: deno test supabase/functions/hyper-function/game_math_test.ts
