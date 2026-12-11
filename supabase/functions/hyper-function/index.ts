@@ -474,8 +474,13 @@ Deno.serve(async (req: Request) => {
         ? body.requestType
         : "balance";
       const credits = Number(body?.credits);
+      const idempotencyKey = body?.idempotencyKey;
       if (!Number.isSafeInteger(credits) || credits < 1) {
         return json({ error: "შეიყვანე მინიმუმ 1 AUC." }, 400);
+      }
+      if (typeof idempotencyKey !== "string" ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) {
+        return json({ error: "მოთხოვნის უნიკალური იდენტიფიკატორი არასწორია. განაახლე გვერდი და სცადე თავიდან." }, 400);
       }
       const { data: walletLink, error: walletError } = await admin.from("user_wallet_links")
         .select("wallet_address").eq("user_id", userId).maybeSingle();
@@ -489,6 +494,7 @@ Deno.serve(async (req: Request) => {
         p_user_id: userId,
         p_request_type: requestType,
         p_credits: credits,
+        p_idempotency_key: idempotencyKey,
       });
       if (requestError) {
         console.error("withdrawal request:", requestError);
