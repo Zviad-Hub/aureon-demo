@@ -98,11 +98,11 @@ Deno.test("rejects a settlement larger than the reserved round exposure", () => 
 });
 
 Deno.test("automatic replenishment uses only the separate contingency fund", () => {
-  const state = fundedState({ prizeBankroll: 20000, contingencyAvailable: 30000 });
+  const state = fundedState({ prizeBankroll: 10000, contingencyAvailable: 30000 });
   const plan = planAutomaticReplenishment(state);
-  assertEquals(plan.transferAmount, 20000);
+  assertEquals(plan.transferAmount, 30000);
   assertEquals(plan.stateAfter.prizeBankroll, 40000);
-  assertEquals(plan.stateAfter.contingencyAvailable, 10000);
+  assertEquals(plan.stateAfter.contingencyAvailable, 0);
   assertEquals(plan.availableAfter, 40000);
   assertEquals(plan.stateAfter.playerPayoutReserve, state.playerPayoutReserve);
   assertEquals(plan.stateAfter.playerLiability, state.playerLiability);
