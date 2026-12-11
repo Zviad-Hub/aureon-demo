@@ -13,6 +13,8 @@ create table if not exists public.aureon_payout_control (
   asset_code text not null default 'AUC' check (asset_code = 'AUC'),
   token_contract_address text,
   treasury_address text,
+  signer_key_reference text,
+  market_data_source text,
   max_payout_units numeric(38,18) not null default 0 check (max_payout_units >= 0),
   daily_limit_units numeric(38,18) not null default 0 check (daily_limit_units >= 0),
   updated_at timestamptz not null default now(),
@@ -24,6 +26,19 @@ create table if not exists public.aureon_payout_control (
     (network_mode = 'disabled' and payouts_enabled = false)
     or (network_mode = 'sepolia' and chain_id = 11155111)
     or (network_mode = 'mainnet' and chain_id = 1)
+  ),
+  constraint aureon_payout_control_enabled_requires_config check (
+    payouts_enabled = false
+    or (
+      network_mode in ('sepolia','mainnet')
+      and chain_id is not null
+      and token_contract_address is not null
+      and treasury_address is not null
+      and signer_key_reference is not null
+      and market_data_source is not null
+      and max_payout_units > 0
+      and daily_limit_units > 0
+    )
   )
 );
 
@@ -122,6 +137,8 @@ begin
        and c.chain_id is not null
        and c.token_contract_address is not null
        and c.treasury_address is not null
+       and c.signer_key_reference is not null
+       and c.market_data_source is not null
        and c.max_payout_units > 0
        and c.daily_limit_units > 0
   ) then
@@ -177,7 +194,8 @@ as $$
     'asset_code', coalesce(c.asset_code, 'AUC'),
     'token_configured', c.token_contract_address is not null,
     'treasury_configured', c.treasury_address is not null,
-    'secure_signer_configured', false,
+    'secure_signer_configured', c.signer_key_reference is not null,
+    'market_data_source_configured', c.market_data_source is not null,
     'market_quote_required', true,
     'note', 'Payouts remain disabled until secure signer/relayer, verified market quotes, limits, and end-to-end tests are complete.'
   )
