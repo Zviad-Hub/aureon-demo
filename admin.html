@@ -70,6 +70,7 @@
   const {data,error}=await client.functions.invoke('hyper-function',{body:{action:'admin_check'}});
   if(error||!data?.isAdmin){message('loginResult',data?.error||error?.message||'ამ ანგარიშს ადმინისტრატორის უფლება არ აქვს.','error');$('adminTools').hidden=true;return false;}
   $('loginPanel').hidden=true;$('adminTools').hidden=false;$('adminIdentity').textContent='შესულია: '+(session.user.email||'ადმინისტრატორი');
+  loadDashboard();
   return true;
  }
  $('forgotPasswordBtn').addEventListener('click',async()=>{
