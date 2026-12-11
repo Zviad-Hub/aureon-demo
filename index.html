@@ -1539,13 +1539,12 @@ async function openTreasurePortal(){
  portalProgress=0;
  portalOpen=true;
  document.querySelectorAll('.portal-chest').forEach((button,index)=>{
-  const amount=chestPrizes[index];
   button.disabled=false;
-  button.querySelector('small').textContent=(language==='en'?'Chest ':'სკივრი ')+(index+1)+' · +'+format(amount)+' AUC';
-  button.setAttribute('aria-label',(language==='en'?'Choose chest ':'აირჩიე სკივრი ')+(index+1)+' for '+amount+' AUC');
+  button.querySelector('small').textContent=(language==='en'?'Chest ':'სკივრი ')+(index+1);
+  button.setAttribute('aria-label',(language==='en'?'Choose chest ':'აირჩიე სკივრი ')+(index+1));
  });
  const note=$('portalRewardNote');
- if(note)note.textContent=language==='en'?'Choose one chest. The exact displayed reward is credited to your demo balance.':'აირჩიე ერთი სკივრი — ეკრანზე ნაჩვენები ზუსტი ჯილდო ჩაირიცხება დემო-ბალანსზე.';
+ if(note)note.textContent=language==='en'?'Choose one mysterious chest. Your reward will be revealed after opening.':'აირჩიე ერთი იდუმალი სკივრი — ჯილდოს ოდენობას გახსნის შემდეგ გაიგებ.';
  update();
  $('portalChoice').classList.add('show');sparkle(70);playPortalSound();
 }
