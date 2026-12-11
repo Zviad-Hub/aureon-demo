@@ -1648,8 +1648,8 @@ function renderWithdrawalRequest(request){
   const statusLabels={pending:'მოლოდინში',approved:'დამტკიცებულია',paid:'გადახდილია',rejected:'უარყოფილია',cancelled:'გაუქმებულია'};
   withdrawalResult.textContent='არსებული მოთხოვნა № '+r.id+' · მოთხოვნილი: '+r.credits_requested+' AUC · საკომისიო: '+withdrawalMoney(r.fee_credits)+' · წმინდა: '+withdrawalMoney(r.credits_net)+' AUC · სტატუსი: '+(statusLabels[r.status]||r.status)+'. თანხა ჯერ არ გადარიცხულა, თუ სტატუსი „გადახდილია“ არ არის.';
   withdrawalResult.className='wallet-check-result '+(['pending','approved'].includes(r.status)?'success':'');
-  withdrawalSubmitBtn.disabled=['pending','approved'].includes(r.status);
-  withdrawalSubmitBtn.textContent=withdrawalSubmitBtn.disabled?'მოთხოვნა უკვე არსებობს':'გატანის მოთხოვნის გაგზავნა';
+  withdrawalSubmitBtn.disabled=false;
+  withdrawalSubmitBtn.textContent='გატანის მოთხოვნის გაგზავნა';
  }else{
   withdrawalSubmitBtn.disabled=false;withdrawalSubmitBtn.textContent='გატანის მოთხოვნის გაგზავნა';
   withdrawalResult.textContent='გატანისთვის საჭიროა დადასტურებული საფულე.';withdrawalResult.className='wallet-check-result';
@@ -1663,10 +1663,12 @@ async function loadWithdrawalEligibility(){
   const {data,error}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'get_withdrawal_eligibility'}});
   if(error||!data?.ok)throw new Error(data?.error||error?.message||'ბალანსის შემოწმება ვერ მოხერხდა.');
   const x=data.eligibility||{},free=Math.max(0,Number(x.free_spin?.balance)||0),available=Math.max(0,Number(x.withdrawable?.available)||0),verified=x.wallet_verified===true;
+  if(verified&&x.wallet_address)linkedWalletAddress=x.wallet_address;
+  updateWithdrawalEstimate();
   box.textContent=(verified?'✓ საფულე დადასტურებულია':'⚠ საფულე ჯერ არ არის დადასტურებული')+' · FREE SPIN: '+free+' (მხოლოდ თამაში) · შენი გასატანი AUC: '+available+'. FREE SPIN-ით მიღებული მოგება გასატან ბალანსს ემატება. დემო კრედიტები რეალური ფული არ არის.';
   if(withdrawalAUC)withdrawalAUC.max=String(available);
   if(!verified||available<1){withdrawalSubmitBtn.disabled=true;withdrawalSubmitBtn.textContent=verified?'გასატანი AUC არ არის':'ჯერ დაადასტურე საფულე';}
-  else if(!activeWithdrawalRequest){withdrawalSubmitBtn.disabled=false;withdrawalSubmitBtn.textContent='გატანის მოთხოვნის გაგზავნა';}
+  else{withdrawalSubmitBtn.disabled=false;withdrawalSubmitBtn.textContent='გატანის მოთხოვნის გაგზავნა';}
  }catch(err){console.warn('AUREON withdrawal eligibility:',err);box.textContent='ბალანსის შემოწმება ვერ მოხერხდა. სცადე მოგვიანებით.';withdrawalSubmitBtn.disabled=true;}
 }
 async function loadWithdrawalRequests(){
@@ -1687,7 +1689,6 @@ function updateWithdrawalEstimate(){
 }
 withdrawalAUC?.addEventListener('input',updateWithdrawalEstimate);
 withdrawalSubmitBtn?.addEventListener('click',async()=>{
- if(activeWithdrawalRequest&&['pending','approved'].includes(activeWithdrawalRequest.status)){withdrawalResult.textContent='შენი გატანის მოთხოვნა უკვე არსებობს და ჯერ არ დასრულებულა.';withdrawalSubmitBtn.disabled=true;return;}
  if(!currentUser||!supabaseClient){withdrawalResult.textContent='ჯერ შედი AUREON ანგარიშში.';withdrawalResult.className='wallet-check-result error';return;}
  const amount=Number(withdrawalAUC.value);
  if(!Number.isSafeInteger(amount)||amount<1){withdrawalResult.textContent='შეიყვანე მინიმუმ 1 მთელი AUC.';withdrawalResult.className='wallet-check-result error';return;}
@@ -1702,7 +1703,7 @@ withdrawalSubmitBtn?.addEventListener('click',async()=>{
   activeWithdrawalRequest={id:r.request_id,request_type:r.request_type,credits_requested:r.credits_requested,fee_credits:r.fee_credits,credits_net:r.credits_net,status:r.status||'pending'};
   withdrawalSubmitBtn.disabled=true;withdrawalSubmitBtn.textContent='მოთხოვნა უკვე არსებობს';await loadWithdrawalEligibility();
  }catch(err){await loadWithdrawalRequests();if(!activeWithdrawalRequest){withdrawalResult.textContent=err.message||'გატანის მოთხოვნა ვერ შესრულდა.';withdrawalResult.className='wallet-check-result error';}}
- finally{if(!activeWithdrawalRequest||!['pending','approved'].includes(activeWithdrawalRequest.status)){withdrawalSubmitBtn.disabled=false;withdrawalSubmitBtn.textContent='გატანის მოთხოვნის გაგზავნა';}}
+ finally{}
 });
 loadGameState();renderGrid(randomGrid());update();if(portalOpen)$('portalChoice').classList.add('show');window.addEventListener('pagehide',()=>{saveSelectedBet();saveGameState();});window.addEventListener('beforeunload',()=>{saveSelectedBet();saveGameState();});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){saveSelectedBet();saveGameState();}});
 })();
