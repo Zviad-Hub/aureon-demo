@@ -574,17 +574,12 @@ body[data-world="2"]{
   <div class="deposit-balance">დადასტურებული სატესტო AUC: <strong id="depositCreditBalance">0</strong></div>
  </div>
  <div class="wallet-check" id="withdrawalPanel">
-  <div class="deposit-heading withdrawal-panel-heading">DEMO_AUC სატესტო კრედიტების მოთხოვნა</div>
-  <p class="wallet-foot">ეს არის DEMO_AUC სატესტო კრედიტების აღრიცხვა და არა რეალური ფულის გატანა. მოთხოვნა გამოიყენება მხოლოდ სატესტო პროცესის შესამოწმებლად; ავტომატური გადახდა გამორთულია.</p>
-  <div class="wallet-foot" id="withdrawalEligibility" role="status" aria-live="polite">ხელმისაწვდომი სატესტო კრედიტები იტვირთება…</div>
-  <label for="withdrawalType">გატანის ტიპი</label>
-  <select id="withdrawalType" class="wallet-provider-select">
-   <option value="deposit_refund">ჩემი დადასტურებული დეპოზიტის დაბრუნება</option>
-   <option value="game_winnings">თამაშის წმინდა მოგება — მოგებები მინუს ფსონები</option>
-  </select>
-  <label for="withdrawalAUC">მოთხოვნილი DEMO_AUC</label>
-  <input id="withdrawalAUC" class="wallet-check-input" type="number" min="2" step="1" inputmode="numeric" placeholder="მაგ. 100">
-  <div class="wallet-foot" id="withdrawalEstimate">1% საკომისიო გამოითვლება მოთხოვნის გაგზავნისას.</div>
+  <div class="deposit-heading withdrawal-panel-heading">ჩემი AUC-ის გატანა</div>
+   <p class="wallet-foot">FREE SPIN მხოლოდ თამაშში იხარჯება. დეპოზიტით შეტანილი AUC და თამაშით მიღებული მოგება შენი გასატანი ბალანსია. ეს ვერსია Sepolia Testnet-ის დემოა; რეალური გადახდა გამორთულია.</p>
+   <div class="wallet-foot" id="withdrawalEligibility" role="status" aria-live="polite">გასატანი ბალანსი იტვირთება…</div>
+   <label for="withdrawalAUC">გასატანი AUC (მინიმუმ 1)</label>
+   <input id="withdrawalAUC" class="wallet-check-input" type="number" min="1" step="1" inputmode="numeric" placeholder="მაგ. 1">
+<div class="wallet-foot" id="withdrawalEstimate">1% საკომისიო გამოითვლება მოთხოვნის გაგზავნისას.</div>
   <div class="wallet-foot">მიმღები საფულე: <strong id="withdrawalWallet">ჯერ არ არის მიბმული</strong></div>
   <button type="button" class="wallet-connect" id="withdrawalSubmitBtn">გატანის მოთხოვნის გაგზავნა</button>
   <div id="withdrawalResult" class="wallet-check-result" role="status" aria-live="polite">გატანისთვის საჭიროა დადასტურებული საფულე.</div>
@@ -1249,7 +1244,6 @@ function applyAureonLanguage(){
  if(walletFoot[1])walletFoot[1].textContent=en?footEn[1]:footKa[1];
  if(walletFoot[2])walletFoot[2].textContent=en?footEn[2]:footKa[2];
  const labels=[
-  ['label[for="withdrawalType"]',en?'Withdrawal type':'გატანის ტიპი'],
   ['label[for="withdrawalAUC"]',en?'Requested AUC':'მოთხოვნილი DEMO_AUC'],
   ['label[for="sepoliaTxHash"]',en?'Sepolia transaction hash':'Sepolia ტრანზაქციის Hash'],
   ['label[for="treasuryTxHash"]',en?'AUREON test treasury transaction hash':'AUREON-ის სატესტო სახაზინო გადარიცხვის Hash'],
@@ -1265,7 +1259,6 @@ function applyAureonLanguage(){
   ['#portalRewardNote',en?'Reward depends on your selected stake.':'ჯილდო დამოკიდებულია არჩეულ ფსონზე']
  ];
  labels.forEach(([sel,v])=>put(sel,v));
- const type=$('withdrawalType');
  if(type&&type.options.length>=2){type.options[0].textContent=en?'Refund my verified deposit':'ჩემი დადასტურებული დეპოზიტის დაბრუნება';type.options[1].textContent=en?'Game winnings — temporarily unavailable':'თამაშში მოგებული AUC — დროებით მიუწვდომელია';}
  const amount=$('depositCreditBalance');if(amount&&amount.parentElement)amount.parentElement.firstChild.textContent=en?'Confirmed test AUC: ':'დადასტურებული სატესტო AUC: ';
  document.querySelectorAll('.world').forEach((b,i)=>{const names=en?[['The Origin','First light'],['The Beyond','Hidden wonders'],['The Vault','Ancient treasures']][i]:[['დასაწყისი','პირველი ნათება'],['საზღვრის მიღმა','დამალული საოცრებები'],['საგანძურის სამყარო','უძველესი საგანძური']][i];if(names){const n=b.querySelector('b'),sm=b.querySelector('small');if(n)n.textContent=names[0];if(sm)sm.textContent=names[1];}});
@@ -1642,7 +1635,6 @@ $('guideBtn').addEventListener('click',()=>$('tutorial').showModal());$('startTu
 $('langBtn').addEventListener('click',()=>{language=language==='ka'?'en':'ka';applyAureonLanguage();$('worldTitle').textContent=worlds[world].title;$('worldDesc').textContent=language==='en'?['Where every journey begins','A realm of energy · A different atmosphere','A world of treasure · A different atmosphere'][world]:worlds[world].desc;update()});
 
 
-const withdrawalType=$('withdrawalType');
 const withdrawalAUC=$('withdrawalAUC');
 const withdrawalSubmitBtn=$('withdrawalSubmitBtn');
 const withdrawalResult=$('withdrawalResult');
@@ -1654,87 +1646,64 @@ function renderWithdrawalRequest(request){
  if(activeWithdrawalRequest){
   const r=activeWithdrawalRequest;
   const statusLabels={pending:'მოლოდინში',approved:'დამტკიცებულია',paid:'გადახდილია',rejected:'უარყოფილია',cancelled:'გაუქმებულია'};
-  withdrawalResult.textContent='არსებული მოთხოვნა № '+r.id+' · მოთხოვნილი: '+r.credits_requested+' DEMO_AUC · საკომისიო: '+withdrawalMoney(r.fee_credits)+' · წმინდა: '+withdrawalMoney(r.credits_net)+' DEMO_AUC · სტატუსი: '+(statusLabels[r.status]||r.status)+'. თანხა ჯერ არ გადარიცხულა, თუ სტატუსი „გადახდილია“ არ არის.';
+  withdrawalResult.textContent='არსებული მოთხოვნა № '+r.id+' · მოთხოვნილი: '+r.credits_requested+' AUC · საკომისიო: '+withdrawalMoney(r.fee_credits)+' · წმინდა: '+withdrawalMoney(r.credits_net)+' AUC · სტატუსი: '+(statusLabels[r.status]||r.status)+'. თანხა ჯერ არ გადარიცხულა, თუ სტატუსი „გადახდილია“ არ არის.';
   withdrawalResult.className='wallet-check-result '+(['pending','approved'].includes(r.status)?'success':'');
   withdrawalSubmitBtn.disabled=['pending','approved'].includes(r.status);
-  if(withdrawalSubmitBtn.disabled)withdrawalSubmitBtn.textContent='მოთხოვნა უკვე არსებობს';
-  else withdrawalSubmitBtn.textContent='გატანის მოთხოვნის გაგზავნა';
+  withdrawalSubmitBtn.textContent=withdrawalSubmitBtn.disabled?'მოთხოვნა უკვე არსებობს':'გატანის მოთხოვნის გაგზავნა';
  }else{
-  withdrawalSubmitBtn.disabled=false;
-  withdrawalSubmitBtn.textContent='გატანის მოთხოვნის გაგზავნა';
-  withdrawalResult.textContent='გატანისთვის საჭიროა დადასტურებული საფულე.';
-  withdrawalResult.className='wallet-check-result';
+  withdrawalSubmitBtn.disabled=false;withdrawalSubmitBtn.textContent='გატანის მოთხოვნის გაგზავნა';
+  withdrawalResult.textContent='გატანისთვის საჭიროა დადასტურებული საფულე.';withdrawalResult.className='wallet-check-result';
  }
 }
 async function loadWithdrawalEligibility(){
- const box=$('withdrawalEligibility');
- if(!box)return;
- if(!currentUser||!supabaseClient){box.textContent='შედი ანგარიშში, რომ ნახო ხელმისაწვდომი სატესტო კრედიტები.';return;}
- box.textContent='სერვერი ამოწმებს უფლებამოსილებას…';
+ const box=$('withdrawalEligibility');if(!box)return;
+ if(!currentUser||!supabaseClient){box.textContent='შედი ანგარიშში, რომ ნახო შენი AUC ბალანსი.';return;}
+ box.textContent='სერვერი ამოწმებს ბალანსს…';
  try{
   const {data,error}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'get_withdrawal_eligibility'}});
-  if(error||!data?.ok)throw new Error(data?.error||error?.message||'უფლებამოსილების შემოწმება ვერ მოხერხდა.');
-  const e=data.eligibility||{};
-  const key=withdrawalType?.value==='game_winnings'?'game_winnings':'deposit_refund';
-  const item=e[key]||{};
-  const available=Math.max(0,Number(item.available)||0);
-  const verified=e.wallet_verified===true;
-  box.textContent=(verified?'✓ საფულე დადასტურებულია':'⚠ საფულე ჯერ არ არის დადასტურებული')+
-   ' · ხელმისაწვდომი '+(key==='game_winnings'?'წმინდა მოგება':'დეპოზიტის სატესტო დაბრუნება')+': '+available.toLocaleString(language==='ka'?'ka-GE':'en-US')+
-   ' DEMO_AUC. რეალურ ფულად არ ითვლება.';
+  if(error||!data?.ok)throw new Error(data?.error||error?.message||'ბალანსის შემოწმება ვერ მოხერხდა.');
+  const x=data.eligibility||{},free=Math.max(0,Number(x.free_spin?.balance)||0),available=Math.max(0,Number(x.withdrawable?.available)||0),verified=x.wallet_verified===true;
+  box.textContent=(verified?'✓ საფულე დადასტურებულია':'⚠ საფულე ჯერ არ არის დადასტურებული')+' · FREE SPIN: '+free+' (მხოლოდ თამაში) · შენი გასატანი AUC: '+available+'. FREE SPIN-ით მიღებული მოგება გასატან ბალანსს ემატება. დემო კრედიტები რეალური ფული არ არის.';
   if(withdrawalAUC)withdrawalAUC.max=String(available);
-  if(!verified||available<=1){withdrawalSubmitBtn.disabled=true;withdrawalSubmitBtn.textContent=verified?'ხელმისაწვდომი კრედიტი არ არის':'ჯერ დაადასტურე საფულე';}
-  else if(!activeWithdrawalRequest){withdrawalSubmitBtn.disabled=false;withdrawalSubmitBtn.textContent='სატესტო მოთხოვნის გაგზავნა';}
- }catch(error){console.warn('AUREON withdrawal eligibility:',error);box.textContent='უფლებამოსილების შემოწმება ვერ მოხერხდა. ახალი მოთხოვნა არ გაგზავნო — სცადე მოგვიანებით.';withdrawalSubmitBtn.disabled=true;}
+  if(!verified||available<1){withdrawalSubmitBtn.disabled=true;withdrawalSubmitBtn.textContent=verified?'გასატანი AUC არ არის':'ჯერ დაადასტურე საფულე';}
+  else if(!activeWithdrawalRequest){withdrawalSubmitBtn.disabled=false;withdrawalSubmitBtn.textContent='გატანის მოთხოვნის გაგზავნა';}
+ }catch(err){console.warn('AUREON withdrawal eligibility:',err);box.textContent='ბალანსის შემოწმება ვერ მოხერხდა. სცადე მოგვიანებით.';withdrawalSubmitBtn.disabled=true;}
 }
 async function loadWithdrawalRequests(){
  if(!currentUser||!supabaseClient){renderWithdrawalRequest(null);await loadWithdrawalEligibility();return;}
  try{
   const {data,error}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'get_withdrawal_requests'}});
   if(error||!data?.ok)throw new Error(data?.error||error?.message||'მოთხოვნების ისტორია ვერ ჩაიტვირთა.');
-  const requests=Array.isArray(data.requests)?data.requests:[];
-  const active=requests.find(r=>['pending','approved'].includes(r.status)&&r.request_type===(withdrawalType?.value||'deposit_refund'));
-  renderWithdrawalRequest(active||null);
-  await loadWithdrawalEligibility();
- }catch(error){console.warn('AUREON withdrawal history:',error);withdrawalResult.textContent='შენახული მოთხოვნის სტატუსის ჩატვირთვა ვერ მოხერხდა. ახალი მოთხოვნა არ გაგზავნო — სცადე განახლება.';withdrawalResult.className='wallet-check-result error';withdrawalSubmitBtn.disabled=true;}
+  const requests=Array.isArray(data.requests)?data.requests:[],active=requests.find(r=>['pending','approved'].includes(r.status));
+  renderWithdrawalRequest(active||null);await loadWithdrawalEligibility();
+ }catch(err){console.warn('AUREON withdrawal history:',err);withdrawalResult.textContent='შენახული მოთხოვნის სტატუსის ჩატვირთვა ვერ მოხერხდა. სცადე განახლება.';withdrawalResult.className='wallet-check-result error';withdrawalSubmitBtn.disabled=true;}
 }
-
 function updateWithdrawalEstimate(){
- const amount=Number(withdrawalAUC?.value||0);
- const valid=Number.isSafeInteger(amount)&&amount>1;
- const fee=valid?Math.round(amount*.01*100)/100:0;
- const net=valid?Math.round((amount-fee)*100)/100:0;
+ const amount=Number(withdrawalAUC?.value||0),valid=Number.isSafeInteger(amount)&&amount>=1;
+ const fee=valid?Math.max(.01,Math.round(amount*.01*100)/100):0,net=valid?Math.round((amount-fee)*100)/100:0;
  const money=n=>Number(n).toLocaleString(language==='ka'?'ka-GE':'en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
- $('withdrawalEstimate').textContent=valid?('მოთხოვნა: '+amount+' DEMO_AUC · 1% საკომისიო: '+money(fee)+' · წმინდა მოთხოვნა: '+money(net)+' DEMO_AUC'):'1% საკომისიო გამოითვლება მოთხოვნის გაგზავნისას.';
+ $('withdrawalEstimate').textContent=valid?('მოთხოვნა: '+amount+' AUC · 1% საკომისიო: '+money(fee)+' · წმინდა: '+money(net)+' AUC'):'მინიმალური მოთხოვნაა 1 AUC; საკომისიო 1%.';
  $('withdrawalWallet').textContent=linkedWalletAddress||'ჯერ არ არის მიბმული';
 }
 withdrawalAUC?.addEventListener('input',updateWithdrawalEstimate);
-withdrawalType?.addEventListener('change',()=>{updateWithdrawalEstimate();void loadWithdrawalRequests();});
 withdrawalSubmitBtn?.addEventListener('click',async()=>{
- if(activeWithdrawalRequest&&['pending','approved'].includes(activeWithdrawalRequest.status)){withdrawalResult.textContent='ამ ტიპის მოთხოვნა უკვე არსებობს და დამუშავებას ელოდება.';withdrawalSubmitBtn.disabled=true;return;}
+ if(activeWithdrawalRequest&&['pending','approved'].includes(activeWithdrawalRequest.status)){withdrawalResult.textContent='შენი გატანის მოთხოვნა უკვე არსებობს და ჯერ არ დასრულებულა.';withdrawalSubmitBtn.disabled=true;return;}
  if(!currentUser||!supabaseClient){withdrawalResult.textContent='ჯერ შედი AUREON ანგარიშში.';withdrawalResult.className='wallet-check-result error';return;}
  const amount=Number(withdrawalAUC.value);
- if(!Number.isSafeInteger(amount)||amount<=1){withdrawalResult.textContent='შეიყვანე მინიმუმ 2 მთელი AUC.';withdrawalResult.className='wallet-check-result error';return;}
+ if(!Number.isSafeInteger(amount)||amount<1){withdrawalResult.textContent='შეიყვანე მინიმუმ 1 მთელი AUC.';withdrawalResult.className='wallet-check-result error';return;}
  if(!linkedWalletAddress){withdrawalResult.textContent='ჯერ დააკავშირე და ხელმოწერით დაადასტურე საფულე.';withdrawalResult.className='wallet-check-result error';return;}
- withdrawalSubmitBtn.disabled=true;
- withdrawalResult.textContent='სერვერი ამოწმებს DEMO_AUC კრედიტებს და შენახულ საფულეს…';
- withdrawalResult.className='wallet-check-result';
+ withdrawalSubmitBtn.disabled=true;withdrawalResult.textContent='სერვერი ამოწმებს შენს გასატან ბალანსს და შენახულ საფულეს…';withdrawalResult.className='wallet-check-result';
  try{
-  const {data,error}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'create_withdrawal_request',requestType:withdrawalType.value,credits:amount}});
+  const {data,error}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'create_withdrawal_request',credits:amount}});
   if(error||!data?.ok)throw new Error(data?.error||error?.message||'მოთხოვნა ვერ შეიქმნა.');
   const r=data.request;
-  const money=n=>Number(n).toLocaleString(language==='ka'?'ka-GE':'en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-   withdrawalResult.textContent='სატესტო მოთხოვნა მიღებულია ✓ № '+r.request_id+' · მოთხოვნილი: '+r.credits_requested+' · საკომისიო: '+money(r.fee_credits)+' · წმინდა: '+money(r.credits_net)+' DEMO_AUC · გადარიცხვა არ შესრულებულა.';
+  withdrawalResult.textContent='სატესტო მოთხოვნა მიღებულია ✓ № '+r.request_id+' · მოთხოვნილი: '+r.credits_requested+' AUC · საკომისიო: '+withdrawalMoney(r.fee_credits)+' · წმინდა: '+withdrawalMoney(r.credits_net)+' AUC · გადარიცხვა არ შესრულებულა.';
   withdrawalResult.className='wallet-check-result success';
   activeWithdrawalRequest={id:r.request_id,request_type:r.request_type,credits_requested:r.credits_requested,fee_credits:r.fee_credits,credits_net:r.credits_net,status:r.status||'pending'};
-  withdrawalSubmitBtn.disabled=true;withdrawalSubmitBtn.textContent='მოთხოვნა უკვე არსებობს';
- }catch(error){
-  await loadWithdrawalRequests();
-  if(!activeWithdrawalRequest){withdrawalResult.textContent=error.message||'გატანის მოთხოვნა ვერ შესრულდა.';
-  withdrawalResult.className='wallet-check-result error';}
- }finally{if(!activeWithdrawalRequest||!['pending','approved'].includes(activeWithdrawalRequest.status)){withdrawalSubmitBtn.disabled=false;withdrawalSubmitBtn.textContent='გატანის მოთხოვნის გაგზავნა';}}
+  withdrawalSubmitBtn.disabled=true;withdrawalSubmitBtn.textContent='მოთხოვნა უკვე არსებობს';await loadWithdrawalEligibility();
+ }catch(err){await loadWithdrawalRequests();if(!activeWithdrawalRequest){withdrawalResult.textContent=err.message||'გატანის მოთხოვნა ვერ შესრულდა.';withdrawalResult.className='wallet-check-result error';}}
+ finally{if(!activeWithdrawalRequest||!['pending','approved'].includes(activeWithdrawalRequest.status)){withdrawalSubmitBtn.disabled=false;withdrawalSubmitBtn.textContent='გატანის მოთხოვნის გაგზავნა';}}
 });
-
 loadGameState();renderGrid(randomGrid());update();if(portalOpen)$('portalChoice').classList.add('show');window.addEventListener('pagehide',()=>{saveSelectedBet();saveGameState();});window.addEventListener('beforeunload',()=>{saveSelectedBet();saveGameState();});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){saveSelectedBet();saveGameState();}});
 })();
 </script>
