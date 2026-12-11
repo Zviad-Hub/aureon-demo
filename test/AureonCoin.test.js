@@ -85,4 +85,28 @@ describe("AureonCoin (AUC) — capped controlled issuance", function () {
       expect(token.interface.getFunction(fn)).to.equal(null);
     }
   });
+
+  it("rejects a zero-address treasury at deployment", async function () {
+    const [owner] = await ethers.getSigners();
+    const Token = await ethers.getContractFactory("AureonCoin");
+    await expect(Token.deploy(owner.address, ethers.ZeroAddress))
+      .to.be.revertedWithCustomError(Token, "ERC20InvalidReceiver")
+      .withArgs(ethers.ZeroAddress);
+  });
+
+  it("rejects a zero-address initial owner at deployment", async function () {
+    const [, treasury] = await ethers.getSigners();
+    const Token = await ethers.getContractFactory("AureonCoin");
+    await expect(Token.deploy(ethers.ZeroAddress, treasury.address))
+      .to.be.revertedWithCustomError(Token, "OwnableInvalidOwner")
+      .withArgs(ethers.ZeroAddress);
+  });
+
+  it("rejects minting to the zero address", async function () {
+    const { token, owner } = await deploy();
+    await expect(token.connect(owner).mint(ethers.ZeroAddress, parse("1")))
+      .to.be.revertedWithCustomError(token, "ERC20InvalidReceiver")
+      .withArgs(ethers.ZeroAddress);
+  });
+
 });
