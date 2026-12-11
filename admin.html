@@ -53,7 +53,7 @@ a{color:var(--cyan)}
 .donut-center{position:relative;z-index:1;text-align:center;font-size:11px;color:var(--muted)}
 .donut-center strong{display:block;color:#fff;font-size:18px}
 .donut-legend{font-size:11px;color:var(--muted);line-height:2}
-.table-wrap{overflow-x:auto}#activityList{max-height:380px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#37658b #0a1424}#activityList table thead th{position:sticky;top:0;z-index:2;background:#101d32;box-shadow:0 1px 0 rgba(85,230,255,.2)}#activityList table{min-width:620px}#activityList::-webkit-scrollbar{width:8px;height:8px}#activityList::-webkit-scrollbar-thumb{background:#37658b;border-radius:8px}#activityList::-webkit-scrollbar-track{background:#0a1424}
+.table-wrap{overflow-x:auto}.activity-tools{display:grid;grid-template-columns:minmax(190px,.8fr) minmax(240px,1.2fr);gap:10px;margin:12px 0}.activity-tools select,.activity-tools input{width:100%;min-width:0;padding:11px;border:1px solid #29415f;border-radius:10px;background:#080f1d;color:var(--text);font:inherit;font-size:12px}.activity-count{font-size:11px;color:var(--muted);margin:6px 2px}.activity-event{font-weight:650;color:#e8f5ff}.activity-sub{display:block;color:var(--muted);font-size:10px;margin-top:3px}.activity-pill{display:inline-block;padding:4px 8px;border-radius:999px;font-size:10px;border:1px solid #31506f;background:#10243a;color:#9deeff;white-space:nowrap}.activity-pill.win,.activity-pill.gift{border-color:#426b61;background:#102b2a;color:#77e5c2}.activity-pill.stake{border-color:#715c37;background:#2a2115;color:#f0c878}.activity-pill.withdraw{border-color:#66508f;background:#211b35;color:#c8b4ff}.activity-amount{font-weight:750;white-space:nowrap}.activity-amount.positive{color:var(--mint)}.activity-amount.negative{color:var(--red)}.activity-user{overflow-wrap:anywhere;min-width:170px}@media(max-width:760px){.activity-tools{grid-template-columns:1fr}}#activityList{max-height:380px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#37658b #0a1424}#activityList table thead th{position:sticky;top:0;z-index:2;background:#101d32;box-shadow:0 1px 0 rgba(85,230,255,.2)}#activityList table{min-width:620px}#activityList::-webkit-scrollbar{width:8px;height:8px}#activityList::-webkit-scrollbar-thumb{background:#37658b;border-radius:8px}#activityList::-webkit-scrollbar-track{background:#0a1424}
 table th{color:#8fa4c2;font-weight:600;padding:9px 6px;white-space:nowrap;vertical-align:middle}
 table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
 @media(max-width:760px){body{padding:16px 12px}.wrap{margin:4px auto}#adminTools{display:block}#adminTools>.panel{margin:12px 0}#dashboardStats{grid-template-columns:repeat(2,minmax(0,1fr))!important}.chart-grid{grid-template-columns:1fr}.panel{padding:15px}}
@@ -109,6 +109,14 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
   </section>
   <section class="panel" id="activity">
    <h2>ბოლო აქტივობები</h2>
+   <p>აქ ჩანს ბოლო ფინანსური და სათამაშო ჩანაწერები. ეს არის ისტორიის მოკლე მიმოხილვა — სრული არქივი ცალკე ანგარიშში იქნება.</p>
+   <div class="activity-tools">
+    <select id="activityTypeFilter" aria-label="აქტივობის ტიპის ფილტრი">
+     <option value="all">ყველა მოვლენა</option><option value="game">თამაშები — ფსონები და მოგებები</option><option value="deposit">დეპოზიტები</option><option value="gift">მისასალმებელი საჩუქრები</option><option value="withdrawal">გატანის მოთხოვნები</option><option value="other">სხვა</option>
+    </select>
+    <input id="activitySearch" type="search" placeholder="მოძებნე ელფოსტით ან ანგარიშის ID-ით" aria-label="მომხმარებლის ძებნა">
+   </div>
+   <div id="activityCount" class="activity-count">ჩანაწერები იტვირთება…</div>
    <div id="activityList" class="result">აქტივობები ჯერ არ ჩატვირთულა.</div>
   </section>
   <h2 id="system">Sepolia ტექნიკური შემოწმება</h2>
@@ -193,7 +201,46 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
   finally{$('loginBtn').disabled=false;}
  });
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
  const fmt=value=>Number(value||0).toLocaleString('en-US');
+ let allRecentActivity=[];
+ function activityKind(r){
+  const t=String(r.type||'').toLowerCase();
+  if(t.includes('withdrawal')||t.includes('refund')||t.includes('game_winnings_withdrawal'))return 'withdrawal';
+  if(t.includes('stake')||t.includes('winn')||t.includes('game'))return 'game';
+  if(t.includes('deposit')||t.includes('testnet_credit'))return 'deposit';
+  if(t.includes('welcome')||t.includes('gift'))return 'gift';
+  return 'other';
+ }
+ function activityLabel(r){
+  const t=String(r.type||'').toLowerCase();
+  if(t.includes('withdrawal')||t.includes('refund')){
+   const status=t.includes('pending')||String(r.description||'').includes('pending')?'მოლოდინში':t.includes('approved')?'დამტკიცებული':t.includes('rejected')?'უარყოფილი':'მოთხოვნა';
+   return {label:'გატანის მოთხოვნა',detail:status,kind:'withdraw'};
+  }
+  if(t.includes('stake'))return {label:'თამაშის ფსონი',detail:'კრედიტები დაიხარჯა',kind:'stake'};
+  if(t.includes('winn'))return {label:'თამაშის მოგება',detail:'კრედიტები მოიგო მოთამაშემ',kind:'win'};
+  if(t.includes('welcome')||t.includes('gift'))return {label:'მისასალმებელი საჩუქარი',detail:'ერთჯერადი ბონუსი · გასატანი არ არის',kind:'gift'};
+  if(t.includes('testnet_credit')||t.includes('deposit'))return {label:'სატესტო დეპოზიტი',detail:'DEMO კრედიტები',kind:'deposit'};
+  return {label:r.description||r.type||'სხვა მოვლენა',detail:'სისტემური ჩანაწერი',kind:'other'};
+ }
+ function renderRecentActivity(){
+  const filter=$('activityTypeFilter').value,query=$('activitySearch').value.trim().toLowerCase();
+  const rows=allRecentActivity.filter(r=>{
+   const user=(String(r.user_email||'')+' '+String(r.user_id||'')).toLowerCase();
+   return (filter==='all'||activityKind(r)===filter)&&(!query||user.includes(query));
+  });
+  $('activityCount').textContent='ნაჩვენებია '+rows.length+' / '+allRecentActivity.length+' ჩანაწერი · უახლესი ზემოთ';
+  $('activityList').innerHTML=rows.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th align="left">თარიღი</th><th align="left">მოვლენა</th><th align="right">კრედიტები</th><th align="left">მომხმარებელი</th></tr></thead><tbody>'+rows.map(r=>{
+   const info=activityLabel(r),amount=Number(r.amount||0),sign=amount>0?'+':'';
+   const email=r.user_email||'ელფოსტა მიუწვდომელია';
+   const shortId=r.user_id?String(r.user_id).slice(0,8)+'…':'—';
+   return '<tr><td style="white-space:nowrap">'+esc(new Date(r.created_at).toLocaleString())+'</td><td><span class="activity-pill '+info.kind+'">'+esc(info.label)+'</span><span class="activity-sub">'+esc(info.detail)+'</span></td><td align="right" class="activity-amount '+(amount>0?'positive':amount<0?'negative':'')+'">'+sign+fmt(amount)+'</td><td class="activity-user"><strong>'+esc(email)+'</strong><span class="activity-sub">'+esc(shortId)+'</span></td></tr>';
+  }).join('')+'</tbody></table></div>':'შერჩეული ფილტრით ჩანაწერი ვერ მოიძებნა.';
+ }
+ $('activityTypeFilter').addEventListener('change',renderRecentActivity);
+ $('activitySearch').addEventListener('input',renderRecentActivity);
+
  async function loadDashboard(){
   const btn=$('refreshDashboardBtn');btn.disabled=true;
   message('dashboardResult','სტატისტიკა იტვირთება…');
@@ -235,7 +282,8 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
    $('financeDonut').style.background='conic-gradient(var(--cyan) 0 '+stakePct+'%,var(--violet) '+stakePct+'% 100%)';
    $('financeTotal').textContent=fmt(combined);
    $('financeLegend').innerHTML='ფსონები: '+fmt(stakes)+'<br>მოგებები: '+fmt(winnings);
-   $('activityList').innerHTML=activity.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th align="left">თარიღი</th><th align="left">მოვლენა</th><th align="right">რაოდენობა</th><th align="left">მომხმარებელი</th></tr></thead><tbody>'+activity.map(r=>'<tr style="border-top:1px solid var(--line)"><td style="padding:8px 4px">'+esc(new Date(r.created_at).toLocaleString())+'</td><td>'+esc(r.description||r.type)+'</td><td align="right">'+fmt(r.amount)+'</td><td style="overflow-wrap:anywhere">'+esc(r.user_id)+'</td></tr>').join('')+'</tbody></table></div>':'აქტივობა ჯერ არ არის.';
+   allRecentActivity=activity;
+   renderRecentActivity();
    message('dashboardResult','განახლებულია: '+new Date(data.generatedAt).toLocaleString()+' · '+(data.notes?.finance||''),'success');
   }catch(err){message('dashboardResult','შეცდომა: '+err.message,'error');}
   finally{btn.disabled=false;}
