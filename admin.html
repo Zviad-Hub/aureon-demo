@@ -24,6 +24,16 @@
   </form>
   <div class="result" id="loginResult" role="status">შედი ადმინისტრატორის ანგარიშით.</div>
  </section>
+ <section class="panel" id="recoveryPanel" hidden>
+  <h2>ადმინისტრატორის ახალი პაროლი</h2>
+  <p>შეიყვანე ახალი პაროლი. აღდგენის ბმული მხოლოდ ადმინისტრატორის გვერდზე მუშაობს.</p>
+  <form id="recoveryForm">
+   <label for="newPassword">ახალი პაროლი</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required>
+   <label for="confirmPassword">გაიმეორე ახალი პაროლი</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required>
+   <button id="savePasswordBtn" type="submit">ახალი პაროლის შენახვა</button>
+  </form>
+  <div class="result" id="recoveryResult" role="status">შეიყვანე ახალი პაროლი.</div>
+ </section>
  <section class="panel" id="adminTools" hidden>
   <p id="adminIdentity"></p>
   <section class="panel">
@@ -63,6 +73,36 @@
  const client=cfg?.url&&cfg?.anonKey?window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
  const $=id=>document.getElementById(id);
  const message=(id,text,kind='')=>{$(id).textContent=text;$(id).className='result'+(kind?' '+kind:'');};
+ function showRecovery(){
+  $('loginPanel').hidden=true;
+  $('adminTools').hidden=true;
+  $('recoveryPanel').hidden=false;
+  message('recoveryResult','შეიყვანე ახალი პაროლი.');
+ }
+ if(client){
+  client.auth.onAuthStateChange((event)=>{
+   if(event==='PASSWORD_RECOVERY')showRecovery();
+  });
+ }
+ $('recoveryForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const password=$('newPassword').value;
+  const confirmation=$('confirmPassword').value;
+  if(password.length<8){message('recoveryResult','პაროლი მინიმუმ 8 სიმბოლოს უნდა შეიცავდეს.','error');return;}
+  if(password!==confirmation){message('recoveryResult','პაროლები ერთმანეთს არ ემთხვევა.','error');return;}
+  const button=$('savePasswordBtn');button.disabled=true;
+  message('recoveryResult','ახალი პაროლი ინახება…');
+  try{
+   const {error}=await client.auth.updateUser({password});
+   if(error)throw error;
+   $('newPassword').value='';$('confirmPassword').value='';
+   $('recoveryPanel').hidden=true;
+   message('loginResult','პაროლი წარმატებით განახლდა. ახლა შედი ადმინისტრატორის ახალი პაროლით.','success');
+   $('loginPanel').hidden=false;
+   await verifyAdmin();
+  }catch(err){message('recoveryResult','პაროლის განახლება ვერ მოხერხდა: '+(err.message||'უცნობი შეცდომა'),'error');}
+  finally{button.disabled=false;}
+ });
  async function verifyAdmin(){
   if(!client)return false;
   const {data:{session}}=await client.auth.getSession();
@@ -80,7 +120,7 @@
   const button=$('forgotPasswordBtn');button.disabled=true;
   message('loginResult','პაროლის აღდგენის ბმული იგზავნება…');
   try{
-   const redirectTo=new URL('./',window.location.href).href;
+   const redirectTo=new URL('admin.html',window.location.href).href;
    const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo});
    if(error)throw error;
    message('loginResult','თუ ეს ელფოსტა რეგისტრირებულია, აღდგენის ბმული გამოგზავნილია. გახსენი წერილი და ბმულით დაბრუნდი AUREON-ის მთავარ გვერდზე, სადაც ახალ პაროლს დააყენებ.','success');
