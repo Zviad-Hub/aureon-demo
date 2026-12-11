@@ -790,24 +790,8 @@ async function connectAureonWallet(){
  try{
   $('walletConnectBtn').disabled=true;
   $('walletStatus').textContent='საფულეს ვუკავშირდები…';
-  if(!provider&&selectedWalletChoice==='okx'){
-   $('walletStatus').textContent='OKX Wallet-ს ვუკავშირდები…';
-   const okxModule=await import('https://esm.sh/@okxconnect/universal-provider@1.9.1');
-   const OKXUniversalProvider=okxModule.OKXUniversalProvider||okxModule.default?.OKXUniversalProvider;
-   if(!OKXUniversalProvider)throw new Error('OKX Connect მოდული ვერ ჩაიტვირთა');
-   okxUniversalProvider=await OKXUniversalProvider.init({dappMetaData:{name:'AUREON',icon:'https://zviad-hub.github.io/aureon-demo/favicon.ico'}});
-   usingOkxUniversal=true;
-   let session=okxUniversalProvider.session;
-   let sessionAccounts=session?.namespaces?.eip155?.accounts||[];
-   if(!sessionAccounts.length){session=await okxUniversalProvider.connect({namespaces:{eip155:{chains:['eip155:11155111'],defaultChain:'11155111',methods:['eth_accounts','eth_chainId','personal_sign','eth_sendTransaction','wallet_switchEthereumChain','wallet_addEthereumChain'],events:['accountsChanged','chainChanged'],rpcMap:{'11155111':'https://ethereum-sepolia-rpc.publicnode.com'}}}});sessionAccounts=session?.namespaces?.eip155?.accounts||[];}
-   const first=sessionAccounts.find(x=>x.startsWith('eip155:11155111:'))||sessionAccounts[0];
-   const address=first?.split(':').pop();
-   if(!address)throw new Error('OKX-მა მისამართი არ დააბრუნა');
-   provider={request:(args)=>okxUniversalProvider.request(args,'eip155:11155111'),on:(event,handler)=>okxUniversalProvider.on?.(event,handler),disconnect:()=>okxUniversalProvider.disconnect()};
-   activeWalletProvider=provider;
-   renderWallet(address,11155111);
-   $('walletConnectBtn').disabled=true;
-  }
+  // Remote wallets, including OKX, use the player-and-tab-scoped WalletConnect store.
+  // This prevents the OKX SDK's shared persisted session from leaking across AUREON accounts.
   if(!provider){
    // QR is only used after the user explicitly selects WalletConnect.
    if(!walletConnectProvider){
@@ -972,32 +956,7 @@ async function restoreSavedWalletConnection(){
    }catch(error){console.warn('AUREON WalletConnect restore:',error);}
   }
 
-  // 3) Rehydrate an OKX Connect session too, regardless of the saved type hint.
-  if(savedType==='okxconnect'||!activeWalletProvider){
-   try{
-    const okxModule=await import('https://esm.sh/@okxconnect/universal-provider@1.9.1');
-    const OKXUniversalProvider=okxModule.OKXUniversalProvider||okxModule.default?.OKXUniversalProvider;
-    if(OKXUniversalProvider){
-     if(!okxUniversalProvider){
-      okxUniversalProvider=await OKXUniversalProvider.init({dappMetaData:{name:'AUREON',icon:'https://zviad-hub.github.io/aureon-demo/favicon.ico'}});
-     }
-     const session=okxUniversalProvider.session;
-     let accounts=caipAccounts(session);
-     if(!accounts.length&&typeof okxUniversalProvider.request==='function'){
-      try{accounts=await okxUniversalProvider.request({method:'eth_accounts'},'eip155:11155111');}catch(e){}
-     }
-     if(matchesSaved(accounts)){
-      const raw=accounts.find(a=>{
-       const value=String(a).includes(':')?String(a).split(':').pop():String(a);
-       return value.toLowerCase()===restoreAddress.toLowerCase();
-      });
-      const address=String(raw).includes(':')?String(raw).split(':').pop():String(raw);
-      const provider={request:(args)=>okxUniversalProvider.request(args,'eip155:11155111'),on:(event,handler)=>okxUniversalProvider.on?.(event,handler),disconnect:()=>okxUniversalProvider.disconnect()};
-      if(activate(provider,address,11155111,'okxconnect','შენახული OKX სესია აღდგენილია'))return;
-     }
-    }
-   }catch(error){console.warn('AUREON OKX restore:',error);}
-  }
+
  }catch(error){console.warn('AUREON wallet session restore:',error);}
  finally{
   walletRestoreInProgress=false;
