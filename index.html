@@ -1302,17 +1302,20 @@ function startReelMotion(){
   for(let i=0;i<8;i++)track.appendChild(createMotionCell(randomMotionSymbol(),width,height));
   column.appendChild(track);
   layer.appendChild(column);
-  columns.push({track,width,height,step,offset:step*3,speed:step*7.2});
+  columns.push({track,width,height,step,offset:step*3,speed:step*7.2,startAt:c*95,started:false});
  }
  root.appendChild(layer);
  columns.forEach(col=>{col.track.style.transform='translate3d(0,'+(-col.offset)+'px,0)';});
- let active=true,lastFrame=0,rafId=0,stopped=false;
+ let active=true,lastFrame=0,rafId=0,stopped=false,elapsed=0;
  const tick=now=>{
   if(!active)return;
   if(!lastFrame)lastFrame=now;
   const dt=Math.min(40,now-lastFrame);
   lastFrame=now;
+  elapsed+=dt;
   columns.forEach(col=>{
+   if(elapsed<col.startAt)return;
+   col.started=true;
    col.offset-=col.speed*dt/1000;
    while(col.offset<=0){
     col.offset+=col.step;
@@ -1331,18 +1334,21 @@ function startReelMotion(){
    const finishes=columns.map((col,c)=>{
     for(let r=2;r>=0;r--)col.track.insertBefore(createMotionCell(finalGrid[r][c],col.width,col.height),col.track.firstElementChild);
     const from=-col.offset;
-    const duration=1050+c*190;
+    const duration=1000;
+    const delay=c*115;
     if(typeof col.track.animate==='function'){
      const animation=col.track.animate([
       {transform:'translate3d(0,'+from+'px,0)'},
       {transform:'translate3d(0,5px,0)',offset:.92},
       {transform:'translate3d(0,0,0)'}
-     ],{duration,easing:'cubic-bezier(.18,.68,.22,1)',fill:'forwards'});
+     ],{duration,delay,easing:'cubic-bezier(.18,.68,.22,1)',fill:'forwards'});
      return animation.finished.catch(()=>{});
     }
-    col.track.style.transition='transform '+duration+'ms cubic-bezier(.18,.68,.22,1)';
-    requestAnimationFrame(()=>{col.track.style.transform='translate3d(0,0,0)';});
-    return new Promise(resolve=>setTimeout(resolve,duration+30));
+    col.track.style.transition='transform '+duration+'ms '+ 'cubic-bezier(.18,.68,.22,1)';
+    return new Promise(resolve=>{
+     setTimeout(()=>{col.track.style.transform='translate3d(0,0,0)';},delay);
+     setTimeout(resolve,delay+duration+30);
+    });
    });
    await Promise.all(finishes);
    layer.remove();
