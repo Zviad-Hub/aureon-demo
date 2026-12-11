@@ -518,20 +518,8 @@ Deno.serve(async (req: Request) => {
       if (!walletLink?.wallet_address) {
         return json({ error: "ჯერ დაადასტურე საფულის მფლობელობა AUREON ანგარიშში." }, 403);
       }
-      const { data: activeRequest, error: activeRequestError } = await admin.from("aureon_withdrawal_requests")
-        .select("id,request_type,credits_requested,fee_credits,credits_net,status,created_at")
-        .eq("user_id", userId)
-        .in("status", ["pending", "approved"])
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (activeRequestError) {
-        console.error("active withdrawal lookup:", activeRequestError);
-        return json({ error: "არსებული მოთხოვნის შემოწმება ვერ მოხერხდა. ახალი მოთხოვნა არ შექმნილა." }, 500);
-      }
-      if (activeRequest) {
-        return json({ ok: false, existingRequest: activeRequest, error: "ამ ტიპის გატანის მოთხოვნა უკვე არსებობს და ჯერ დამუშავებული არ არის." }, 409);
-      }
+      // Multiple approved requests are allowed. The database RPC atomically reserves
+      // the cumulative amount and rejects requests exceeding the remaining balance.
       const { data: request, error: requestError } = await admin.rpc("create_aureon_withdrawal_request", {
         p_user_id: userId,
         p_request_type: requestType,
