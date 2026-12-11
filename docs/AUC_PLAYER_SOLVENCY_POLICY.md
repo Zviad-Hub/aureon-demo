@@ -142,3 +142,13 @@ The Sepolia demo remains separate. Real payouts remain disabled. No production A
 ## 10. Important limitation
 
 This policy is designed to keep ordinary gameplay running by funding the prize bankroll in advance, automatically replenishing it, and limiting new-round exposure to verified funds. It does not promise unlimited betting, uninterrupted cash-prize mode under every conceivable funding failure, token market value, exchange liquidity, or legal permissibility. Player liabilities, game prize funding, operating funds, and DEX liquidity are separate pools and must be reported separately.
+
+
+### Concurrent withdrawal requests — database guard
+
+The proposed migration `20261211_aureon_global_withdrawal_reservations.sql` adds a short transaction-scoped global advisory lock around withdrawal creation, followed by the existing per-player lock and row lock. Concurrent requests from different players are therefore serialized only during the small reservation transaction; each request is still validated against that player's own unreserved balance and then committed independently. The insert and the existing payout-job enqueue trigger remain in the same database transaction.
+
+The migration also adds an aggregate, service-role-only summary of outstanding DEMO_AUC withdrawal requests and supporting partial indexes. This summary is an operational view of demo-credit obligations only. It is **not** proof of a real-token treasury reserve, ETH liquidity, or a guarantee that on-chain transfers can be executed.
+
+Before production payouts are enabled, a separate on-chain-backed reserve ledger must be introduced with a verified asset denomination and conversion/quote policy. It must atomically reserve the actual net payout asset across all players, enforce configured daily/per-transaction limits, and reconcile against the treasury balance. Client-generated idempotency keys must also be wired end-to-end so a network retry cannot accidentally create a second request. Those production funding and idempotency gates remain open; this migration does not enable payouts or alter existing player balances.
+
