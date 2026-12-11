@@ -58,6 +58,27 @@ table th{color:#8fa4c2;font-weight:600;padding:9px 6px;white-space:nowrap;vertic
 table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
 @media(max-width:760px){body{padding:16px 12px}.wrap{margin:4px auto}#adminTools{display:block}#adminTools>.panel{margin:12px 0}#dashboardStats{grid-template-columns:repeat(2,minmax(0,1fr))!important}.chart-grid{grid-template-columns:1fr}.panel{padding:15px}}
 
+
+ .withdrawal-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px}
+ .withdrawal-card{min-width:0;padding:15px;border:1px solid rgba(85,230,255,.2);border-radius:14px;background:linear-gradient(145deg,#101f36,#0a1425);box-shadow:0 8px 22px rgba(0,0,0,.16)}
+ .withdrawal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+ .withdrawal-email{font-size:13px;font-weight:750;color:#e9f8ff;overflow-wrap:anywhere}
+ .withdrawal-date{font-size:10px;color:var(--muted);margin-top:5px}
+ .withdrawal-status{flex:none;font-size:10px;padding:5px 8px;border-radius:999px;border:1px solid #49617e;background:#14243b;color:#c6d8ee}
+ .withdrawal-status.pending{border-color:#806a3e;background:#2a2418;color:#f1d28c}
+ .withdrawal-status.approved,.withdrawal-status.paid{border-color:#367b68;background:#102b28;color:#7be5c2}
+ .withdrawal-status.rejected,.withdrawal-status.cancelled{border-color:#82485a;background:#301b27;color:#ff9eae}
+ .withdrawal-type{font-size:12px;color:#a9c5df;margin-top:13px}
+ .withdrawal-metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+ .withdrawal-metrics>div{padding:10px;border:1px solid rgba(86,129,177,.17);border-radius:10px;background:#091321;min-width:0}
+ .withdrawal-metrics span,.withdrawal-wallet>span{display:block;font-size:10px;color:var(--muted);margin-bottom:5px}
+ .withdrawal-metrics strong{font-size:17px;color:var(--cyan);overflow-wrap:anywhere}
+ .withdrawal-wallet{margin-top:12px;padding:10px;border-radius:10px;background:#091321;border:1px solid rgba(86,129,177,.14)}
+ .withdrawal-wallet code{display:block;color:#c7d9ed;font-size:11px;overflow-wrap:anywhere;word-break:break-all}
+ .withdrawal-actions{display:flex;gap:9px;margin-top:13px}
+ .withdrawal-actions button{flex:1;width:auto;margin:0;padding:11px 8px;font-size:12px}
+ @media(max-width:420px){.withdrawal-card{padding:12px}.withdrawal-metrics strong{font-size:15px}.withdrawal-actions{gap:7px}.withdrawal-actions button{font-size:11px}}
+
 </style>
 </head>
 <body>
@@ -260,7 +281,7 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
    ];
    $('dashboardStats').innerHTML=cards.map(([label,value])=>'<div class="result"><div>'+esc(label)+'</div><strong style="display:block;color:var(--gold);font-size:22px;margin-top:5px">'+fmt(value)+'</strong></div>').join('');
    const requests=data.withdrawals||[];
-   $('withdrawalList').innerHTML=requests.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th align="left">თარიღი</th><th align="left">მოთამაშე</th><th align="left">ტიპი</th><th align="right">მოთხოვნა</th><th align="right">სუფთა</th><th align="left">სტატუსი</th><th align="left">საფულე</th><th>მართვა</th></tr></thead><tbody>'+requests.map(r=>'<tr style="border-top:1px solid var(--line)"><td style="padding:8px 4px">'+esc(new Date(r.created_at).toLocaleString())+'</td><td>'+esc(r.user_email||r.user_id)+'</td><td>'+esc(r.request_type==='game_winnings'?'თამაშის წმინდა მოგება':'დეპოზიტის დაბრუნება')+'</td><td align="right">'+fmt(r.credits_requested)+'</td><td align="right">'+fmt(r.credits_net)+'</td><td>'+esc(r.status)+'</td><td style="overflow-wrap:anywhere">'+esc(r.wallet_address)+'</td><td>'+(r.status==='pending'?'<button type="button" data-withdrawal-action="approved" data-request-id="'+esc(r.id)+'" style="width:auto;margin:2px;padding:6px 8px">დამტკიცება</button><button type="button" class="secondary" data-withdrawal-action="rejected" data-request-id="'+esc(r.id)+'" style="width:auto;margin:2px;padding:6px 8px">უარყოფა</button>':'—')+'</td></tr>').join('')+'</tbody></table></div>':'მოთხოვნები ჯერ არ არის.';
+    $('withdrawalList').innerHTML=requests.length?'<div class="withdrawal-cards">'+requests.map(r=>'<article class="withdrawal-card"><div class="withdrawal-head"><div><div class="withdrawal-email">'+esc(r.user_email||r.user_id)+'</div><div class="withdrawal-date">'+esc(new Date(r.created_at).toLocaleString())+'</div></div><span class="withdrawal-status '+esc(r.status)+'">'+esc(r.status)+'</span></div><div class="withdrawal-type">'+esc(r.request_type==='game_winnings'?'თამაშის წმინდა მოგება':'დეპოზიტის დაბრუნება')+'</div><div class="withdrawal-metrics"><div><span>მოთხოვნა</span><strong>'+fmt(r.credits_requested)+' AUC</strong></div><div><span>საკომისიოს შემდეგ</span><strong>'+fmt(r.credits_net)+' AUC</strong></div></div><div class="withdrawal-wallet"><span>მიმღების საფულე</span><code>'+esc(r.wallet_address)+'</code></div>'+(r.status==='pending'?'<div class="withdrawal-actions"><button type="button" data-withdrawal-action="approved" data-request-id="'+esc(r.id)+'">დამტკიცება</button><button type="button" class="secondary" data-withdrawal-action="rejected" data-request-id="'+esc(r.id)+'">უარყოფა</button></div>':'')+'</article>').join('')+'</div>':'მოთხოვნები ჯერ არ არის.';
    const activity=data.recentActivity||[];
    // Charts use only the ledger rows returned by the server; no synthetic financial values.
    const byDay={};
