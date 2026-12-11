@@ -79,6 +79,10 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
  .withdrawal-audit strong{color:#7be5c2}
  .withdrawal-audit-note{display:block;margin-top:4px;color:#d4deec;overflow-wrap:anywhere}
 
+
+   .withdrawal-audit-details{margin-top:4px;font-size:11px;color:var(--muted)}
+   .withdrawal-audit-details summary{cursor:pointer;color:var(--gold);font-weight:600;list-style-position:inside}
+   .withdrawal-audit-details>div{margin-top:6px;line-height:1.5;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -125,7 +129,7 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
   </section>
   <section class="panel" id="withdrawals">
    <h2>გატანის მოთხოვნები</h2>
-   <p>აქ ჩანს მოთხოვნები და მათი სტატუსი. ამჟამად ეს არის სატესტო რიგი — რეალური გადახდა/ავტომატური დამტკიცება გამორთულია.</p>
+   <p>გატანის მოთხოვნები და მათი სტატუსები. მოთხოვნები მოწმდება და ავტომატურად მტკიცდება; რეალური გადარიცხვა გამორთულია.</p>
    <div id="withdrawalList" class="result">მოთხოვნები ჯერ არ ჩატვირთულა.</div>
   </section>
   <section class="panel" id="activity">
@@ -281,7 +285,7 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
    ];
    $('dashboardStats').innerHTML=cards.map(([label,value])=>'<div class="result"><div>'+esc(label)+'</div><strong style="display:block;color:var(--gold);font-size:22px;margin-top:5px">'+fmt(value)+'</strong></div>').join('');
    const requests=data.withdrawals||[];
-    $('withdrawalList').innerHTML=requests.length?'<div class="withdrawal-table-wrap"><table class="withdrawal-table"><thead><tr><th>თარიღი</th><th>მოთამაშე</th><th>ტიპი</th><th style="text-align:right">მოთხოვნა</th><th style="text-align:right">სუფთა</th><th>სტატუსი</th><th>საფულე</th><th>მართვა</th></tr></thead><tbody>'+requests.map(r=>'<tr><td class="withdrawal-date">'+esc(new Date(r.created_at).toLocaleString())+'</td><td><div class="withdrawal-email">'+esc(r.user_email||r.user_id)+'</div></td><td class="withdrawal-type">'+esc(r.request_type==='game_winnings'?'თამაშის წმინდა მოგება':'დეპოზიტის დაბრუნება')+'</td><td class="withdrawal-amount">'+fmt(r.credits_requested)+' AUC</td><td class="withdrawal-amount">'+fmt(r.credits_net)+' AUC</td><td><span class="withdrawal-status '+esc(r.status)+'">'+esc(r.status)+'</span></td><td class="withdrawal-wallet">'+esc(r.wallet_address)+'</td><td>'+(r.status==='pending'?'<div class="withdrawal-actions"><button type="button" data-withdrawal-action="approved" data-request-id="'+esc(r.id)+'">დამტკიცება</button><button type="button" class="secondary" data-withdrawal-action="rejected" data-request-id="'+esc(r.id)+'">უარყოფა</button></div>':'<div class="withdrawal-audit"><strong>დამუშავებულია</strong><br>'+esc(r.processed_at?new Date(r.processed_at).toLocaleString():'დრო მიუწვდომელია')+'<br>ადმინისტრატორი: '+esc(r.processed_by_email||r.processed_by||'მიუწვდომელია')+(r.admin_note?'<span class="withdrawal-audit-note">შენიშვნა: '+esc(r.admin_note)+'</span>':'')+'</div>')+'</td></tr>').join('')+'</tbody></table></div>':'მოთხოვნები ჯერ არ არის.';
+    $('withdrawalList').innerHTML=requests.length?'<div class="withdrawal-table-wrap"><table class="withdrawal-table"><thead><tr><th>თარიღი</th><th>მოთამაშე</th><th>ტიპი</th><th style="text-align:right">მოთხოვნა</th><th style="text-align:right">სუფთა</th><th>სტატუსი</th><th>საფულე</th><th>მართვა</th></tr></thead><tbody>'+requests.map(r=>'<tr><td class="withdrawal-date">'+esc(new Date(r.created_at).toLocaleString())+'</td><td><div class="withdrawal-email">'+esc(r.user_email||r.user_id)+'</div></td><td class="withdrawal-type">'+esc(r.request_type==='game_winnings'?'თამაშის წმინდა მოგება':'დეპოზიტის დაბრუნება')+'</td><td class="withdrawal-amount">'+fmt(r.credits_requested)+' AUC</td><td class="withdrawal-amount">'+fmt(r.credits_net)+' AUC</td><td><span class="withdrawal-status '+esc(r.status)+'">'+esc(r.status)+'</span></td><td class="withdrawal-wallet">'+esc(r.wallet_address)+'</td><td>'+(r.status==='pending'?'<div class="withdrawal-actions"><button type="button" data-withdrawal-action="approved" data-request-id="'+esc(r.id)+'">დამტკიცება</button><button type="button" class="secondary" data-withdrawal-action="rejected" data-request-id="'+esc(r.id)+'">უარყოფა</button></div>':'<div class="withdrawal-audit"><strong>'+(r.status==='approved'?'ავტომატურად დამტკიცდა':r.status==='paid'?'გადახდილია':r.status==='rejected'?'უარყოფილია':r.status==='cancelled'?'გაუქმებულია':'დამუშავებულია')+'</strong><details class="withdrawal-audit-details"><summary>დეტალები</summary><div>'+esc(r.processed_at?new Date(r.processed_at).toLocaleString():'დრო მიუწვდომელია')+'<br>ადმინისტრატორი: '+esc(r.processed_by_email||r.processed_by||'მიუწვდომელია')+(r.admin_note?'<span class="withdrawal-audit-note">შენიშვნა: '+esc(r.admin_note)+'</span>':'')+'</div></details></div>')+'</td></tr>').join('')+'</tbody></table></div>':'მოთხოვნები ჯერ არ არის.';
    const activity=data.recentActivity||[];
    // Charts use only the ledger rows returned by the server; no synthetic financial values.
    const byDay={};
