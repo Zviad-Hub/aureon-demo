@@ -125,3 +125,10 @@ Deno.test("player claims can only be paid from their separately reserved backing
   assertEquals(next.playerLiability, 7500);
   assertThrows(() => payPlayerClaim(fundedState({ playerPayoutReserve: 1000 }), 2500));
 });
+
+Deno.test("does not accept new rounds while existing player claims are underfunded", () => {
+  assertThrows(() => reserveRoundExposure(
+    fundedState({ playerPayoutReserve: 9000, playerLiability: 10000 }),
+    100,
+  ));
+});
