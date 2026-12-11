@@ -574,7 +574,7 @@ body[data-world="2"]{
   <div class="deposit-balance">დადასტურებული სატესტო AUC: <strong id="depositCreditBalance">0</strong></div>
  </div>
  <div class="wallet-check" id="withdrawalPanel">
-  <div class="deposit-heading withdrawal-panel-heading">გატანის მოთხოვნა · Sepolia სატესტო ქსელი</div>
+  <div class="deposit-heading withdrawal-panel-heading">DEMO_AUC სატესტო კრედიტების მოთხოვნა</div>
   <p class="wallet-foot">ეს არის DEMO_AUC სატესტო კრედიტების აღრიცხვა და არა რეალური ფულის გატანა. მოთხოვნა გამოიყენება მხოლოდ სატესტო პროცესის შესამოწმებლად; ავტომატური გადახდა გამორთულია.</p>
   <div class="wallet-foot" id="withdrawalEligibility" role="status" aria-live="polite">ხელმისაწვდომი სატესტო კრედიტები იტვირთება…</div>
   <label for="withdrawalType">გატანის ტიპი</label>
@@ -582,7 +582,7 @@ body[data-world="2"]{
    <option value="deposit_refund">ჩემი დადასტურებული დეპოზიტის დაბრუნება</option>
    <option value="game_winnings">თამაშის წმინდა მოგება — მოგებები მინუს ფსონები</option>
   </select>
-  <label for="withdrawalAUC">მოთხოვნილი AUC</label>
+  <label for="withdrawalAUC">მოთხოვნილი DEMO_AUC</label>
   <input id="withdrawalAUC" class="wallet-check-input" type="number" min="2" step="1" inputmode="numeric" placeholder="მაგ. 100">
   <div class="wallet-foot" id="withdrawalEstimate">1% საკომისიო გამოითვლება მოთხოვნის გაგზავნისას.</div>
   <div class="wallet-foot">მიმღები საფულე: <strong id="withdrawalWallet">ჯერ არ არის მიბმული</strong></div>
@@ -1250,7 +1250,7 @@ function applyAureonLanguage(){
  if(walletFoot[2])walletFoot[2].textContent=en?footEn[2]:footKa[2];
  const labels=[
   ['label[for="withdrawalType"]',en?'Withdrawal type':'გატანის ტიპი'],
-  ['label[for="withdrawalAUC"]',en?'Requested AUC':'მოთხოვნილი AUC'],
+  ['label[for="withdrawalAUC"]',en?'Requested AUC':'მოთხოვნილი DEMO_AUC'],
   ['label[for="sepoliaTxHash"]',en?'Sepolia transaction hash':'Sepolia ტრანზაქციის Hash'],
   ['label[for="treasuryTxHash"]',en?'AUREON test treasury transaction hash':'AUREON-ის სატესტო სახაზინო გადარიცხვის Hash'],
   ['#sepoliaCheckResult',en?'Technical transaction check on Sepolia.':'Sepolia ტრანზაქციის ტექნიკური შემოწმება.'],
@@ -1258,7 +1258,7 @@ function applyAureonLanguage(){
   ['#walletOwnershipResult',en?'Press Verify and follow the request shown in your wallet. No funds will be transferred.':'დააჭირე დადასტურებას და მიჰყევი საფულის ეკრანზე გამოჩენილ მოთხოვნებს. თანხა არ გადაირიცხება.'],
   ['#depositResult',en?'Connect and verify your wallet before adding AUC.':'დაუკავშირე და დაადასტურე შენი საფულე შევსებამდე.'],
   ['#withdrawalResult',en?'A verified wallet is required for withdrawals.':'გატანისთვის საჭიროა დადასტურებული საფულე.'],
-  ['.withdrawal-panel-heading',en?'Withdrawal request · Sepolia test network':'გატანის მოთხოვნა · Sepolia სატესტო ქსელი'],
+  ['.withdrawal-panel-heading',en?'Withdrawal request · Sepolia test network':'DEMO_AUC სატესტო კრედიტების მოთხოვნა'],
   ['#walletSavedLinkStatus',en?'Sign in to check your saved wallet.':'შენახული საფულის შესამოწმებლად შედი ანგარიშში.'],
   ['#closeBigWin',en?'Continue':'გაგრძელება'],
   ['#bigWinSubtitle',en?'The treasure is yours!':'საგანძური შენია!'],
@@ -1654,7 +1654,7 @@ function renderWithdrawalRequest(request){
  if(activeWithdrawalRequest){
   const r=activeWithdrawalRequest;
   const statusLabels={pending:'მოლოდინში',approved:'დამტკიცებულია',paid:'გადახდილია',rejected:'უარყოფილია',cancelled:'გაუქმებულია'};
-  withdrawalResult.textContent='არსებული მოთხოვნა № '+r.id+' · მოთხოვნილი: '+r.credits_requested+' AUC · საკომისიო: '+withdrawalMoney(r.fee_credits)+' · წმინდა: '+withdrawalMoney(r.credits_net)+' AUC · სტატუსი: '+(statusLabels[r.status]||r.status)+'. თანხა ჯერ არ გადარიცხულა, თუ სტატუსი „გადახდილია“ არ არის.';
+  withdrawalResult.textContent='არსებული მოთხოვნა № '+r.id+' · მოთხოვნილი: '+r.credits_requested+' DEMO_AUC · საკომისიო: '+withdrawalMoney(r.fee_credits)+' · წმინდა: '+withdrawalMoney(r.credits_net)+' DEMO_AUC · სტატუსი: '+(statusLabels[r.status]||r.status)+'. თანხა ჯერ არ გადარიცხულა, თუ სტატუსი „გადახდილია“ არ არის.';
   withdrawalResult.className='wallet-check-result '+(['pending','approved'].includes(r.status)?'success':'');
   withdrawalSubmitBtn.disabled=['pending','approved'].includes(r.status);
   if(withdrawalSubmitBtn.disabled)withdrawalSubmitBtn.textContent='მოთხოვნა უკვე არსებობს';
@@ -1705,7 +1705,7 @@ function updateWithdrawalEstimate(){
  const fee=valid?Math.round(amount*.01*100)/100:0;
  const net=valid?Math.round((amount-fee)*100)/100:0;
  const money=n=>Number(n).toLocaleString(language==='ka'?'ka-GE':'en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
- $('withdrawalEstimate').textContent=valid?('მოთხოვნა: '+amount+' AUC · 1% საკომისიო: '+money(fee)+' · წმინდა მოთხოვნა: '+money(net)+' AUC'):'1% საკომისიო გამოითვლება მოთხოვნის გაგზავნისას.';
+ $('withdrawalEstimate').textContent=valid?('მოთხოვნა: '+amount+' DEMO_AUC · 1% საკომისიო: '+money(fee)+' · წმინდა მოთხოვნა: '+money(net)+' DEMO_AUC'):'1% საკომისიო გამოითვლება მოთხოვნის გაგზავნისას.';
  $('withdrawalWallet').textContent=linkedWalletAddress||'ჯერ არ არის მიბმული';
 }
 withdrawalAUC?.addEventListener('input',updateWithdrawalEstimate);
@@ -1717,7 +1717,7 @@ withdrawalSubmitBtn?.addEventListener('click',async()=>{
  if(!Number.isSafeInteger(amount)||amount<=1){withdrawalResult.textContent='შეიყვანე მინიმუმ 2 მთელი AUC.';withdrawalResult.className='wallet-check-result error';return;}
  if(!linkedWalletAddress){withdrawalResult.textContent='ჯერ დააკავშირე და ხელმოწერით დაადასტურე საფულე.';withdrawalResult.className='wallet-check-result error';return;}
  withdrawalSubmitBtn.disabled=true;
- withdrawalResult.textContent='სერვერი ამოწმებს უფლებამოსილ AUC და შენახულ საფულეს…';
+ withdrawalResult.textContent='სერვერი ამოწმებს DEMO_AUC კრედიტებს და შენახულ საფულეს…';
  withdrawalResult.className='wallet-check-result';
  try{
   const {data,error}=await supabaseClient.functions.invoke('hyper-function',{body:{action:'create_withdrawal_request',requestType:withdrawalType.value,credits:amount}});
