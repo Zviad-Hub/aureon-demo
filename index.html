@@ -769,6 +769,9 @@ function syncRememberDevicePreference(){const remember=shouldRememberDevice();co
 $('rememberDevice')?.addEventListener('change',()=>{const remember=$('rememberDevice').checked;try{if(remember)localStorage.setItem(REMEMBER_DEVICE_KEY,'1');else localStorage.removeItem(REMEMBER_DEVICE_KEY);}catch(e){console.warn('AUREON remember-device preference:',e);}syncRememberDevicePreference();});
 try{$('rememberDevice').checked=localStorage.getItem(REMEMBER_DEVICE_KEY)==='1';}catch(e){}
 async function connectAureonWallet(){
+ const walletOwnerUserId=currentUser?.id||null;
+ if(!walletOwnerUserId){$('walletStatus').textContent='საფულის დასაკავშირებლად ჯერ შედი AUREON ანგარიშში.';return;}
+ const walletEventIsCurrent=()=>!!walletOwnerUserId&&currentUser?.id===walletOwnerUserId;
  usingOkxUniversal=false;
  const findInjected=(kind)=>discoveredWalletProviders.find(x=>{
   const n=String(x.info?.name||'').toLowerCase();
@@ -822,15 +825,16 @@ async function connectAureonWallet(){
      walletModal.__aureonConnectFirst=true;
     }
     walletConnectProvider.on('accountsChanged',async accounts=>{
-     if(provider!==walletConnectProvider)return;
+     if(!walletEventIsCurrent()||provider!==activeWalletProvider||provider!==walletConnectProvider)return;
      if(!accounts?.length){renderWallet(null,null);return;}
      const chain=await walletConnectProvider.request({method:'eth_chainId'});
+     if(!walletEventIsCurrent()||provider!==activeWalletProvider)return;
      renderWallet(accounts[0],chain);
     });
     walletConnectProvider.on('chainChanged',chain=>{
-     if(provider===walletConnectProvider&&connectedWallet)renderWallet(connectedWallet,chain);
+     if(walletEventIsCurrent()&&provider===activeWalletProvider&&provider===walletConnectProvider&&connectedWallet)renderWallet(connectedWallet,chain);
     });
-    walletConnectProvider.on('disconnect',()=>{if(provider===walletConnectProvider)renderWallet(null,null);});
+    walletConnectProvider.on('disconnect',()=>{if(walletEventIsCurrent()&&provider===activeWalletProvider&&provider===walletConnectProvider)renderWallet(null,null);});
    }
    provider=walletConnectProvider;
    const existingWcAccounts=[...(provider.accounts||[]),...(provider.session?.namespaces?.eip155?.accounts||[])];
@@ -847,12 +851,13 @@ async function connectAureonWallet(){
   renderWallet(accounts[0],chainId);
   if(injected){
    provider.on?.('accountsChanged',async a=>{
-    if(provider!==activeWalletProvider)return;
+    if(!walletEventIsCurrent()||provider!==activeWalletProvider)return;
     if(!a||!a.length){renderWallet(null,null);return;}
     const c=await provider.request({method:'eth_chainId'});
+    if(!walletEventIsCurrent()||provider!==activeWalletProvider)return;
     renderWallet(a[0],c);
    });
-   provider.on?.('chainChanged',c=>{if(provider===activeWalletProvider&&connectedWallet)renderWallet(connectedWallet,c);});
+   provider.on?.('chainChanged',c=>{if(walletEventIsCurrent()&&provider===activeWalletProvider&&connectedWallet)renderWallet(connectedWallet,c);});
   }
  }catch(e){
   console.error('AUREON wallet connection failed:',e);
