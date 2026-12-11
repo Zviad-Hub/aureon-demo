@@ -8,8 +8,25 @@ Status: **DRAFT — NOT DEPLOYED — NOT AN OFFER**
 - Proposed symbol: AUC
 - Proposed standard: ERC-20 compatible EVM token
 - Decimals: 18 (standard ERC-20)
-- Production network: undecided; Base and Polygon remain candidates, not commitments.
+- Recommended production network: **Base (Ethereum Layer 2)**, subject to final security, legal and operational approval.
+- Proposed initial market: **AUC/WETH on Uniswap**, subject to liquidity and launch readiness.
 - Contract address: none. No real AUC token currently exists.
+
+## Why Base is the recommended first network
+Base is an Ethereum Layer 2 network: it is part of the Ethereum ecosystem, while transactions are generally less expensive than Ethereum mainnet. That makes it a more practical starting point for a game-linked token where users may need to make frequent transactions. Uniswap documents liquidity provisioning on Base.
+
+This is a recommendation, not a deployment decision. Ethereum mainnet remains technically possible, but its higher transaction costs may make small player transactions less practical. Base also has its own bridge, sequencer and L2-specific operational risks; those must be assessed before launch.
+
+## Proposed Uniswap market model
+- Target pair: **AUC/WETH on Base**. WETH is the wrapped form of ETH on Base; users can trade AUC against the ETH asset through this market.
+- Uniswap is a decentralized exchange protocol, not a guaranteed buyer or a guaranteed price.
+- A pool becomes useful only after both AUC and WETH are deposited as liquidity.
+- The initial pool ratio establishes the starting market price. It does not establish a guaranteed or redeemable value.
+- The amount of WETH available in the pool limits how much AUC can be sold for ETH without materially moving the price.
+- Liquidity-provider positions can suffer impermanent loss and price-range risks, especially in concentrated-liquidity pools.
+- The pool version, fee tier, starting price, liquidity amount, liquidity custody/lock policy and ongoing monitoring must be chosen only after independent modelling and review.
+- Do not use player deposits or funds owed to players as liquidity. Liquidity must come from a separately approved treasury budget.
+- Do not advertise AUC as redeemable for a fixed ETH amount. No guaranteed floor price, buyback or redemption is approved.
 
 ## Working supply model
 These are the current working figures to be reviewed before deployment:
@@ -54,9 +71,10 @@ The Solidity implementation is a candidate only. It has not been independently a
 - Final allocation policy and vesting schedules.
 - Treasury multisig provider, signers, threshold and address.
 - Governance timelock policy (if any).
-- Chain and canonical contract address.
+- Final network selection and canonical contract address.
 - Whether burning is supported.
 - Utility, transfer restrictions (if any), and market/liquidity policy.
+- Uniswap pool version, fee tier, initial price, liquidity budget and custody/lock policy.
 - Legal classification and jurisdictions served.
 
 ## Non-goals
