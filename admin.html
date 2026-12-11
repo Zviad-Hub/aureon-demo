@@ -26,6 +26,26 @@
  </section>
  <section class="panel" id="adminTools" hidden>
   <p id="adminIdentity"></p>
+  <section class="panel">
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <h2 style="margin:0">AUREON — სტატისტიკა</h2>
+    <button class="secondary" id="refreshDashboardBtn" type="button" style="width:auto;margin:0">განახლება</button>
+   </div>
+   <p>მონაცემები იტვირთება Supabase-დან. თანხები არის სატესტო DEMO_AUC კრედიტები და არა რეალური ფული.</p>
+   <div id="dashboardStats" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">
+    <div class="result">სტატისტიკა ჯერ არ ჩატვირთულა.</div>
+   </div>
+   <div class="result" id="dashboardResult" role="status">მონაცემების ჩასატვირთად დააჭირე „განახლება“.</div>
+  </section>
+  <section class="panel">
+   <h2>გატანის მოთხოვნები</h2>
+   <p>აქ ჩანს მოთხოვნები და მათი სტატუსი. ამჟამად ეს არის სატესტო რიგი — რეალური გადახდა/ავტომატური დამტკიცება გამორთულია.</p>
+   <div id="withdrawalList" class="result">მოთხოვნები ჯერ არ ჩატვირთულა.</div>
+  </section>
+  <section class="panel">
+   <h2>ბოლო აქტივობები</h2>
+   <div id="activityList" class="result">აქტივობები ჯერ არ ჩატვირთულა.</div>
+  </section>
   <h2>Sepolia ტექნიკური შემოწმება</h2>
   <label for="sepoliaHash">Sepolia ტრანზაქციის Hash</label><input id="sepoliaHash" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="66">
   <button id="sepoliaBtn" type="button">ტრანზაქციის შემოწმება</button><div class="result" id="sepoliaResult">შემოწმება მხოლოდ წაკითხვადია; AUC არ ირიცხება.</div>
@@ -76,6 +96,35 @@
   }catch(err){message('loginResult','შესვლა ვერ მოხერხდა: '+(err.message||'უცნობი შეცდომა'),'error');}
   finally{$('loginBtn').disabled=false;}
  });
+ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const fmt=value=>Number(value||0).toLocaleString('en-US');
+ async function loadDashboard(){
+  const btn=$('refreshDashboardBtn');btn.disabled=true;
+  message('dashboardResult','სტატისტიკა იტვირთება…');
+  try{
+   const {data,error}=await client.functions.invoke('hyper-function',{body:{action:'admin_get_dashboard'}});
+   if(error||!data?.ok)throw new Error(data?.error||error?.message||'მონაცემები ვერ ჩაიტვირთა.');
+   const s=data.stats||{};
+   const cards=[
+    ['სულ მოთამაშეები',s.totalPlayers],
+    ['აქტიური · ბოლო 30 დღე',s.activePlayers30d],
+    ['დეპოზიტები · DEMO კრედიტი',s.totalDepositedDemoCredits],
+    ['თამაშების ფსონები · DEMO',s.totalGameStakes],
+    ['მოთამაშეთა მოგებები · DEMO',s.totalGameWinnings],
+    ['სახლის წმინდა შედეგი · DEMO',s.netHouseDemoCredits],
+    ['გატანის მოლოდინში',s.pendingWithdrawals],
+    ['თამაშის მოძრაობები',s.totalGameMovements]
+   ];
+   $('dashboardStats').innerHTML=cards.map(([label,value])=>'<div class="result"><div>'+esc(label)+'</div><strong style="display:block;color:var(--gold);font-size:22px;margin-top:5px">'+fmt(value)+'</strong></div>').join('');
+   const requests=data.withdrawals||[];
+   $('withdrawalList').innerHTML=requests.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th align="left">თარიღი</th><th align="left">ტიპი</th><th align="right">მოთხოვნა</th><th align="left">სტატუსი</th><th align="left">საფულე</th></tr></thead><tbody>'+requests.map(r=>'<tr style="border-top:1px solid var(--line)"><td style="padding:8px 4px">'+esc(new Date(r.created_at).toLocaleString())+'</td><td>'+esc(r.request_type)+'</td><td align="right">'+fmt(r.credits_requested)+'</td><td>'+esc(r.status)+'</td><td style="overflow-wrap:anywhere">'+esc(r.wallet_address)+'</td></tr>').join('')+'</tbody></table></div>':'მოთხოვნები ჯერ არ არის.';
+   const activity=data.recentActivity||[];
+   $('activityList').innerHTML=activity.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th align="left">თარიღი</th><th align="left">მოვლენა</th><th align="right">რაოდენობა</th><th align="left">მომხმარებელი</th></tr></thead><tbody>'+activity.map(r=>'<tr style="border-top:1px solid var(--line)"><td style="padding:8px 4px">'+esc(new Date(r.created_at).toLocaleString())+'</td><td>'+esc(r.description||r.type)+'</td><td align="right">'+fmt(r.amount)+'</td><td style="overflow-wrap:anywhere">'+esc(r.user_id)+'</td></tr>').join('')+'</tbody></table></div>':'აქტივობა ჯერ არ არის.';
+   message('dashboardResult','განახლებულია: '+new Date(data.generatedAt).toLocaleString()+' · '+(data.notes?.finance||''),'success');
+  }catch(err){message('dashboardResult','შეცდომა: '+err.message,'error');}
+  finally{btn.disabled=false;}
+ }
+ $('refreshDashboardBtn').addEventListener('click',loadDashboard);
  async function checkHash(inputId,buttonId,resultId,action){
   const hash=$(inputId).value.trim();if(!/^0x[a-fA-F0-9]{64}$/.test(hash)){message(resultId,'Hash არასწორია — საჭიროა 0x-ით დაწყებული 66 სიმბოლო.','error');return;}
   $(buttonId).disabled=true;message(resultId,'სერვერი ამოწმებს Sepolia ბლოკჩეინზე…');
