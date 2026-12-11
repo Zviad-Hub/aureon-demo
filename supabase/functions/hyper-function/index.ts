@@ -40,9 +40,7 @@ async function rpc(method: string, params: unknown[]) {
 }
 
 const GAME_SYMBOLS = ["diamond", "orb", "moon", "key", "coin", "star", "joker"] as const;
-const GAME_PAYOUTS: Record<string, number> = {
-  diamond: 5.2, orb: 3.9, moon: 3.25, key: 2.6, coin: 1.95, star: 1.3,
-};
+import { evaluateServerGrid } from "./game_math.ts";
 
 function secureRandomIndex(max: number): number {
   const values = new Uint32Array(1);
@@ -60,39 +58,6 @@ function createServerGrid(): string[][] {
         : GAME_SYMBOLS[secureRandomIndex(6)]
     )
   );
-}
-
-function evaluateServerGrid(grid: string[][], stake: number, selectedLines: number[]) {
-  const lineStake = stake / selectedLines.length;
-  let win = 0;
-  const marked: string[] = [];
-  const winningRows: number[] = [];
-  let jokerHit = false;
-
-  for (const row of selectedLines) {
-    let best: { begin: number; end: number; value: number; hasJoker: boolean } | null = null;
-    for (const target of Object.keys(GAME_PAYOUTS)) {
-      let c = 0;
-      while (c < 5) {
-        if (grid[row][c] !== target && grid[row][c] !== "joker") { c++; continue; }
-        const begin = c;
-        while (c < 5 && (grid[row][c] === target || grid[row][c] === "joker")) c++;
-        const run = c - begin;
-        if (run >= 3) {
-          const hasJoker = grid[row].slice(begin, c).includes("joker");
-          const value = GAME_PAYOUTS[target] * (run - 2) * (hasJoker ? 2 : 1);
-          if (!best || value > best.value) best = { begin, end: c, value, hasJoker };
-        }
-      }
-    }
-    if (best) {
-      win += lineStake * best.value;
-      winningRows.push(row);
-      if (best.hasJoker) jokerHit = true;
-      for (let k = best.begin; k < best.end; k++) marked.push(row + ":" + k);
-    }
-  }
-  return { winAmount: Math.floor(win), marked, winningRows, jokerHit };
 }
 
 function json(body: unknown, status = 200) {
