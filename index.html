@@ -1646,7 +1646,7 @@ function renderWithdrawalRequest(request){
  if(activeWithdrawalRequest){
   const r=activeWithdrawalRequest;
   const statusLabels={pending:'მოლოდინში',approved:'დამტკიცებულია',paid:'გადახდილია',rejected:'უარყოფილია',cancelled:'გაუქმებულია'};
-  withdrawalResult.textContent='არსებული მოთხოვნა № '+r.id+' · მოთხოვნილი: '+r.credits_requested+' AUC · საკომისიო: '+withdrawalMoney(r.fee_credits)+' · წმინდა: '+withdrawalMoney(r.credits_net)+' AUC · სტატუსი: '+(statusLabels[r.status]||r.status)+'. თანხა ჯერ არ გადარიცხულა, თუ სტატუსი „გადახდილია“ არ არის.';
+  withdrawalResult.textContent='ბოლო მოთხოვნა № '+r.id+' · მოთხოვნილი: '+r.credits_requested+' AUC · საკომისიო: '+withdrawalMoney(r.fee_credits)+' · წმინდა: '+withdrawalMoney(r.credits_net)+' AUC · სტატუსი: '+(statusLabels[r.status]||r.status)+'. თანხა ჯერ არ გადარიცხულა. ახალი მოთხოვნა შესაძლებელია დარჩენილი ხელმისაწვდომი ბალანსის ფარგლებში.';
   withdrawalResult.className='wallet-check-result '+(['pending','approved'].includes(r.status)?'success':'');
   withdrawalSubmitBtn.disabled=false;
   withdrawalSubmitBtn.textContent='გატანის მოთხოვნის გაგზავნა';
