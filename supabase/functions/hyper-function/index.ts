@@ -476,6 +476,21 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, eligibility });
     }
 
+    if (action === "get_auto_payout_status") {
+      const { data: payoutStatus, error: payoutStatusError } = await admin.rpc("aureon_get_payout_system_status");
+      if (payoutStatusError || !payoutStatus) {
+        console.error("auto payout status:", payoutStatusError);
+        return json({ error: "ავტომატური გატანის სტატუსის შემოწმება ვერ მოხერხდა." }, 500);
+      }
+      return json({
+        ok: true,
+        payoutStatus,
+        message: payoutStatus.payouts_enabled === true
+          ? "გადახდის კონფიგურაცია ჩართულია; კონკრეტული მოთხოვნა მაინც გადის ყველა უსაფრთხოების შემოწმებას."
+          : "ავტომატური გადახდა ჯერ გამორთულია. DEMO_AUC კრედიტები რეალურ ფულად არ გადაირიცხება.",
+      });
+    }
+
     if (action === "get_withdrawal_requests") {
       const { data: requests, error: historyError } = await admin.from("aureon_withdrawal_requests")
         .select("id,request_type,credits_requested,fee_credits,credits_net,wallet_address,network,status,tx_hash,created_at")
