@@ -158,6 +158,7 @@ declare
   v_balance bigint;
   v_free_stake bigint;
   v_own_stake bigint;
+  v_reserved numeric := 0;
   v_existing public.aureon_game_rounds%rowtype;
   v_round public.aureon_game_rounds%rowtype;
 begin
@@ -191,8 +192,15 @@ begin
   if not found then raise exception 'player credit account is missing'; end if;
   if v_free + v_own < p_stake then raise exception 'insufficient credits'; end if;
 
+  select coalesce(sum(credits_requested), 0) into v_reserved
+    from public.aureon_withdrawal_requests
+   where user_id = p_user_id and status in ('pending','approved','paid');
+
   v_free_stake := least(v_free, p_stake);
   v_own_stake := p_stake - v_free_stake;
+  if v_own_stake > greatest(v_own - v_reserved, 0) then
+    raise exception 'insufficient unreserved player-owned AUC';
+  end if;
 
   insert into public.aureon_game_rounds (round_id, user_id, stake, win_amount, outcome)
   values (p_round_id, p_user_id, p_stake, p_win_amount, p_outcome)
