@@ -92,13 +92,13 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
     <h2 style="margin:0">AUREON — Control Center</h2>
     <button class="secondary" id="refreshDashboardBtn" type="button" style="width:auto;margin:0">განახლება</button>
    </div>
-   <p>მონაცემები იტვირთება Supabase-დან. თანხები არის სატესტო DEMO_AUC კრედიტები და არა რეალური ფული.</p>
+   <p>მონაცემები იტვირთება Supabase-დან. თანხები ნაჩვენებია სატესტო AUC ერთეულებში და არ წარმოადგენს რეალურ ფულს.</p>
    <div id="dashboardStats" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">
     <div class="result">სტატისტიკა ჯერ არ ჩატვირთულა.</div>
    </div>
    <div class="chart-grid" id="analytics">
     <div class="chart-card"><div class="chart-title">ბოლო აქტივობების დინამიკა</div><div id="activityChart" class="bar-chart"><div style="color:var(--muted);font-size:12px">მონაცემები იტვირთება…</div></div><div class="bar-labels" id="activityChartLabels"></div><div class="legend"><span><i class="dot"></i> ფსონები</span><span><i class="dot violet"></i> მოგებები</span></div></div>
-    <div class="chart-card"><div class="chart-title">ფინანსური მიმოხილვა · DEMO</div><div class="donut-wrap"><div class="donut" id="financeDonut"><div class="donut-center"><strong id="financeTotal">0</strong>კრედიტი</div></div><div class="donut-legend" id="financeLegend">ფსონები: —<br>მოგებები: —</div></div></div>
+    <div class="chart-card"><div class="chart-title">ფინანსური მიმოხილვა · AUC (DEMO)</div><div class="donut-wrap"><div class="donut" id="financeDonut"><div class="donut-center"><strong id="financeTotal">0</strong>AUC</div></div><div class="donut-legend" id="financeLegend">ფსონები: —<br>მოგებები: —</div></div></div>
    </div>
    <div class="result" id="dashboardResult" role="status">მონაცემების ჩასატვირთად დააჭირე „განახლება“.</div>
   </section>
@@ -218,10 +218,10 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
    const status=t.includes('pending')||String(r.description||'').includes('pending')?'მოლოდინში':t.includes('approved')?'დამტკიცებული':t.includes('rejected')?'უარყოფილი':'მოთხოვნა';
    return {label:'გატანის მოთხოვნა',detail:status,kind:'withdraw'};
   }
-  if(t.includes('stake'))return {label:'თამაშის ფსონი',detail:'კრედიტები დაიხარჯა',kind:'stake'};
-  if(t.includes('winn'))return {label:'თამაშის მოგება',detail:'კრედიტები მოიგო მოთამაშემ',kind:'win'};
+  if(t.includes('stake'))return {label:'თამაშის ფსონი',detail:'AUC დაიხარჯა',kind:'stake'};
+  if(t.includes('winn'))return {label:'თამაშის მოგება',detail:'მოთამაშემ მოიგო AUC',kind:'win'};
   if(t.includes('welcome')||t.includes('gift'))return {label:'მისასალმებელი საჩუქარი',detail:'ერთჯერადი ბონუსი · გასატანი არ არის',kind:'gift'};
-  if(t.includes('testnet_credit')||t.includes('deposit'))return {label:'სატესტო დეპოზიტი',detail:'DEMO კრედიტები',kind:'deposit'};
+  if(t.includes('testnet_credit')||t.includes('deposit'))return {label:'სატესტო დეპოზიტი',detail:'სატესტო AUC',kind:'deposit'};
   return {label:r.description||r.type||'სხვა მოვლენა',detail:'სისტემური ჩანაწერი',kind:'other'};
  }
  function renderRecentActivity(){
@@ -231,7 +231,7 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
    return (filter==='all'||activityKind(r)===filter)&&(!query||user.includes(query));
   });
   $('activityCount').textContent='ნაჩვენებია '+rows.length+' / '+allRecentActivity.length+' ჩანაწერი · უახლესი ზემოთ';
-  $('activityList').innerHTML=rows.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th align="left">თარიღი</th><th align="left">მოვლენა</th><th align="right">კრედიტები</th><th align="left">მომხმარებელი</th></tr></thead><tbody>'+rows.map(r=>{
+  $('activityList').innerHTML=rows.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th align="left">თარიღი</th><th align="left">მოვლენა</th><th align="right">AUC</th><th align="left">მომხმარებელი</th></tr></thead><tbody>'+rows.map(r=>{
    const info=activityLabel(r),amount=Number(r.amount||0),sign=amount>0?'+':'';
    const email=r.user_email||'ელფოსტა მიუწვდომელია';
    const shortId=r.user_id?String(r.user_id).slice(0,8)+'…':'—';
@@ -251,7 +251,7 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
    const cards=[
     ['სულ მოთამაშეები',s.totalPlayers],
     ['აქტიური · ბოლო 30 დღე',s.activePlayers30d],
-    ['დეპოზიტები · DEMO კრედიტი',s.totalDepositedDemoCredits],
+    ['დეპოზიტები · AUC (DEMO)',s.totalDepositedDemoCredits],
     ['თამაშების ფსონები · DEMO',s.totalGameStakes],
     ['მოთამაშეთა მოგებები · DEMO',s.totalGameWinnings],
     ['სახლის წმინდა შედეგი · DEMO',s.netHouseDemoCredits],
