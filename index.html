@@ -514,6 +514,23 @@ img,svg,video,canvas{max-width:100%}
 }
 .game>*:not(.world-scene){position:relative;z-index:1}
 @media(max-width:700px){.game>.world-scene{height:150px!important;opacity:.28}}
+
+/* World photo backgrounds — StockCake images, free for commercial use; attribution: StockCake. */
+body[data-world="0"]{
+ background-image:linear-gradient(180deg,rgba(5,13,25,.28),rgba(5,10,20,.72)),url("https://images.stockcake.com/public/d/9/3/d932d896-b78b-460b-92bb-b8d8c67eea53_medium/moonlit-mountain-night-stockcake.jpg")!important;
+ background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important;
+}
+body[data-world="1"]{
+ background-image:linear-gradient(180deg,rgba(8,8,24,.30),rgba(5,8,20,.76)),url("https://images.stockcake.com/public/1/2/7/1279351e-4ce0-4e8f-beff-e9baba1729c4_medium/cosmic-purple-nebula-stockcake.jpg")!important;
+ background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important;
+}
+body[data-world="2"]{
+ background-image:linear-gradient(180deg,rgba(24,13,7,.24),rgba(12,8,8,.76)),url("https://images.stockcake.com/public/a/c/8/ac86733a-4df9-4dd5-a168-cad9532f247b_medium/desert-temple-sanctuary-stockcake.jpg")!important;
+ background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important;
+}
+.game{background:linear-gradient(180deg,rgba(8,18,32,.86),rgba(5,11,22,.94))!important;backdrop-filter:blur(2px)}
+.game>.world-scene{display:none!important;height:0!important;margin:0!important;padding:0!important}
+@media(max-width:700px){body[data-world]{background-attachment:scroll!important}.game{backdrop-filter:none}}
 </style>
 </head>
 <body>
