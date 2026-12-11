@@ -55,6 +55,10 @@ Before accepting each round:
 
 The maximum bet/payout limits must be determined from the actual game mathematics, maximum multiplier, concurrent rounds, and stress tests. They must be visible to players before they place a bet. Limits apply only to new rounds; never change the rules or payout of a round already in progress.
 
+**Current demo math finding:** the server paytable's highest symbol is diamond (5.2x per line unit); a five-symbol run with at least one Joker doubles that to 31.2x the total stake when all selected lines win. At the current maximum 1,000 DEMO_AUC stake, the theoretical maximum is 31,200 DEMO_AUC. The SQL settlement constraint currently allows up to 32x as a small validation headroom. The extracted payout module and tests now encode the 31.2x theoretical maximum. This is a test-credit calculation only; it is not a funded production limit.
+
+Treasure/chest bonuses and any other promotional or gameplay reward that becomes withdrawable must also reserve equivalent funded exposure before it is awarded. The same reserve and liability controls apply; a reward must not bypass the game prize bankroll merely because it is issued by a separate claim function.
+
 ### Replenishment and continuity
 
 - Maintain a separately funded base game prize bankroll and a company contingency/replenishment reserve.
