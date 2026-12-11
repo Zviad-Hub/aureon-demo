@@ -178,7 +178,7 @@ Deno.serve(async (req: Request) => {
           .select("id,player_id,event_type,direction,amount,created_at,description")
           .order("created_at", { ascending: false }).limit(5000),
         admin.from("aureon_withdrawal_requests")
-          .select("id,user_id,request_type,credits_requested,fee_credits,credits_net,wallet_address,network,status,tx_hash,admin_note,created_at,processed_at")
+          .select("id,user_id,request_type,credits_requested,fee_credits,credits_net,wallet_address,network,status,tx_hash,admin_note,created_at,processed_at,processed_by")
           .order("created_at", { ascending: false }).limit(500),
       ]);
       if (usersResult.error || ledgerResult.error || houseResult.error || withdrawalsResult.error) {
@@ -228,7 +228,7 @@ Deno.serve(async (req: Request) => {
           pendingWithdrawals: pending.length,
           totalWithdrawalRequests: withdrawals.length
         },
-        withdrawals: withdrawals.slice(0, 100).map((r: any) => ({ ...r, user_email: userEmailById.get(r.user_id) || "" })),
+        withdrawals: withdrawals.slice(0, 100).map((r: any) => ({ ...r, user_email: userEmailById.get(r.user_id) || "", processed_by_email: r.processed_by ? (userEmailById.get(r.processed_by) || "") : "" })),
         recentActivity,
         notes: {
           finance: "ყველა თანხა DEMO_AUC/სატესტო კრედიტია და არ წარმოადგენს რეალურ ფულად შემოსავალს.",
