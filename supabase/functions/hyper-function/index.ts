@@ -118,7 +118,7 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const action = body?.action;
 
-    // Server-side role lookup. Admin accounts are not player accounts.
+    // Check both roles independently: a dual-role account may use player and admin features.
     const { data: adminRow, error: adminLookupError } = await admin
       .from("aureon_admin_users").select("user_id").eq("user_id", userId).maybeSingle();
     if (adminLookupError) {
@@ -127,12 +127,22 @@ Deno.serve(async (req: Request) => {
     }
     const isAureonAdmin = !!adminRow;
 
+    const { data: playerRow, error: playerLookupError } = await admin
+      .from("player_profiles").select("user_id").eq("user_id", userId).maybeSingle();
+    if (playerLookupError) {
+      console.error("player profile lookup:", playerLookupError);
+      return json({ error: "მოთამაშის პროფილის შემოწმება ვერ მოხერხდა." }, 500);
+    }
+    const isAureonPlayer = !!playerRow;
+
     if (action === "admin_check") {
       return isAureonAdmin
         ? json({ ok: true, isAdmin: true })
         : json({ error: "ამ ანგარიშს ადმინისტრატორის უფლება არ აქვს." }, 403);
     }
-    if (isAureonAdmin && !["admin_verify_sepolia", "admin_verify_treasury_test", "admin_get_dashboard", "admin_process_withdrawal"].includes(action)) {
+    // Admin-only accounts stay restricted; accounts with an actual player profile
+    // can also use player actions without losing their administrator privileges.
+    if (isAureonAdmin && !isAureonPlayer && !["admin_verify_sepolia", "admin_verify_treasury_test", "admin_get_dashboard", "admin_process_withdrawal"].includes(action)) {
       return json({ error: "ადმინისტრატორის ანგარიში მოთამაშის ფუნქციებს ვერ გამოიყენებს." }, 403);
     }
     if (!isAureonAdmin && typeof action === "string" && action.startsWith("admin_")) {
