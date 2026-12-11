@@ -3,9 +3,9 @@
 -- quotes for the future on-chain AUC asset; it does not invent a fixed peg,
 -- enable cash-outs, or move funds.
 --
--- Price convention: quote_amount = ETH received for 1 AUC (ETH per AUC).
+-- Price convention: rate = ETH received for 1 AUC (ETH per AUC).
 -- Only a trusted server process may insert quotes. No quote is seeded here:
--- the AUC token has no live market until it is deployed and has real liquidity.
+-- AUC has no live market until it is deployed and has real liquidity.
 
 create table if not exists public.aureon_exchange_rate_snapshots (
   id uuid primary key default gen_random_uuid(),
@@ -27,10 +27,9 @@ create index if not exists aureon_exchange_rate_latest_idx
 alter table public.aureon_exchange_rate_snapshots enable row level security;
 revoke all on public.aureon_exchange_rate_snapshots from public, anon, authenticated;
 grant select, insert on public.aureon_exchange_rate_snapshots to service_role;
-grant usage, select on sequence public.aureon_exchange_rate_snapshots_id_seq to service_role;
 
--- Immutable audit record: a quote can be superseded by a newer quote, never edited
--- or deleted by clients. Server-role is the only writer.
+-- A quote is append-only: a newer observation supersedes an older one.
+-- Client roles cannot read or write this table directly.
 create or replace function public.aureon_get_current_market_rate()
 returns jsonb
 language plpgsql
@@ -77,7 +76,7 @@ grant execute on function public.aureon_get_current_market_rate()
   to service_role;
 
 -- Preserve the exact market quote used by any future payout without changing
--- the existing DEMO_AUC request behavior.
+-- existing DEMO_AUC request behavior.
 alter table public.aureon_withdrawal_requests
   add column if not exists quoted_asset text,
   add column if not exists quoted_rate numeric(38,18),
@@ -98,4 +97,4 @@ alter table public.aureon_withdrawal_requests
 comment on table public.aureon_exchange_rate_snapshots is
   'Trusted market quotes for future on-chain AUC conversion. Not populated until AUC has a live market.';
 comment on column public.aureon_withdrawal_requests.quoted_rate is
-  'Immutable-at-request-time market rate snapshot for future token-denominated payouts; null for DEMO_AUC test requests.';
+  'Market rate snapshot at request time for future on-chain AUC payouts; null for DEMO_AUC test requests.';
