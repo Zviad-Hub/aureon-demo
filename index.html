@@ -1346,7 +1346,7 @@ function startReelMotion(){
   lastFrame=now;
   elapsed+=dt;
   columns.forEach(col=>{
-   if(elapsed<col.startAt)return;
+   if(col.settling||elapsed<col.startAt)return;
    col.started=true;
    col.offset-=col.speed*dt/1000;
    while(col.offset<=0){
@@ -1362,27 +1362,31 @@ function startReelMotion(){
  return {
   async stop(finalGrid){
    if(stopped)return;
-   stopped=true;active=false;cancelAnimationFrame(rafId);
-   const finishes=columns.map((col,c)=>{
-    for(let r=2;r>=0;r--)col.track.insertBefore(createMotionCell(finalGrid[r][c],col.width,col.height),col.track.firstElementChild);
-    const from=-col.offset;
-    const duration=1000;
-    const delay=c*115;
-    if(typeof col.track.animate==='function'){
-     const animation=col.track.animate([
-      {transform:'translate3d(0,'+from+'px,0)'},
-      {transform:'translate3d(0,5px,0)',offset:.92},
-      {transform:'translate3d(0,0,0)'}
-     ],{duration,delay,easing:'cubic-bezier(.18,.68,.22,1)',fill:'forwards'});
-     return animation.finished.catch(()=>{});
-    }
-    col.track.style.transition='transform '+duration+'ms '+ 'cubic-bezier(.18,.68,.22,1)';
-    return new Promise(resolve=>{
-     setTimeout(()=>{col.track.style.transform='translate3d(0,0,0)';},delay);
-     setTimeout(resolve,delay+duration+30);
-    });
-   });
+   stopped=true;
+   root.classList.add('stopping');
+   const finishes=columns.map((col,c)=>new Promise(resolve=>{
+    setTimeout(()=>{
+     if(!active){resolve();return;}
+     col.settling=true;
+     for(let r=2;r>=0;r--)col.track.insertBefore(createMotionCell(finalGrid[r][c],col.width,col.height),col.track.firstElementChild);
+     const from=-col.offset;
+     const duration=680;
+     if(typeof col.track.animate==='function'){
+      const animation=col.track.animate([
+       {transform:'translate3d(0,'+from+'px,0)'},
+       {transform:'translate3d(0,3px,0)',offset:.9},
+       {transform:'translate3d(0,0,0)'}
+      ],{duration,easing:'cubic-bezier(.22,.72,.18,1)',fill:'forwards'});
+      animation.finished.catch(()=>{}).then(resolve);
+     }else{
+      col.track.style.transition='transform '+duration+'ms cubic-bezier(.22,.72,.18,1)';
+      col.track.style.transform='translate3d(0,0,0)';
+      setTimeout(resolve,duration+30);
+     }
+    },c*120);
+   }));
    await Promise.all(finishes);
+   active=false;cancelAnimationFrame(rafId);
    layer.remove();
    root.classList.remove('spinning','reel-motion-active','stopping');
    originals.forEach(cell=>{cell.style.visibility='';});
