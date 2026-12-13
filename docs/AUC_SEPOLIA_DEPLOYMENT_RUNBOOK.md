@@ -111,7 +111,7 @@ Rules enforced by the contract:
 - no segment can borrow another segment's unused allocation;
 - any amount not allocated in this one-time call remains locked in the Vault and cannot be released through the current contract.
 
-Verify `segmentBudgetsConfigured()`, each `segmentBudget(0..3)`, `segmentPending(0..3)`, `segmentReleased(0..3)`, and `segmentBudgetRemaining(0..3)`. The budget configuration cannot be changed after it is set. Do not deploy until the allocation has been reviewed and the exact values are understood.
+Verify `segmentBudgetsConfigured()`, each `segmentBudget(0..3)`, `segmentPending(0..3)`, `segmentReleased(0..3)`, and `segmentBudgetRemaining(0..3)`. Also verify each segment's configured token address exactly matches the Vault's token address; segment wiring rejects a mismatch in either configuration order. The budget configuration cannot be changed after it is set. Do not deploy until the allocation has been reviewed and the exact values are understood.
 
 ## 4. Post-deployment verification
 
