@@ -11,12 +11,19 @@ describe("AureonTreasuryVault", function () {
     return recipient;
   }
 
+  async function deploySegment(name, owner) {
+    const Factory = await ethers.getContractFactory(name);
+    const segment = await Factory.deploy(owner);
+    await segment.waitForDeployment();
+    return segment;
+  }
+
   async function setup({ configureBudgets = true, configureToken = true } = {}) {
     const [owner, personal, outsider] = await ethers.getSigners();
-    const game = await deployRecipient();
-    const protection = await deployRecipient();
-    const jackpot = await deployRecipient();
-    const company = await deployRecipient();
+    const game = await deploySegment("AureonGameTreasury", owner.address);
+    const protection = await deploySegment("AureonPlayerProtectionReserve", owner.address);
+    const jackpot = await deploySegment("AureonJackpotTreasury", owner.address);
+    const company = await deploySegment("AureonCompanyTreasury", owner.address);
 
     const Vault = await ethers.getContractFactory("AureonTreasuryVault");
     const vault = await Vault.deploy(
@@ -32,7 +39,13 @@ describe("AureonTreasuryVault", function () {
     const token = await Token.deploy(personal.address, await vault.getAddress());
     await token.waitForDeployment();
 
-    if (configureToken) await vault.configureToken(await token.getAddress());
+    if (configureToken) {
+      await vault.configureToken(await token.getAddress());
+      for (const segment of [game, protection, jackpot, company]) {
+        await segment.configureVault(await vault.getAddress());
+        await segment.configureToken(await token.getAddress());
+      }
+    }
     if (configureToken && configureBudgets) {
       await vault.configureSegmentBudgets([
         parse("60000000"),
