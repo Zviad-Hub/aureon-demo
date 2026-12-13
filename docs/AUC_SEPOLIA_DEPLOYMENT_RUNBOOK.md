@@ -62,7 +62,7 @@ Deploy:
 
 `AureonToken(personalWallet, treasuryVault)`
 
-The personal wallet argument must be the live-confirmed founder OKX address. The Vault argument must be the address from Step B.
+The personal wallet argument must be the live-confirmed founder OKX address. The Vault argument must be the address from Step B. The token constructor also checks that this treasury recipient has deployed contract bytecode; passing an ordinary EOA reverts. This is a basic guard, not a substitute for checking that the address is the exact Vault deployed in Step B.
 
 Immediately verify:
 - `name() == "AUREON"`;
