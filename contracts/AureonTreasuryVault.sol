@@ -40,6 +40,8 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
     mapping(Segment => address) public segmentRecipient;
     mapping(uint256 => TransferRequest) public requests;
     uint256 public nextRequestId = 1;
+    /// @notice AUC already committed to live requests; prevents pending requests from overbooking the Vault.
+    uint256 public pendingReserved;
 
     error InvalidAddress();
     error InvalidRecipientContract();
@@ -119,7 +121,10 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
         if (paused) revert VaultPaused();
         if (!tokenConfigured) revert TokenNotConfigured();
         if (amount == 0) revert InvalidAmount();
-        if (token.balanceOf(address(this)) < amount) revert InsufficientVaultBalance();
+        uint256 vaultBalance = token.balanceOf(address(this));
+        if (vaultBalance < pendingReserved || vaultBalance - pendingReserved < amount) {
+            revert InsufficientVaultBalance();
+        }
 
         uint256 delay = NORMAL_DELAY;
         if (emergency) {
@@ -130,6 +135,8 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
 
         requestId = nextRequestId++;
         uint256 executeAfter = block.timestamp + delay;
+
+        pendingReserved += amount;
 
         requests[requestId] = TransferRequest({
             segment: segment,
@@ -157,6 +164,7 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
         if (request.executed || request.cancelled) revert RequestAlreadyFinal();
 
         request.cancelled = true;
+        pendingReserved -= request.amount;
         emit TransferCancelled(requestId);
     }
 
@@ -172,6 +180,7 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
 
         address recipient = segmentRecipient[request.segment];
         request.executed = true;
+        pendingReserved -= request.amount;
         token.safeTransfer(recipient, request.amount);
 
         emit TransferExecuted(requestId, request.segment, recipient, request.amount);
