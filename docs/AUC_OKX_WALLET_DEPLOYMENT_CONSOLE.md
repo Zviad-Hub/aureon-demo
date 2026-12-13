@@ -64,12 +64,11 @@ Each step displays the exact source commit, compiler settings, contract name, co
 ## Implementation gates
 
 - [x] Pin exact direct package versions: `@okxconnect/ui@1.9.1` and `vite@8.4.2`.
-- [ ] Generate and commit `deployment-console/package-lock.json` so transitive dependencies are reproducible; the lockfile is not yet present in the repository.
+- [x] Generate and commit `deployment-console/package-lock.json` (lockfile v3) from the pinned manifest using GitHub Actions; verify a clean `npm ci`, console tests and production build.
 - [ ] Build the connection-only screen first.
 - [ ] Verify the actual Social Login wallet can connect and report the expected address on Sepolia.
 - [x] Unit-test wrong-account, wrong-chain, malformed-address and missing-account rejection paths, including inconsistent chain metadata.
-- [ ] Verify the actual Social Login wallet can connect and report the expected address on Sepolia.
-- [ ] Test user rejection, disconnect, reconnect, timeout, and mobile return-to-DApp behavior.
+- [ ] Test user rejection, disconnect, reconnect, timeout, and mobile return-to-DApp behavior.\n- [x] Lockfile generation workflow completed successfully on the foundation branch (Node.js 22, `npm ci`, console tests and production build).
 - [ ] Add one-transaction-at-a-time deployment only after the connection-only screen passes.
 - [ ] Run end-to-end tests against Sepolia test deployments before asking the founder to deploy the real AUC preparation contracts.
 
