@@ -64,3 +64,5 @@ This review covers the current fixed-supply AUC token, the Treasury Vault and th
 - Cross-segment budget isolation, aggregate pending reservations, cancellation and execution.
 - Normal and emergency delays, emergency destination/amount restrictions, pause behavior and two-step ownership.
 - Fuzz/invariant tests for `pendingReserved`, `segmentPending`, `segmentReleased`, segment budgets and Vault token balance across arbitrary request/cancel/execute sequences.
+- Before enabling founder reallocation: prove source surplus is calculated by each segment's own liability/earmark/exposure ledger; pending reallocation cannot overbook that surplus; Player Protection liabilities/buffer and Jackpot commitments are excluded; the 48-hour normal delay, 10-minute Emergency delay and 1,000,000 AUC per-request Emergency cap are enforced; and failed source-return/destination-transfer operations roll back atomically.
+- Current segment shells expose no eligible surplus accounting and no outbound function; therefore reallocation out of every segment must remain unavailable until the relevant audited accounting exists.
