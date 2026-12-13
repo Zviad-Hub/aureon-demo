@@ -15,6 +15,7 @@ Status: **SEPOLIA PREPARATION ONLY — NOT READY FOR DEPLOYMENT OR MAINNET**
 - [ ] Verify the token constructor rejected any non-contract treasury recipient; independently confirm the deployed treasury address is the intended Vault.
 - [ ] Verify Vault delays, cancellation, emergency limit, pause and recipient restrictions.
 - [ ] Verify the AUC token binds the exact four Vault segment recipients and rejects direct AUC transfers to them unless the Vault is the sender.
+- [ ] Verify the Vault rejects any token whose immutable `treasuryVault()` value does not equal the Vault address.
 - [ ] Verify direct non-AUC ERC-20 or native-ETH transfers to segment contracts are prohibited operationally; the segment shells have no recovery function.
 - [ ] Verify no path can route Player Protection funds to company or jackpot destinations.
 - [ ] Verify deployment bytecode and source reproducibly.
