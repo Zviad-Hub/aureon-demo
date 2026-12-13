@@ -43,6 +43,7 @@ The AUREON reserve is divided into four independent AUC segment contracts. Each 
 - `AureonToken.sol` mints the fixed 100,000,000 AUC supply once: 100,000 AUC to the founder's personal wallet and 99,900,000 AUC to the Vault. There is no public mint function.
 - `AureonTreasuryVault.sol` routes funds only to four fixed segment contract addresses, applies a 48-hour normal delay, a 10-minute emergency delay limited to Game Treasury and 1,000,000 AUC, and tracks pending reservations so requests cannot overbook the Vault.
 - Each segment inherits `AureonSegmentBase.sol`, supports one-time token and Vault wiring, and deliberately has no outbound transfer function.
+- Each segment now declares its fixed Vault slot (Game, Player Protection, Jackpot or Company). `configureVault` checks the Vault's `segmentRecipient` mapping and rejects a Vault that does not register that exact segment contract in the correct slot; this prevents accidental cross-wiring during deployment.
 - The segment contracts are **not payout-ready**. No player claims, game settlements, jackpot payouts or company withdrawals are enabled.
 
 ## Deployment ordering and address wiring
