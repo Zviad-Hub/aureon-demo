@@ -28,8 +28,6 @@ This is not a mint, a change to total supply, or permission to spend protected l
 5. No reallocation may create an unfunded liability, reduce a protected reserve below its required amount, or make a destination exceed its approved capacity.
 6. No direct segment-to-segment transfer is permitted. The future flow must be mediated by the Vault and leave a complete audit trail.
 
-## Required contract behavior before implementation
-
 ### Accounting model for a safe reallocation
 
 A future implementation must not treat a segment's raw ERC-20 balance as free money. Each source segment must expose an on-chain, fail-closed amount that is genuinely eligible to leave after all protected commitments and already-pending reallocation requests are deducted.
