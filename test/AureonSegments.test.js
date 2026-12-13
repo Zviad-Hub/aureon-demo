@@ -52,7 +52,8 @@ describe("AUREON isolated segment foundation", function () {
     expect(await protection.segmentBalance()).to.equal(parse("200"));
     expect(await jackpot.segmentBalance()).to.equal(parse("300"));
     expect(await company.segmentBalance()).to.equal(parse("400"));
-    expect(await token.balanceOf(await vault.getAddress())).to.equal(parse("99900000"));
+    // 1,000 AUC has been released from the original 99,900,000 AUC Vault reserve.
+    expect(await token.balanceOf(await vault.getAddress())).to.equal(parse("99899000"));
   });
 
   it("prevents reconfiguration and has no direct segment release path", async function () {
