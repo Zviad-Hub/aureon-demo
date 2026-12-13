@@ -52,7 +52,7 @@ describe("AUREON isolated segment foundation", function () {
     expect(await protection.segmentBalance()).to.equal(parse("200"));
     expect(await jackpot.segmentBalance()).to.equal(parse("300"));
     expect(await company.segmentBalance()).to.equal(parse("400"));
-    expect(await token.balanceOf(await vault.getAddress())).to.equal(parse("99900000").toBigInt?.() ?? parse("99900000"));
+    expect(await token.balanceOf(await vault.getAddress())).to.equal(parse("99900000"));
   });
 
   it("prevents reconfiguration and has no direct segment release path", async function () {
