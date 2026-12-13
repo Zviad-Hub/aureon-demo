@@ -122,10 +122,10 @@ connectBtn.addEventListener("click", async () => {
 disconnectBtn.addEventListener("click", async () => {
   try {
     await walletUi?.disconnect();
+    renderSession(undefined);
   } catch (error) {
     setStatus("Disconnect failed: " + (error?.message || "unknown error"), "warning");
   }
-  renderSession(undefined);
 });
 
 init();
