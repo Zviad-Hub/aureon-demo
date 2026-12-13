@@ -100,6 +100,8 @@ The backend must verify the successful receipt and finality before marking PAID.
 - fuzz/invariant tests maintain `reserved + paid <= earmark` under all interleavings;
 - paused/closed campaigns cannot accept new candidates.
 
+For the canonical treasury balance, campaign commitment, approved unpaid-award and reallocation-reservation accounting, see [Jackpot Campaign Accounting and Reallocation Gate](./AUC_JACKPOT_CAMPAIGN_ACCOUNTING_AND_REALLOCATION.md).
+
 ## 8. Explicit non-goals
 
 This specification does not choose the VRF/commit-reveal provider, set jackpot odds or prize amounts, define the four proposed prize tiers, encode the 1% allocation idea, or determine how expired funds may later be used. Those require separate technical and economic decisions. No current DEMO_AUC result is automatically eligible for a real AUC jackpot.
