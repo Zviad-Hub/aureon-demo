@@ -140,3 +140,17 @@ The founder must approve each exact transaction in OKX. Never ask the founder to
 ## 7. Current status
 
 No AUREON token, segment contract or Vault has been deployed. This runbook is a preparation artifact only. Independent smart-contract audit and jurisdictional legal review remain mandatory before any mainnet or real-value use.
+
+## 8. Read-only post-deployment verifier
+
+The repository includes `scripts/verify-sepolia.js`. It reads public contract addresses and a public Sepolia RPC endpoint; it does not require a private key, connect a signer, or submit transactions.
+
+After deployment:
+1. Copy `.env.example` to a local `.env` file (never commit `.env`).
+2. Fill in the founder, token, Vault and four segment addresses from the deployment manifest.
+3. Install the pinned project dependencies with `npm ci`.
+4. Run `npm run verify:sepolia`.
+
+The verifier checks chain ID 11155111, contract bytecode presence, token name/symbol/decimals/supply and initial balances, Vault owner/token/configuration/delays/emergency cap, all four fixed segment slots, and each segment's owner/token/Vault/one-time configuration. It prints PASS only when all programmed checks match.
+
+This verifier is a second read-only check, not a source-code audit or a substitute for explorer/source verification. Do not populate it with guessed addresses. It is expected to fail before deployment because the addresses are placeholders.
