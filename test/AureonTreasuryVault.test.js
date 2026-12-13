@@ -336,4 +336,62 @@ it("uses two-step ownership transfer and keeps the pending owner powerless until
     expect(await vault.segmentPending(0)).to.equal(0n);
     expect(await vault.paused()).to.equal(true);
   });
+
+  it("preserves Vault accounting invariants across a deterministic mixed request/cancel/execute sequence", async function () {
+    const { vault, token } = await setup();
+    const segments = [0, 1, 2, 3];
+    const records = [];
+    let seed = 0xA0E2026;
+    const random = (max) => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed % max;
+    };
+
+    async function assertInvariants() {
+      const pendingBySegment = [];
+      let pendingSum = 0n;
+      let releasedSum = 0n;
+      for (const segment of segments) {
+        const pending = await vault.segmentPending(segment);
+        const released = await vault.segmentReleased(segment);
+        const budget = await vault.segmentBudget(segment);
+        expect(released + pending).to.be.at.most(budget);
+        pendingBySegment.push(pending);
+        pendingSum += pending;
+        releasedSum += released;
+      }
+      expect(await vault.pendingReserved()).to.equal(pendingSum);
+      expect(await token.balanceOf(await vault.getAddress())).to.be.at.least(pendingSum);
+      expect(await token.balanceOf(await vault.getAddress()) + releasedSum).to.equal(parse("99900000"));
+    }
+
+    for (let step = 0; step < 80; step++) {
+      const action = random(3);
+      const pendingRecords = records.filter((record) => record.state === "pending");
+
+      if (action === 0 || pendingRecords.length === 0) {
+        const segment = random(4);
+        const amount = parse(String(random(5) + 1));
+        const freeBalance = await token.balanceOf(await vault.getAddress()) - await vault.pendingReserved();
+        if (await vault.segmentBudgetRemaining(segment) >= amount && freeBalance >= amount) {
+          const requestId = await vault.nextRequestId();
+          await vault.requestTransfer(segment, amount, false);
+          records.push({ id: requestId, state: "pending" });
+        }
+      } else if (action === 1) {
+        const record = pendingRecords[random(pendingRecords.length)];
+        await vault.cancelRequest(record.id);
+        record.state = "cancelled";
+      } else {
+        const record = pendingRecords[random(pendingRecords.length)];
+        await ethers.provider.send("evm_increaseTime", [48 * 60 * 60]);
+        await ethers.provider.send("evm_mine", []);
+        await vault.executeRequest(record.id);
+        record.state = "executed";
+      }
+
+      await assertInvariants();
+    }
+  });
+
 });
