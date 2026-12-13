@@ -46,6 +46,8 @@ The token preparation work is being developed on the separate branch `token/auc-
 - [Cross-segment financial accounting, reconciliation and conservation model](./docs/AUC_CROSS_SEGMENT_FINANCIAL_ACCOUNTING_MODEL.md)
 - [Supabase AUC financial ledger integration boundary](./docs/AUC_SUPABASE_FINANCIAL_LEDGER_INTEGRATION.md)
 - [Smart-contract foundation review and findings](./docs/AUC_CONTRACT_FOUNDATION_REVIEW.md)
+- [Vault pause and recovery gate specification](./docs/AUC_VAULT_RECOVERY_GATE_SPEC.md)
+- [Treasury multisignature governance design](./docs/AUC_TREASURY_MULTISIG_GOVERNANCE.md)
 - [Founder-controlled Treasury reallocation policy (48-hour / 10-minute Emergency)](./docs/AUC_FOUNDER_TREASURY_REALLOCATION_POLICY.md)
 - [Player Protection claim authorization threat model](./docs/AUC_PLAYER_CLAIM_AUTHORIZATION.md)
 - [Player liability state machine and reconciliation specification](./docs/AUC_PLAYER_LIABILITY_STATE_MACHINE.md)
