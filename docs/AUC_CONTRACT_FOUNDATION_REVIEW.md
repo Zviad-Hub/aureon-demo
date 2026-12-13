@@ -18,20 +18,19 @@ This is a useful locked-funds foundation, but it is **not a usable treasury or p
 
 ## 2. Findings and required treatment
 
-### F-01 — Vault constructor does not verify segment identity or reciprocal wiring
+### F-01 — Vault setup did not enforce segment identity or reciprocal wiring
 
-**Severity: High deployment/configuration risk; no demonstrated unauthorized drain in the current locked-shell design.**
+<badge>Mitigated in source; CI verified</badge>
 
-The Vault constructor checks that all four recipient addresses are nonzero, have bytecode and are unique. It does not verify that:
-- slot 0 is actually an `AureonGameTreasury`;
-- slot 1 is actually an `AureonPlayerProtectionReserve`;
-- slot 2 is actually an `AureonJackpotTreasury`;
-- slot 3 is actually an `AureonCompanyTreasury`;
-- each segment has configured this exact Vault and the same AUC token before segment budgets are configured or a release is executed.
+**Original severity: High deployment/configuration risk; no demonstrated unauthorized drain in the locked-shell design.**
 
-The segment's own `configureVault` checks the expected slot, but this is a separate owner action and the Vault does not enforce completion. A deployment/operator error can therefore configure the Vault with arbitrary contracts or release to an unconfigured contract. Current shells have no outbound method, so the immediate risk is misallocation or permanently inaccessible funds rather than a demonstrated withdrawal exploit.
+The Vault constructor still performs the basic nonzero/code/uniqueness checks. The security gate is now enforced when the owner calls `configureSegmentBudgets`: before any budgets can be activated, the Vault queries all four fixed recipients and requires the expected segment slot, exact Vault address, exact configured AUC token, and both one-time configuration flags. Any missing, mismatched or non-responsive segment fails closed with `InvalidSegmentConfiguration`.
 
-**Required before any funding:** add reciprocal segment identity/configuration checks to the Vault setup path; block budget activation and release until all four segments prove their expected slot, exact Vault and exact token. Add negative tests for swapped segment types, unconfigured segments, mismatched Vault and mismatched token. Re-run deployment verification against deployed bytecode.
+The segment contracts independently retain their own expected-slot and reciprocal-token/Vault checks. Tests now cover swapped segment registration, mismatched token wiring, and refusal to activate budgets until every segment is correctly configured. The deployment verifier already checks the same reciprocal links.
+
+**Verification:** commit `4dffe10da64a84ee78898994ccbc512fed0186b8`; GitHub Actions run #80 completed successfully. The workflow compiled 21 Solidity files and passed all 32 Hardhat tests, the read-only verifier syntax/fail-closed checks, and the isolated OKX console tests/build. This is CI evidence for the branch commit, not an independent audit or deployed-bytecode verification.
+
+**Remaining caution:** budgets must remain unconfigured until the deployment checklist confirms all four real segment addresses and reciprocal links. Re-run the read-only verifier against actual deployed bytecode after a future Sepolia deployment.
 
 ### F-02 — Vault owner can resume its pause without an on-chain recovery gate
 
@@ -148,6 +147,6 @@ These controls reduce risk but do not replace a complete audit or missing busine
 
 ## 6. Scope and limitations
 
-This review inspected the Solidity source and selected Hardhat tests on the working branch. It did not execute a new local test suite, compile a new artifact, inspect deployed bytecode (no AUC contracts are deployed), perform formal verification, fuzz newly added code, test OKX signing on the user's device, or obtain an independent audit.
+This review inspected the Solidity source and selected Hardhat tests on the working branch. The F-01 mitigation was compiled and tested by GitHub Actions run #80 on commit `4dffe10da64a84ee78898994ccbc512fed0186b8`; no AUC contracts are deployed, so deployed-bytecode verification remains outstanding. No formal verification, new fuzz campaign, OKX signing test on the user's device, or independent audit has been performed.
 
-The last recorded CI results apply to their exact previously tested commits, not to this review document or any hypothetical future source change. This review made documentation changes only.
+The F-01 mitigation is a narrow setup gate only. It does not implement segment payout/accounting logic, cross-segment reallocation, multi-signature governance or global pause.
