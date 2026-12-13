@@ -1,15 +1,22 @@
 # AUREON (AUC) — Token Technical Specification
 
-Status: **DRAFT — NOT DEPLOYED — NOT AN OFFER**
+Status: **FOUNDER-DIRECTED TESTNET DESIGN — NOT DEPLOYED — NOT AUDITED**
 
 ## Identity
-- Project: AUREON
-- Token name: Aureon Coin
-- Proposed symbol: AUC
-- Proposed standard: ERC-20 compatible EVM token
-- Decimals: 18 (standard ERC-20)
-- Production network: undecided; Base and Polygon are candidates, not commitments.
-- Contract address: none. No real AUC token currently exists.
+- Project / token name: **AUREON**
+- Symbol: **AUC**
+- Standard: ERC-20 compatible EVM token
+- Decimals: 18
+- Initial test network: Ethereum Sepolia only
+- Mainnet: not authorized
+- Contract address: none; no AUC contract has been deployed.
+
+## Founder-approved supply direction (13 December 2026)
+- Fixed one-time total supply: **100,000,000 AUC**.
+- Personal allocation: **100,000 AUC** to the founder's confirmed OKX EVM address, subject to verifying the active account and Sepolia network at signing time.
+- Treasury allocation: **99,900,000 AUC** to the AUREON Treasury Vault contract.
+- No additional mint function.
+- The Vault must be deployed before the token. The token constructor receives the personal wallet and Vault addresses, mints the two allocations, and the Vault is then configured with the token address once.
 
 ## Asset separation (mandatory)
 1. `DEMO_AUC` is the existing, centralized, non-transferable game/demo accounting unit.
@@ -19,20 +26,13 @@ Status: **DRAFT — NOT DEPLOYED — NOT AN OFFER**
 5. Future migration, if any, requires a separately published eligibility policy, snapshot, approval and audit.
 
 ## Contract design principles
-- Fixed maximum supply set at deployment; no unrestricted mint function.
-- No hidden tax, blacklist, pause, upgrade, or confiscation feature by default.
-- No owner-only ability to change balances.
-- Any later governance or emergency controls require explicit public specification and independent review.
-- Deploy only after tokenomics, jurisdictional review, tests and independent audit.
-
-## Open decisions — must be approved before production
-- Total supply and allocation.
-- Vesting and unlock schedules.
-- Chain and canonical contract address.
-- Whether burning is supported.
-- Governance and treasury control model.
-- Utility, transfer restrictions (if any), and market/liquidity policy.
-- Legal classification and jurisdictions served.
+- Fixed supply is minted once in the constructor; no discretionary mint function.
+- No hidden tax, blacklist, confiscation, or upgrade feature.
+- The token itself has no owner-controlled pause or balance editing.
+- Treasury release controls live in a separate Vault contract and cannot mint or change token balances.
+- Treasury recipients must be fixed, separately deployed segment contracts; the Vault must not allow arbitrary recipient addresses.
+- Emergency release is restricted to the Game Treasury destination, has a 10-minute delay and a maximum of 1,000,000 AUC per request.
+- Normal Vault releases have a 48-hour delay and can be cancelled before execution.
 
 ## Non-goals
-This draft does not create a token, guarantee value, promise exchange listings, or authorize deposits, investment, staking returns, cash-out, or real-money gaming.
+This specification does not create a token, guarantee value, promise exchange listings, or authorize deposits, investment, staking returns, cash-out, or real-money gaming.
