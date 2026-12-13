@@ -9,6 +9,8 @@ on:
       - "test/**"
       - "hardhat.config.js"
       - "package.json"
+      - "scripts/**"
+      - ".env.example"
       - ".github/workflows/contracts.yml"
   pull_request:
     paths:
@@ -30,6 +32,8 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Syntax-check read-only deployment verifier
+        run: node --check scripts/verify-sepolia.js
       - name: Compile contracts
         run: npx hardhat compile
       - name: Run contract tests
