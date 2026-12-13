@@ -109,7 +109,7 @@ describe("AUREON isolated segment foundation", function () {
     expect(await segments.protection.tokenConfigured()).to.equal(false);
   });
 
-  it("documents that unsolicited direct ERC-20 transfers bypass Vault release controls", async function () {
+  it("rejects direct transfers to protected segments unless the Vault is the sender", async function () {
     const [owner, personal] = await ethers.getSigners();
     const segments = await deploySegments(owner.address);
     const vault = await deployVault(owner.address, segments);
@@ -117,11 +117,19 @@ describe("AUREON isolated segment foundation", function () {
     const token = await Token.deploy(personal.address, await vault.getAddress());
     await token.waitForDeployment();
 
-    // A standard ERC-20 transfer does not invoke recipient code; the segment cannot reject it.
-    await token.connect(personal).transfer(await segments.protection.getAddress(), parse("1"));
-    expect(await token.balanceOf(await segments.protection.getAddress())).to.equal(parse("1"));
-    expect(await segments.protection.vaultConfigured()).to.equal(false);
-    expect(await segments.protection.tokenConfigured()).to.equal(false);
+    await expect(token.connect(personal).transfer(await segments.protection.getAddress(), parse("1")))
+      .to.be.revertedWithCustomError(token, "DirectSegmentTransferDisabled");
+
+    await vault.configureToken(await token.getAddress());
+    await vault.configureSegmentBudgets([0, parse("10"), 0, 0]);
+    await segments.protection.configureToken(await token.getAddress());
+    await segments.protection.configureVault(await vault.getAddress());
+    await vault.requestTransfer(1, parse("1"), false);
+    await ethers.provider.send("evm_increaseTime", [48 * 60 * 60]);
+    await ethers.provider.send("evm_mine", []);
+    await vault.executeRequest(1);
+
+    expect(await segments.protection.segmentBalance()).to.equal(parse("1"));
   });
 
   it("locks segment configuration to the owner and rejects reconfiguration", async function () {
