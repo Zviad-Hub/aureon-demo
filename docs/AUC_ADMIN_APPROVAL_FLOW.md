@@ -12,7 +12,7 @@ Every request card must show:
 - source segment / source wallet;
 - destination segment / destination contract;
 - amount and token symbol;
-- current source and destination balances;
+- current source and destination balances;- segment's immutable approved budget, amount already released, amount pending, and remaining budget; 
 - projected balances after execution;
 - remaining Player Protection liabilities and coverage, where relevant;
 - request type (normal / emergency);
