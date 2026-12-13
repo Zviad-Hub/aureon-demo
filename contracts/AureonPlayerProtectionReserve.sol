@@ -7,4 +7,8 @@ import {AureonSegmentBase} from "./AureonSegmentBase.sol";
 /// @dev No owner sweep or payout function exists in this foundation. Claim accounting must be added before use.
 contract AureonPlayerProtectionReserve is AureonSegmentBase {
     constructor(address initialOwner) AureonSegmentBase(initialOwner) {}
+
+    function expectedSegment() public pure override returns (uint8) {
+        return 1;
+    }
 }
