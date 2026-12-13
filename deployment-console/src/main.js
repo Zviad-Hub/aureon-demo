@@ -1,8 +1,6 @@
 import { OKXUniversalConnectUI } from "@okxconnect/ui";
+import { inspectWalletSession } from "./wallet-session.js";
 import "./style.css";
-
-const FOUNDER = "0xe911afbf2f2364b7c5038c2b7f0c213af47fb345";
-const SEPOLIA_CHAIN = "eip155:11155111";
 const app = document.querySelector("#app");
 
 let walletUi;
@@ -38,14 +36,6 @@ function setStatus(message, kind = "") {
   statusEl.className = "status " + kind;
 }
 
-function readEvmAccount(session) {
-  const ns = session?.namespaces?.eip155;
-  const accounts = ns?.accounts || [];
-  const item = accounts.find((entry) => entry.startsWith(SEPOLIA_CHAIN + ":"));
-  if (!item) return { address: "", chain: (ns?.chains || []).join(", ") || "Not reported" };
-  return { address: item.slice((SEPOLIA_CHAIN + ":").length), chain: SEPOLIA_CHAIN };
-}
-
 function renderSession(session) {
   currentSession = session;
   if (!session) {
@@ -55,26 +45,26 @@ function renderSession(session) {
     setStatus("Wallet not connected.");
     return;
   }
-  const { address, chain } = readEvmAccount(session);
+  const result = inspectWalletSession(session);
+  const { address, chain } = result;
   walletEl.classList.remove("hidden");
   disconnectBtn.classList.remove("hidden");
   connectBtn.classList.add("hidden");
   walletEl.innerHTML = "";
   const addressLine = document.createElement("code");
-  addressLine.textContent = address || "No Sepolia account returned";
+  addressLine.textContent = address || "No valid Sepolia account returned";
   const chainLine = document.createElement("span");
   chainLine.textContent = "Session network: " + chain;
   walletEl.append(addressLine, chainLine);
 
-  if (!address) {
-    setStatus("Connected, but the wallet did not return a Sepolia account. No deployment actions are available.", "warning");
-    return;
-  }
-  if (address.toLowerCase() !== FOUNDER.toLowerCase()) {
-    setStatus("Wrong wallet connected. Expected founder address does not match. Disconnect and choose the correct OKX account.", "warning");
-    return;
-  }
-  setStatus("Wallet address matches. Sepolia connection verified. No transaction has been sent.", "success");
+  const messages = {
+    "missing-account": "Connected, but no Sepolia account was returned. No deployment actions are available.",
+    "wrong-network": "Wrong network connected. Switch to Ethereum Sepolia and reconnect.",
+    "invalid-address": "The wallet returned an invalid EVM address. No deployment actions are available.",
+    "wrong-wallet": "Wrong wallet connected. Expected founder address does not match. Disconnect and choose the correct OKX account.",
+    "verified": "Wallet address matches. Sepolia connection verified. No transaction has been sent."
+  };
+  setStatus(messages[result.status] || "Wallet session could not be verified.", result.status === "verified" ? "success" : "warning");
 }
 
 async function init() {
