@@ -56,18 +56,29 @@ describe("AUREON isolated segment foundation", function () {
     expect(await token.balanceOf(await vault.getAddress())).to.equal(parse("99899000"));
   });
 
-  it("prevents reconfiguration and has no direct segment release path", async function () {
+  it("locks segment configuration to the owner and rejects reconfiguration", async function () {
     const [owner, other] = await ethers.getSigners();
     const segment = await deploy("AureonPlayerProtectionReserve", owner.address);
     const Token = await ethers.getContractFactory("AureonToken");
     const token = await Token.deploy(owner.address, other.address);
     await token.waitForDeployment();
 
+    await expect(segment.connect(other).configureToken(await token.getAddress()))
+      .to.be.revertedWithCustomError(segment, "OwnableUnauthorizedAccount");
+
     await segment.configureToken(await token.getAddress());
     await expect(segment.configureToken(await token.getAddress()))
       .to.be.revertedWithCustomError(segment, "AlreadyConfigured");
 
+    // The token contract is used only as a valid contract address for this wiring test.
+    await segment.configureVault(await token.getAddress());
+    expect(await segment.vault()).to.equal(await token.getAddress());
+    await expect(segment.configureVault(await token.getAddress()))
+      .to.be.revertedWithCustomError(segment, "AlreadyConfigured");
+
     await expect(segment.releaseDisabled())
+      .to.be.revertedWithCustomError(segment, "DirectReleaseDisabled");
+    await expect(segment.renounceOwnership())
       .to.be.revertedWithCustomError(segment, "DirectReleaseDisabled");
   });
 });
