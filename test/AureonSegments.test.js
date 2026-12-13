@@ -116,6 +116,7 @@ describe("AUREON isolated segment foundation", function () {
     const Token = await ethers.getContractFactory("AureonToken");
     const token = await Token.deploy(personal.address, await vault.getAddress());
     await token.waitForDeployment();
+    await vault.configureToken(await token.getAddress());
 
     await expect(segments.protection.connect(other).configureToken(await token.getAddress()))
       .to.be.revertedWithCustomError(segments.protection, "OwnableUnauthorizedAccount");
