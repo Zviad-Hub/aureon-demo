@@ -5,6 +5,10 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 
+interface IAureonVaultSegmentLookup {
+    function segmentRecipient(uint8 segment) external view returns (address);
+}
+
 /// @notice Shared locked-fund foundation for isolated AUREON financial segments.
 /// @dev This foundation deliberately has NO outbound token-transfer function.
 ///      Each segment needs its own reviewed release/claim logic before funds are usable.
@@ -19,9 +23,12 @@ abstract contract AureonSegmentBase is Ownable2Step {
     error AlreadyConfigured();
     error NotConfigured();
     error DirectReleaseDisabled();
+    error InvalidVault();
 
     event TokenConfigured(address indexed tokenAddress);
     event VaultConfigured(address indexed vaultAddress);
+
+    function expectedSegment() public pure virtual returns (uint8);
 
     constructor(address initialOwner) Ownable(initialOwner) {
         if (initialOwner == address(0)) revert InvalidAddress();
@@ -42,6 +49,11 @@ abstract contract AureonSegmentBase is Ownable2Step {
         if (vaultConfigured) revert AlreadyConfigured();
         if (vaultAddress == address(0)) revert InvalidAddress();
         if (vaultAddress.code.length == 0) revert InvalidContract();
+        try IAureonVaultSegmentLookup(vaultAddress).segmentRecipient(expectedSegment()) returns (address recipient) {
+            if (recipient != address(this)) revert InvalidVault();
+        } catch {
+            revert InvalidVault();
+        }
         vault = vaultAddress;
         vaultConfigured = true;
         emit VaultConfigured(vaultAddress);
