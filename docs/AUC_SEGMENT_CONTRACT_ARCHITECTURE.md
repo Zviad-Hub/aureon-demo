@@ -103,7 +103,8 @@ Do not connect real AUC to the game or enable real-value wagering until all of t
 5. Tests proving Game Treasury cannot exceed defined payout exposure.
 6. Tests for claim replay protection, idempotency and failed-transfer rollback.
 7. Tests for Vault pending-reservation accounting, one-time segment budgets, no cross-segment borrowing, delays, cancellation, emergency cap and pause.
-8. Independent security review and jurisdictional legal review.
+8. Reallocation tests proving only eligible surplus can move, Player Protection liabilities/buffer and Jackpot earmarks are excluded, the 48-hour/10-minute delays and 1,000,000 AUC emergency cap are enforced, and accounting is conserved.
+9. Independent security review and jurisdictional legal review.
 
 ## Explicit unresolved business rules
 
