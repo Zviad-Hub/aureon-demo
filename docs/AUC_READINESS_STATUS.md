@@ -6,7 +6,9 @@ Last verified: 13 December 2026. This document separates implemented foundations
 
 - [Cross-segment financial accounting model](./AUC_CROSS_SEGMENT_FINANCIAL_ACCOUNTING_MODEL.md) consolidates the four segment formulas, fixed-supply conservation, event ledger, no-double-counting transitions, reallocation invariants, pause/recovery behavior and reconciliation procedure. It is a design specification only; no new financial ledger or segment outflow has been implemented.
 - [Supabase AUC financial ledger integration boundary](./AUC_SUPABASE_FINANCIAL_LEDGER_INTEGRATION.md) records a read-only snapshot of the existing DEMO_AUC database boundary and defines a separate future AUC event projection, idempotency, RLS/grant rules and chain reconciliation. No live database changes were made.
-- [Smart-contract foundation review](./AUC_CONTRACT_FOUNDATION_REVIEW.md) records source-level configuration, governance, pause, locked-segment and test findings. It is not an independent audit; no Solidity code was changed and no new tests were run for this documentation update.
+- [Smart-contract foundation review](./AUC_CONTRACT_FOUNDATION_REVIEW.md) records source-level configuration, governance, pause, locked-segment and test findings. F-01 segment identity/reciprocal wiring gate has since been implemented and CI-tested on commit 4dffe10; the review is not an independent audit.
+- [Vault pause and recovery gate specification](./AUC_VAULT_RECOVERY_GATE_SPEC.md) defines separate pause/recovery roles, incident evidence hashes, proposed 24-hour recovery delay and solvency reconciliation. Design only; no recovery gate implemented.
+- [Treasury multisignature governance design](./AUC_TREASURY_MULTISIG_GOVERNANCE.md) prepares audited Safe-style ownership, role separation and threshold decision. Design only; no multisig deployed and M-of-N threshold remains unapproved.
 
 - [Vault threat model and residual risks](./AUC_VAULT_THREAT_MODEL.md)
 - [Game Treasury exposure accounting and reallocation gate](./AUC_GAME_TREASURY_EXPOSURE_ACCOUNTING.md) defines the exact solvency buckets, eligibility equation, atomic liability handoff and required tests; the current Game segment has zero eligible surplus and no outbound method.
@@ -23,15 +25,15 @@ Last verified: 13 December 2026. This document separates implemented foundations
 - Four separate segment contracts: Game Treasury, Player Protection Reserve, Jackpot Treasury and Company Treasury.
 - Current Vault releases only to its four fixed segment destinations; normal delay 48 hours, emergency delay 10 minutes, and existing emergency requests are restricted to Game Treasury and capped at 1,000,000 AUC per request. Founder-approved cross-segment reallocation (48 hours normally; 10 minutes emergency; 1,000,000 AUC emergency cap per request) is documented but NOT implemented. Outgoing reallocation from all four segments is currently disabled because none has the required audited eligibility accounting. Protected player liabilities/buffer and committed jackpot funds must never be reallocated. See [reallocation policy](./AUC_FOUNDER_TREASURY_REALLOCATION_POLICY.md).
 - One-time segment budgets, pending reservation accounting, cancellation, execution and Vault pause.
-- Reciprocal wiring: token binds the four segment addresses from the Vault; the Vault accepts only a token whose immutable `treasuryVault()` points back to itself; each segment validates its assigned Vault slot and matching token.
+- Reciprocal wiring: token binds the four segment addresses from the Vault; the Vault accepts only a token whose immutable `treasuryVault()` points back to itself; each segment validates its assigned Vault slot and matching token; Vault budget activation now independently checks all four segment identities and exact reciprocal Vault/token configuration before locking budgets (CI run #80).
 - AUC transfers to a protected segment are rejected unless the Vault is the sender, preventing direct AUC transfers from bypassing the Vault's delay and segment budget.
 - Two-step ownership transfer; renouncing ownership is disabled.
 - Read-only Sepolia deployment verifier checks chain ID, bytecode, ownership, token supply/allocations, reciprocal wiring, segment budgets and initial clean baseline.
 - Isolated OKX connection-only console. It requests only EVM Sepolia and does not sign or send transactions.
 
-Latest verified CI: [Run #73](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49158981370)
+Latest contract-foundation CI: [Run #80](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49167865721)
 - 21 Solidity files compiled.
-- 31 Hardhat tests passed, including a deterministic 80-step mixed request/cancel/execute sequence that checks Vault accounting invariants after every operation.
+- 32 Hardhat tests passed, including the deterministic 80-step mixed request/cancel/execute sequence and the new reciprocal segment-configuration gate tests.
 - 8 OKX connection-console tests passed.
 - Read-only verifier syntax and fail-closed checks passed.
 - Connection console production build uploaded.
@@ -42,7 +44,8 @@ Latest verified CI: [Run #73](https://github.com/Zviad-Hub/aureon-demo/actions/r
 - Game-round settlement, wager acceptance and payout execution in AUC.
 - Jackpot campaign registration, randomness verification and award payout.
 - Company Treasury withdrawal logic.
-- Global pause orchestration across game, settlement, claims, jackpot and backend signing.
+- Global pause orchestration across game, settlement, claims, jackpot and backend signing; Vault recovery gate with independent approval and timelock.
+- Multisignature treasury ownership and final signer threshold/role policy.
 - Admin Financial Approval Center / Emergency Control Center with real transaction wiring.
 - Any bridge between DEMO_AUC and AUC.
 - Any Sepolia or Mainnet contract deployment.
@@ -57,7 +60,7 @@ The four segment contracts are locked-balance shells. Do not send other ERC-20 t
 4. Player Protection funding target derived from actual withdrawable liabilities plus a stress-tested buffer.
 5. Backend claim-signing custody, key rotation and recovery model.
 6. Verifiable game/jackpot randomness provider, four-tier prize schedule, combination rules and game-math specification.
-7. Operational pause authority and recovery procedures.
+7. Operational pause authority and recovery procedures; exact multisig signer roster, M-of-N thresholds and independent recovery approval.
 8. Reallocation eligibility accounting for Game exposure, Player Protection liabilities/buffer, Jackpot campaign earmarks and Company obligations; cross-segment reallocation implementation and independent review. Company formula bases, 24-hour epoch anchor and withdrawal policy remain open; see the Company Treasury accounting specification.
 
 ## Remaining technical gates before even a Sepolia deployment
