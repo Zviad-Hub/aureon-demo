@@ -69,6 +69,19 @@ describe("AureonTreasuryVault", function () {
     expect(await vault.segmentPending(0)).to.equal(parse("1"));
   });
 
+  it("keeps any unallocated Vault remainder permanently unavailable to segment requests", async function () {
+    const { vault, token } = await setup({ configureBudgets: false });
+    await vault.configureSegmentBudgets([parse("100"), 0, 0, 0]);
+
+    await expect(vault.requestTransfer(0, parse("101"), false))
+      .to.be.revertedWithCustomError(vault, "SegmentBudgetExceeded");
+    await expect(vault.requestTransfer(1, parse("1"), false))
+      .to.be.revertedWithCustomError(vault, "SegmentBudgetExceeded");
+
+    expect(await vault.segmentBudgetRemaining(0)).to.equal(parse("100"));
+    expect(await token.balanceOf(await vault.getAddress())).to.equal(parse("99900000"));
+  });
+
   it("rejects ordinary execution before 48 hours and allows it after", async function () {
     const { vault, token, game } = await setup();
     await vault.requestTransfer(0, parse("1000"), false);
