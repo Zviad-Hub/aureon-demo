@@ -24,6 +24,7 @@ on:
 
 jobs:
   hardhat:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
