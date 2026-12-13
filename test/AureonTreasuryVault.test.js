@@ -86,6 +86,22 @@ describe("AureonTreasuryVault", function () {
       .to.be.revertedWithCustomError(vault, "RequestAlreadyFinal");
   });
 
+  it("reserves pending amounts so multiple requests cannot overbook the Vault", async function () {
+    const { vault } = await setup();
+
+    await vault.requestTransfer(0, parse("80000000"), false);
+    await expect(vault.requestTransfer(1, parse("20000000"), false))
+      .to.be.revertedWithCustomError(vault, "InsufficientVaultBalance");
+
+    expect(await vault.pendingReserved()).to.equal(parse("80000000"));
+
+    await vault.cancelRequest(1);
+    expect(await vault.pendingReserved()).to.equal(0n);
+
+    await vault.requestTransfer(1, parse("20000000"), false);
+    expect(await vault.pendingReserved()).to.equal(parse("20000000"));
+  });
+
   it("pauses execution without changing token balances", async function () {
     const { vault, token } = await setup();
     await vault.requestTransfer(0, parse("10"), true);
