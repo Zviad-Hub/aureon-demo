@@ -7,4 +7,8 @@ import {AureonSegmentBase} from "./AureonSegmentBase.sol";
 /// @dev No outbound payout logic is enabled until settlement exposure controls are implemented and tested.
 contract AureonGameTreasury is AureonSegmentBase {
     constructor(address initialOwner) AureonSegmentBase(initialOwner) {}
+
+    function expectedSegment() public pure override returns (uint8) {
+        return 0;
+    }
 }
