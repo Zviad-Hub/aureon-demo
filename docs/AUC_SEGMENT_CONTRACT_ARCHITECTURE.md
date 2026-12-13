@@ -46,6 +46,8 @@ For the Player Protection Reserve's canonical liability ledger, solvency equatio
 
 For Company Treasury's finalized inflow records, expense and withdrawal reservation buckets, 24-hour accounting-cycle requirements and reallocation eligibility formula, see [Company Treasury Accounting and Withdrawal Gates](./AUC_COMPANY_TREASURY_ACCOUNTING_AND_WITHDRAWAL_GATES.md). The current Company shell has no ledger or outbound method and must report zero eligible surplus.
 
+For the shared global accounting model—including cross-segment conservation, common event schema, segment eligibility formulas, no-double-counting rules, reconciliation and emergency controls—see [Cross-Segment Financial Accounting Model](./AUC_CROSS_SEGMENT_FINANCIAL_ACCOUNTING_MODEL.md). It consolidates the four segment specifications but does not change current contract behavior; all segment eligible surplus remains zero until the relevant ledgers are implemented and independently reviewed.
+
 ## Current source behavior
 
 - `AureonToken.sol` mints the fixed 100,000,000 AUC supply once: 100,000 AUC to the founder's personal wallet and 99,900,000 AUC to the Vault. There is no public mint function.
