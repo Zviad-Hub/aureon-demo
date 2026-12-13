@@ -4,17 +4,27 @@ const { ethers } = require("hardhat");
 describe("AureonTreasuryVault", function () {
   const parse = ethers.parseEther;
 
+  async function deployRecipient() {
+    const Mock = await ethers.getContractFactory("MockSegmentRecipient");
+    const recipient = await Mock.deploy();
+    await recipient.waitForDeployment();
+    return recipient;
+  }
+
   async function setup() {
-    const [owner, personal, game, protection, jackpot, company, outsider] =
-      await ethers.getSigners();
+    const [owner, personal, outsider] = await ethers.getSigners();
+    const game = await deployRecipient();
+    const protection = await deployRecipient();
+    const jackpot = await deployRecipient();
+    const company = await deployRecipient();
 
     const Vault = await ethers.getContractFactory("AureonTreasuryVault");
     const vault = await Vault.deploy(
       owner.address,
-      game.address,
-      protection.address,
-      jackpot.address,
-      company.address
+      await game.getAddress(),
+      await protection.getAddress(),
+      await jackpot.getAddress(),
+      await company.getAddress()
     );
     await vault.waitForDeployment();
 
@@ -23,7 +33,7 @@ describe("AureonTreasuryVault", function () {
     await token.waitForDeployment();
 
     await vault.configureToken(await token.getAddress());
-    return { owner, personal, game, protection, jackpot, company, outsider, vault, token };
+    return { owner, personal, outsider, game, protection, jackpot, company, vault, token };
   }
 
   it("receives the fixed reserve and configures the token only once", async function () {
@@ -44,11 +54,11 @@ describe("AureonTreasuryVault", function () {
     await ethers.provider.send("evm_mine", []);
 
     await vault.executeRequest(1);
-    expect(await token.balanceOf(game.address)).to.equal(parse("1000"));
+    expect(await token.balanceOf(await game.getAddress())).to.equal(parse("1000"));
   });
 
   it("allows emergency release only to Game Treasury and caps it at 1,000,000 AUC", async function () {
-    const { vault, game } = await setup();
+    const { vault, game, token } = await setup();
 
     await expect(vault.requestTransfer(1, parse("1"), true))
       .to.be.revertedWithCustomError(vault, "EmergencyOnlyForGame");
@@ -61,8 +71,7 @@ describe("AureonTreasuryVault", function () {
     await ethers.provider.send("evm_mine", []);
     await vault.executeRequest(1);
 
-    expect(await (await ethers.getContractAt("AureonToken", await vault.token())).balanceOf(game.address))
-      .to.equal(parse("1000000"));
+    expect(await token.balanceOf(await game.getAddress())).to.equal(parse("1000000"));
   });
 
   it("allows the owner to cancel a request and prevents execution", async function () {
@@ -98,9 +107,34 @@ describe("AureonTreasuryVault", function () {
   });
 
   it("rejects duplicate segment recipient addresses", async function () {
-    const [owner, same, p, j, c] = await ethers.getSigners();
+    const [owner, personal] = await ethers.getSigners();
+    const game = await deployRecipient();
+    const jackpot = await deployRecipient();
+    const company = await deployRecipient();
     const Vault = await ethers.getContractFactory("AureonTreasuryVault");
-    await expect(Vault.deploy(owner.address, same.address, same.address, j.address, c.address))
-      .to.be.revertedWithCustomError(Vault, "DuplicateRecipient");
+
+    await expect(Vault.deploy(
+      owner.address,
+      await game.getAddress(),
+      await game.getAddress(),
+      await jackpot.getAddress(),
+      await company.getAddress()
+    )).to.be.revertedWithCustomError(Vault, "DuplicateRecipient");
+  });
+
+  it("rejects an externally owned account as a segment recipient", async function () {
+    const [owner, eoa, p, j, c] = await ethers.getSigners();
+    const protection = await deployRecipient();
+    const jackpot = await deployRecipient();
+    const company = await deployRecipient();
+    const Vault = await ethers.getContractFactory("AureonTreasuryVault");
+
+    await expect(Vault.deploy(
+      owner.address,
+      eoa.address,
+      await protection.getAddress(),
+      await jackpot.getAddress(),
+      await company.getAddress()
+    )).to.be.revertedWithCustomError(Vault, "InvalidRecipientContract");
   });
 });
