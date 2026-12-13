@@ -31,6 +31,7 @@ This is an entertainment prototype using virtual credits only. It has no deposit
 ## AUREON / AUC token foundation
 The token preparation work is being developed on the separate branch `token/auc-sepolia-foundation`:
 - [Consolidated AUC readiness status and remaining gates](./docs/AUC_READINESS_STATUS.md)
+- [AUC Vault threat model and residual risks](./docs/AUC_VAULT_THREAT_MODEL.md)
 - [Founder decisions and open items](./docs/AUC_FOUNDER_DECISIONS.md)
 - [Token technical specification](./docs/AUC_TOKEN_SPEC.md)
 - [Tokenomics](./docs/AUC_TOKENOMICS.md)
@@ -54,4 +55,4 @@ The token preparation work is being developed on the separate branch `token/auc-
 - [Fixed-supply AUREON token](./contracts/AureonToken.sol)
 - [Timelocked Treasury Vault](./contracts/AureonTreasuryVault.sol)
 
-**Important:** `DEMO_AUC` remains the existing non-redeemable demo balance. The AUC contracts on the preparation branch are source-only and not deployed or audited. The latest verified CI run (#71) compiled 21 Solidity files, passed all 29 Hardhat contract tests and all 8 OKX connection-console safety/session tests, verified that the read-only deployment checker fails closed without explicit addresses, and built the isolated OKX connection console. This is not an independent security audit. No mainnet deployment or real-value use is authorized.
+**Important:** `DEMO_AUC` remains the existing non-redeemable demo balance. The AUC contracts on the preparation branch are source-only and not deployed or audited. The latest verified CI run (#72) compiled 21 Solidity files, passed all 30 Hardhat contract tests and all 8 OKX connection-console safety/session tests, verified that the read-only deployment checker fails closed without explicit addresses, and built the isolated OKX connection console. This is not an independent security audit. No mainnet deployment or real-value use is authorized.
