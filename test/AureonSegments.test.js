@@ -109,6 +109,21 @@ describe("AUREON isolated segment foundation", function () {
     expect(await segments.protection.tokenConfigured()).to.equal(false);
   });
 
+  it("documents that unsolicited direct ERC-20 transfers bypass Vault release controls", async function () {
+    const [owner, personal, sender] = await ethers.getSigners();
+    const segments = await deploySegments(owner.address);
+    const vault = await deployVault(owner.address, segments);
+    const Token = await ethers.getContractFactory("AureonToken");
+    const token = await Token.deploy(personal.address, await vault.getAddress());
+    await token.waitForDeployment();
+
+    // A standard ERC-20 transfer does not invoke recipient code; the segment cannot reject it.
+    await token.connect(personal).transfer(await segments.protection.getAddress(), parse("1"));
+    expect(await token.balanceOf(await segments.protection.getAddress())).to.equal(parse("1"));
+    expect(await segments.protection.vaultConfigured()).to.equal(false);
+    expect(await segments.protection.tokenConfigured()).to.equal(false);
+  });
+
   it("locks segment configuration to the owner and rejects reconfiguration", async function () {
     const [owner, other, personal] = await ethers.getSigners();
     const segments = await deploySegments(owner.address);
