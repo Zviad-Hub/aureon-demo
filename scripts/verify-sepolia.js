@@ -18,7 +18,7 @@ const REQUIRED = [
 const missing = REQUIRED.filter((key) => !process.env[key]);
 if (missing.length) {
   console.error("Missing required environment values:", missing.join(", "));
-  console.error("Copy .env.example to .env and fill in public addresses / an RPC URL.");
+  console.error("Copy .env.example to .env and fill in public addresses, approved segment budgets and an RPC URL.");
   process.exit(1);
 }
 
@@ -86,7 +86,7 @@ async function main() {
     "AUC_COMPANY_BUDGET"
   ];
   for (const key of BUDGET_KEYS) {
-    if (!/^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$/.test(process.env[key])) {
+    if (!/^(?:0|[1-9]\d*)(?:\.\d{1,18})?$/.test(process.env[key])) {
       throw new Error(key + " must be a non-negative decimal amount with at most 18 decimals");
     }
   }
