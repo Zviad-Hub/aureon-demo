@@ -28,6 +28,7 @@ const statusEl = document.querySelector("#status");
 const walletEl = document.querySelector("#wallet");
 const connectBtn = document.querySelector("#connect");
 const disconnectBtn = document.querySelector("#disconnect");
+connectBtn.disabled = true;
 
 function setStatus(message, kind = "") {
   statusEl.textContent = message;
@@ -79,6 +80,7 @@ async function init() {
     });
     const restored = walletUi.session;
     if (restored?.namespaces) renderSession(restored);
+    else connectBtn.disabled = false;
   } catch (error) {
     setStatus("OKX Connect could not initialize: " + (error?.message || "unknown error"), "warning");
     connectBtn.disabled = true;
