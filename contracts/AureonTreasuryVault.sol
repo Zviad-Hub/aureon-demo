@@ -42,6 +42,10 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
     uint256 public nextRequestId = 1;
     /// @notice AUC already committed to live requests; prevents pending requests from overbooking the Vault.
     uint256 public pendingReserved;
+    bool public segmentBudgetsConfigured;
+    mapping(Segment => uint256) public segmentBudget;
+    mapping(Segment => uint256) public segmentReleased;
+    mapping(Segment => uint256) public segmentPending;
 
     error InvalidAddress();
     error InvalidRecipientContract();
@@ -57,8 +61,12 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
     error RequestAlreadyFinal();
     error DelayNotElapsed();
     error RenounceDisabled();
+    error SegmentBudgetsNotConfigured();
+    error SegmentBudgetsAlreadyConfigured();
+    error SegmentBudgetExceeded();
 
     event TokenConfigured(address indexed token);
+    event SegmentBudgetsConfigured(uint256 game, uint256 playerProtection, uint256 jackpot, uint256 company);
     event TransferRequested(
         uint256 indexed requestId,
         Segment indexed segment,
@@ -111,6 +119,32 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
         emit TokenConfigured(tokenAddress);
     }
 
+    /// @notice One-time hard allocation of the Vault reserve across the four isolated segments.
+    /// @dev Any unallocated remainder stays locked in this Vault and cannot be released.
+    function configureSegmentBudgets(uint256[4] calldata budgets) external onlyOwner {
+        if (!tokenConfigured) revert TokenNotConfigured();
+        if (segmentBudgetsConfigured) revert SegmentBudgetsAlreadyConfigured();
+
+        uint256 total;
+        for (uint256 i = 0; i < budgets.length; i++) {
+            total += budgets[i];
+        }
+        if (total > token.balanceOf(address(this))) revert InsufficientVaultBalance();
+
+        segmentBudget[Segment.GAME] = budgets[0];
+        segmentBudget[Segment.PLAYER_PROTECTION] = budgets[1];
+        segmentBudget[Segment.JACKPOT] = budgets[2];
+        segmentBudget[Segment.COMPANY] = budgets[3];
+        segmentBudgetsConfigured = true;
+
+        emit SegmentBudgetsConfigured(budgets[0], budgets[1], budgets[2], budgets[3]);
+    }
+
+    /// @notice Remaining amount that may still be requested for a single segment.
+    function segmentBudgetRemaining(Segment segment) external view returns (uint256) {
+        return segmentBudget[segment] - segmentReleased[segment] - segmentPending[segment];
+    }
+
     /// @notice Creates a timelocked release request to one of the fixed segment contracts.
     /// @dev Emergency releases are restricted to Game Treasury and capped at 1,000,000 AUC.
     function requestTransfer(
@@ -120,7 +154,12 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
     ) external onlyOwner returns (uint256 requestId) {
         if (paused) revert VaultPaused();
         if (!tokenConfigured) revert TokenNotConfigured();
+        if (!segmentBudgetsConfigured) revert SegmentBudgetsNotConfigured();
         if (amount == 0) revert InvalidAmount();
+        uint256 segmentCommitted = segmentReleased[segment] + segmentPending[segment];
+        if (segmentCommitted > segmentBudget[segment] || amount > segmentBudget[segment] - segmentCommitted) {
+            revert SegmentBudgetExceeded();
+        }
         uint256 vaultBalance = token.balanceOf(address(this));
         if (vaultBalance < pendingReserved || vaultBalance - pendingReserved < amount) {
             revert InsufficientVaultBalance();
@@ -137,6 +176,7 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
         uint256 executeAfter = block.timestamp + delay;
 
         pendingReserved += amount;
+        segmentPending[segment] += amount;
 
         requests[requestId] = TransferRequest({
             segment: segment,
@@ -165,6 +205,7 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
 
         request.cancelled = true;
         pendingReserved -= request.amount;
+        segmentPending[request.segment] -= request.amount;
         emit TransferCancelled(requestId);
     }
 
@@ -181,6 +222,8 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
         address recipient = segmentRecipient[request.segment];
         request.executed = true;
         pendingReserved -= request.amount;
+        segmentPending[request.segment] -= request.amount;
+        segmentReleased[request.segment] += request.amount;
         token.safeTransfer(recipient, request.amount);
 
         emit TransferExecuted(requestId, request.segment, recipient, request.amount);
