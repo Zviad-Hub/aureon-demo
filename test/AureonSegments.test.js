@@ -121,9 +121,9 @@ describe("AUREON isolated segment foundation", function () {
       .to.be.revertedWithCustomError(token, "DirectSegmentTransferDisabled");
 
     await vault.configureToken(await token.getAddress());
-    await vault.configureSegmentBudgets([0, parse("10"), 0, 0]);
-    await segments.protection.configureToken(await token.getAddress());
     await segments.protection.configureVault(await vault.getAddress());
+    await segments.protection.configureToken(await token.getAddress());
+    await vault.configureSegmentBudgets([0, parse("10"), 0, 0]);
     await vault.requestTransfer(1, parse("1"), false);
     await ethers.provider.send("evm_increaseTime", [48 * 60 * 60]);
     await ethers.provider.send("evm_mine", []);
