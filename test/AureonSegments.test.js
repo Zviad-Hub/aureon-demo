@@ -43,17 +43,17 @@ describe("AUREON isolated segment foundation", function () {
     await token.waitForDeployment();
 
     await vault.configureToken(await token.getAddress());
+    for (const segment of Object.values(segments)) {
+      await segment.configureVault(await vault.getAddress());
+      await segment.configureToken(await token.getAddress());
+      expect(await segment.vault()).to.equal(await vault.getAddress());
+    }
     await vault.configureSegmentBudgets([
       parse("60000000"),
       parse("20000000"),
       parse("10000000"),
       parse("9900000")
     ]);
-    for (const segment of Object.values(segments)) {
-      await segment.configureToken(await token.getAddress());
-      await segment.configureVault(await vault.getAddress());
-      expect(await segment.vault()).to.equal(await vault.getAddress());
-    }
 
     const amounts = ["100", "200", "300", "400"];
     const ordered = [segments.game, segments.protection, segments.jackpot, segments.company];
