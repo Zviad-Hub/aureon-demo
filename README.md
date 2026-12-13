@@ -47,6 +47,7 @@ The token preparation work is being developed on the separate branch `token/auc-
 - [Founder-controlled Treasury reallocation policy (48-hour / 10-minute Emergency)](./docs/AUC_FOUNDER_TREASURY_REALLOCATION_POLICY.md)
 - [Player Protection claim authorization threat model](./docs/AUC_PLAYER_CLAIM_AUTHORIZATION.md)
 - [Player liability state machine and reconciliation specification](./docs/AUC_PLAYER_LIABILITY_STATE_MACHINE.md)
+- [Player Protection liability accounting and solvency model](./docs/AUC_PLAYER_PROTECTION_LIABILITY_ACCOUNTING.md)
 - [Game Treasury settlement and liquidity gate](./docs/AUC_GAME_TREASURY_SETTLEMENT.md)
 - [Game round exposure state machine](./docs/AUC_GAME_ROUND_EXPOSURE_STATE_MACHINE.md)
 - [Game Treasury exposure accounting and reallocation gate](./docs/AUC_GAME_TREASURY_EXPOSURE_ACCOUNTING.md)
