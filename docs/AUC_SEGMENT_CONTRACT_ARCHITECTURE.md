@@ -44,6 +44,8 @@ For the Game Treasury's detailed exposure buckets, free-liquidity equation, roun
 
 For the Player Protection Reserve's canonical liability ledger, solvency equation, atomic funding/claim lifecycle and reallocation acceptance tests, see [Player Protection Liability Accounting](./AUC_PLAYER_PROTECTION_LIABILITY_ACCOUNTING.md). The current shell has no liability ledger, buffer policy or outbound method and must report zero eligible surplus.
 
+For Company Treasury's finalized inflow records, expense and withdrawal reservation buckets, 24-hour accounting-cycle requirements and reallocation eligibility formula, see [Company Treasury Accounting and Withdrawal Gates](./AUC_COMPANY_TREASURY_ACCOUNTING_AND_WITHDRAWAL_GATES.md). The current Company shell has no ledger or outbound method and must report zero eligible surplus.
+
 ## Current source behavior
 
 - `AureonToken.sol` mints the fixed 100,000,000 AUC supply once: 100,000 AUC to the founder's personal wallet and 99,900,000 AUC to the Vault. There is no public mint function.
