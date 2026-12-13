@@ -141,7 +141,7 @@ The initial deployment only establishes the fixed-supply token and locked reserv
 
 The four segment contracts deliberately have no outbound transfer function. The Vault can release only to its fixed segment addresses after the configured delay; it cannot pay players or move funds directly to the founder's personal wallet.
 
-Do not fund a segment or create real-value game obligations until its own audited release logic, accounting invariants, backend integration and legal approvals are complete.
+Do not fund a segment or create real-value game obligations until its own audited release logic, accounting invariants, backend integration and legal approvals are complete. Never send AUC directly to a segment address: standard ERC-20 transfers can be sent by anyone without calling the segment contract, bypass the Vault's delay and budget controls, and may be permanently unrecoverable because the current segment shells have no outbound or recovery function. Fund only through an approved Vault request.
 
 ## 6. Founder signing procedure
 
@@ -169,7 +169,7 @@ After deployment:
 3. Install the pinned project dependencies with `npm ci`.
 4. Run `npm run verify:sepolia`.
 
-The verifier checks chain ID 11155111, contract bytecode presence, token name/symbol/decimals/supply and initial balances, Vault owner/token/configuration/delays/emergency cap, all four fixed segment slots and their approved one-time budgets, and each segment's owner/token/Vault/one-time configuration. Set the four budget values in `.env` to the exact amounts used in `configureSegmentBudgets`. It prints PASS only when all programmed checks match.
+The verifier checks chain ID 11155111, contract bytecode presence, token name/symbol/decimals/supply and initial balances, Vault owner/token/configuration/delays/emergency cap, all four fixed segment slots and their approved one-time budgets, and each segment's owner/token/Vault/one-time configuration. Set the four budget values in `.env` to the exact amounts used in `configureSegmentBudgets`. It prints PASS only when all programmed checks match. The initial-baseline verifier also requires zero pending Vault reservations and zero balances in all four segments, so it must be run before any Vault release or direct token transfer.
 
 This verifier is intended for the immediate post-deployment baseline check, before any founder tokens are transferred or Vault funds are released. Its exact founder/Vault balance assertions are initial-allocation checks; after assets move, those two checks are expected to fail and must not be mistaken for evidence of a broken token. This verifier is a second read-only check, not a source-code audit or a substitute for explorer/source verification. Do not populate it with guessed addresses. It is expected to fail before deployment because the addresses are placeholders.
 
