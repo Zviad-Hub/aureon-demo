@@ -71,6 +71,33 @@ describe("AureonTreasuryVault", function () {
       .to.be.revertedWithCustomError(vault, "SegmentBudgetsAlreadyConfigured");
   });
 
+  it("fails closed until every fixed segment proves reciprocal Vault and token configuration", async function () {
+    const { vault, token, game, protection, jackpot, company } = await setup({
+      configureBudgets: false,
+      configureToken: false
+    });
+    await vault.configureToken(await token.getAddress());
+
+    const segments = [game, protection, jackpot, company];
+    for (const segment of segments.slice(0, 3)) {
+      await segment.configureVault(await vault.getAddress());
+      await segment.configureToken(await token.getAddress());
+    }
+
+    const budgets = [parse("60000000"), parse("20000000"), parse("10000000"), parse("9900000")];
+    await expect(vault.configureSegmentBudgets(budgets))
+      .to.be.revertedWithCustomError(vault, "InvalidSegmentConfiguration");
+
+    // Even a correct Vault link is insufficient while the final segment lacks token wiring.
+    await company.configureVault(await vault.getAddress());
+    await expect(vault.configureSegmentBudgets(budgets))
+      .to.be.revertedWithCustomError(vault, "InvalidSegmentConfiguration");
+
+    await company.configureToken(await token.getAddress());
+    await vault.configureSegmentBudgets(budgets);
+    expect(await vault.segmentBudgetsConfigured()).to.equal(true);
+  });
+
   it("rejects a token whose immutable Vault binding points to a different Vault", async function () {
     const { vault } = await setup({ configureToken: false });
     const { token: otherVaultToken } = await setup();
