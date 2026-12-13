@@ -61,6 +61,29 @@ describe("AureonToken fixed supply", function () {
       .to.be.revertedWithCustomError(Token, "InvalidTreasuryVault");
   });
 
+  it("blocks direct and allowance-based transfers to every protected segment", async function () {
+    const [owner, personal, spender] = await ethers.getSigners();
+    const { vault, recipients } = await deployVault(owner.address);
+    const Token = await ethers.getContractFactory("AureonToken");
+    const token = await Token.deploy(personal.address, await vault.getAddress());
+    await token.waitForDeployment();
+
+    await token.connect(personal).approve(spender.address, ethers.parseEther("10"));
+    for (const recipient of recipients) {
+      await expect(token.connect(personal).transfer(recipient, 1n))
+        .to.be.revertedWithCustomError(token, "DirectSegmentTransferDisabled");
+      await expect(token.connect(spender).transferFrom(personal.address, recipient, 1n))
+        .to.be.revertedWithCustomError(token, "DirectSegmentTransferDisabled");
+    }
+
+    expect(await token.allowance(personal.address, spender.address)).to.equal(ethers.parseEther("10"));
+    expect(await token.balanceOf(personal.address)).to.equal(ethers.parseEther("100000"));
+    expect(await token.balanceOf(await vault.getAddress())).to.equal(ethers.parseEther("99900000"));
+    for (const recipient of recipients) {
+      expect(await token.balanceOf(recipient)).to.equal(0n);
+    }
+  });
+
   it("has no public mint function", async function () {
     const [owner, personal] = await ethers.getSigners();
     const { vault } = await deployVault(owner.address);
