@@ -9,6 +9,7 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 
 /// @notice Holds the AUREON reserve and releases it only to fixed segment contracts.
 /// @dev Sepolia-stage draft. Destination contracts need their own audited liability and payout rules.
+/// @dev Compilation and tests are required before any deployment; this contract is not production-ready.
 contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
