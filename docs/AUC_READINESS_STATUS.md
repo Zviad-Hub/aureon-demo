@@ -7,6 +7,7 @@ Last verified: 13 December 2026. This document separates implemented foundations
 - [Vault threat model and residual risks](./AUC_VAULT_THREAT_MODEL.md)
 - [Game Treasury exposure accounting and reallocation gate](./AUC_GAME_TREASURY_EXPOSURE_ACCOUNTING.md) defines the exact solvency buckets, eligibility equation, atomic liability handoff and required tests; the current Game segment has zero eligible surplus and no outbound method.
 - [Jackpot campaign accounting and reallocation gate](./AUC_JACKPOT_CAMPAIGN_ACCOUNTING_AND_REALLOCATION.md) defines per-campaign earmarks, unpaid-award reservations, the no-double-counting rule and the future eligible-surplus formula; the current Jackpot shell has no campaign ledger or payout, so eligible surplus remains zero.
+- [Company Treasury accounting and withdrawal gates](./AUC_COMPANY_TREASURY_ACCOUNTING_AND_WITHDRAWAL_GATES.md) defines finalized inflows, expense/withdrawal reservations, 24-hour cycle requirements and future surplus eligibility; the current Company shell has no ledger or withdrawal path, so eligible surplus remains zero.
 - [Player Protection liability accounting and solvency model](./AUC_PLAYER_PROTECTION_LIABILITY_ACCOUNTING.md) defines the canonical outstanding-liability convention, reserve solvency equation, atomic funding/claim lifecycle and reallocation gate; the current Player Protection segment has no liability ledger or claim function, so eligible surplus remains zero.
 - OKX console reproducible dependency lockfile is now committed at `deployment-console/package-lock.json`; GitHub Actions generated it from the pinned manifest, then verified `npm ci`, console tests and production build in [lockfile workflow run #1](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49159822117).
 - The OKX console dependency tree pins `@stablelib/ed25519@2.1.0` to address the reported signature-malleability advisory; [lockfile/security workflow run](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49160075983) verified `npm ci`, all 8 console tests, production build and an npm audit with **0 known advisories**.
@@ -53,7 +54,7 @@ The four segment contracts are locked-balance shells. Do not send other ERC-20 t
 5. Backend claim-signing custody, key rotation and recovery model.
 6. Verifiable game/jackpot randomness provider, four-tier prize schedule, combination rules and game-math specification.
 7. Operational pause authority and recovery procedures.
-8. Reallocation eligibility accounting for Game exposure, Player Protection liabilities/buffer, Jackpot campaign earmarks and Company obligations; cross-segment reallocation implementation and independent review.
+8. Reallocation eligibility accounting for Game exposure, Player Protection liabilities/buffer, Jackpot campaign earmarks and Company obligations; cross-segment reallocation implementation and independent review. Company formula bases, 24-hour epoch anchor and withdrawal policy remain open; see the Company Treasury accounting specification.
 
 ## Remaining technical gates before even a Sepolia deployment
 
