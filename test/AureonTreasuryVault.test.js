@@ -282,3 +282,50 @@ describe("AureonTreasuryVault", function () {
     expect(await vault.segmentBudgetRemaining(0)).to.equal(0n);
   });
 });
+
+
+  it("uses two-step ownership transfer and keeps the pending owner powerless until acceptance", async function () {
+    const { vault, owner, outsider } = await setup();
+
+    await vault.transferOwnership(outsider.address);
+    expect(await vault.owner()).to.equal(owner.address);
+    expect(await vault.pendingOwner()).to.equal(outsider.address);
+
+    await expect(vault.connect(outsider).requestTransfer(0, parse("1"), false))
+      .to.be.reverted;
+
+    await vault.connect(outsider).acceptOwnership();
+    expect(await vault.owner()).to.equal(outsider.address);
+    expect(await vault.pendingOwner()).to.equal(ethers.ZeroAddress);
+
+    await expect(vault.requestTransfer(0, parse("1"), false)).to.be.reverted;
+    await vault.connect(outsider).requestTransfer(0, parse("1"), false);
+    expect(await vault.pendingReserved()).to.equal(parse("1"));
+  });
+
+  it("allows the owner to cancel a matured but unexecuted request, releasing both reservations", async function () {
+    const { vault } = await setup();
+    await vault.requestTransfer(0, parse("750"), false);
+
+    await ethers.provider.send("evm_increaseTime", [48 * 60 * 60]);
+    await ethers.provider.send("evm_mine", []);
+
+    await vault.cancelRequest(1);
+    expect(await vault.pendingReserved()).to.equal(0n);
+    expect(await vault.segmentPending(0)).to.equal(0n);
+    expect(await vault.segmentBudgetRemaining(0)).to.equal(parse("60000000"));
+
+    await expect(vault.executeRequest(1))
+      .to.be.revertedWithCustomError(vault, "RequestAlreadyFinal");
+  });
+
+  it("allows cancellation while paused so an unsafe pending request can be cleared", async function () {
+    const { vault } = await setup();
+    await vault.requestTransfer(0, parse("125"), true);
+    await vault.emergencyPause();
+
+    await vault.cancelRequest(1);
+    expect(await vault.pendingReserved()).to.equal(0n);
+    expect(await vault.segmentPending(0)).to.equal(0n);
+    expect(await vault.paused()).to.equal(true);
+  });
