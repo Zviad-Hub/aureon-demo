@@ -42,7 +42,7 @@ The AUREON reserve is divided into four independent AUC segment contracts. Each 
 
 - `AureonToken.sol` mints the fixed 100,000,000 AUC supply once: 100,000 AUC to the founder's personal wallet and 99,900,000 AUC to the Vault. There is no public mint function.
 - `AureonTreasuryVault.sol` routes funds only to four fixed segment contract addresses, applies a 48-hour normal delay, a 10-minute emergency delay limited to Game Treasury and 1,000,000 AUC, and requires a one-time hard budget for each segment. Pending and executed releases consume only that segment's allocation; no segment can borrow another segment's unused budget.
-- Each segment inherits `AureonSegmentBase.sol`, supports one-time token and Vault wiring, and deliberately has no outbound transfer function.
+- Each segment inherits `AureonSegmentBase.sol`, supports one-time token and Vault wiring, and deliberately has no outbound transfer function. Important ERC-20 limitation: anyone can send AUC directly to a segment address; a standard ERC-20 transfer does not call the recipient contract, so the segment cannot reject unsolicited transfers. Because this foundation has no recovery or outbound function, accidentally sent tokens can become permanently stranded. Fund segments only through the Vault's approved, delayed release process.
 - Each segment now declares its fixed Vault slot (Game, Player Protection, Jackpot or Company). `configureVault` checks the Vault's `segmentRecipient` mapping and rejects a Vault that does not register that exact segment contract in the correct slot; this prevents accidental cross-wiring during deployment.
 - The segment contracts are **not payout-ready**. No player claims, game settlements, jackpot payouts or company withdrawals are enabled.
 
@@ -57,7 +57,7 @@ The Vault constructor requires all four recipient addresses to already contain c
 6. Call each segment's one-time `configureToken(tokenAddress)`.
 7. Verify chain IDs, all owner addresses, segment-to-Vault references, Vault recipient references, exact Vault/segment token identity and token balances.\n8. Agree the exact four segment budgets, then call `configureSegmentBudgets([game, playerProtection, jackpot, company])` once. The total cannot exceed the Vault balance; any unallocated remainder stays locked. Budgets cannot be edited after configuration. The 60,000,000 / 20,000,000 / 10,000,000 / 9,900,000 AUC figures used in automated test fixtures are examples only, not an approved live allocation; do not copy them into deployment settings.
 
-The token and Vault configuration order above is intentional: the Vault address is known before token deployment, while the token address is only known after deployment. No private key or signing secret is embedded in the contracts.
+The token and Vault configuration order above is intentional: the Vault address is known before token deployment, while the token address is only known after deployment. No private key or signing secret is embedded in the contracts. Never send AUC directly from the founder wallet or another address to a segment contract; direct ERC-20 transfers bypass the Vault request, delay and budget checks and may be irrecoverable.
 
 ## Vault pending-request accounting
 
