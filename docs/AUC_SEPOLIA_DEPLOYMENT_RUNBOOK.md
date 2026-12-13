@@ -153,4 +153,8 @@ After deployment:
 
 The verifier checks chain ID 11155111, contract bytecode presence, token name/symbol/decimals/supply and initial balances, Vault owner/token/configuration/delays/emergency cap, all four fixed segment slots, and each segment's owner/token/Vault/one-time configuration. It prints PASS only when all programmed checks match.
 
-This verifier is a second read-only check, not a source-code audit or a substitute for explorer/source verification. Do not populate it with guessed addresses. It is expected to fail before deployment because the addresses are placeholders.
+This verifier is intended for the immediate post-deployment baseline check, before any founder tokens are transferred or Vault funds are released. Its exact founder/Vault balance assertions are initial-allocation checks; after assets move, those two checks are expected to fail and must not be mistaken for evidence of a broken token. This verifier is a second read-only check, not a source-code audit or a substitute for explorer/source verification. Do not populate it with guessed addresses. It is expected to fail before deployment because the addresses are placeholders.
+
+## 9. OKX wallet connection preparation
+
+See [AUC_OKX_WALLET_DEPLOYMENT_CONSOLE.md](./AUC_OKX_WALLET_DEPLOYMENT_CONSOLE.md) for the official OKX Connect UI SDK integration plan. The first implementation gate is a connection-only test that confirms the actual Social Login wallet, expected founder address, and Sepolia chain. No deployment button should be enabled until that test succeeds. OKX's current EVM UI integration guide requires App version 6.90.1 or later for the documented mobile integration path; check the user's installed version before testing. Do not export the wallet or enter recovery credentials into the DApp.
