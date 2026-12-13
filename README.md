@@ -33,6 +33,7 @@ The token preparation work is being developed on the separate branch `token/auc-
 - [Founder decisions and open items](./docs/AUC_FOUNDER_DECISIONS.md)
 - [Token technical specification](./docs/AUC_TOKEN_SPEC.md)
 - [Tokenomics](./docs/AUC_TOKENOMICS.md)
+- [Financial Approval / Emergency Control Center](./docs/AUC_ADMIN_APPROVAL_FLOW.md)
 - [Ecosystem integration design](./docs/AUC_ECOSYSTEM_INTEGRATION.md)
 - [Security and launch checklist](./docs/AUC_SECURITY_AND_LAUNCH_CHECKLIST.md)
 - [Fixed-supply AUREON token](./contracts/AureonToken.sol)
