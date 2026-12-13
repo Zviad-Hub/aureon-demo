@@ -43,6 +43,12 @@ describe("AUREON isolated segment foundation", function () {
     await token.waitForDeployment();
 
     await vault.configureToken(await token.getAddress());
+    await vault.configureSegmentBudgets([
+      parse("60000000"),
+      parse("20000000"),
+      parse("10000000"),
+      parse("9900000")
+    ]);
     for (const segment of Object.values(segments)) {
       await segment.configureToken(await token.getAddress());
       await segment.configureVault(await vault.getAddress());
