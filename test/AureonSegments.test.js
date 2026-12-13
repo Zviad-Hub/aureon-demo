@@ -110,7 +110,7 @@ describe("AUREON isolated segment foundation", function () {
   });
 
   it("documents that unsolicited direct ERC-20 transfers bypass Vault release controls", async function () {
-    const [owner, personal, sender] = await ethers.getSigners();
+    const [owner, personal] = await ethers.getSigners();
     const segments = await deploySegments(owner.address);
     const vault = await deployVault(owner.address, segments);
     const Token = await ethers.getContractFactory("AureonToken");
