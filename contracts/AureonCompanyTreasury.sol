@@ -7,4 +7,8 @@ import {AureonSegmentBase} from "./AureonSegmentBase.sol";
 /// @dev No outbound withdrawal function exists until company accounting and timelock policy are implemented.
 contract AureonCompanyTreasury is AureonSegmentBase {
     constructor(address initialOwner) AureonSegmentBase(initialOwner) {}
+
+    function expectedSegment() public pure override returns (uint8) {
+        return 3;
+    }
 }
