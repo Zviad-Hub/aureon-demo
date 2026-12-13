@@ -34,6 +34,7 @@ The token preparation work is being developed on the separate branch `token/auc-
 - [Token technical specification](./docs/AUC_TOKEN_SPEC.md)
 - [Tokenomics](./docs/AUC_TOKENOMICS.md)
 - [Financial Approval / Emergency Control Center](./docs/AUC_ADMIN_APPROVAL_FLOW.md)
+- [Emergency pause and recovery matrix](./docs/AUC_EMERGENCY_PAUSE_RECOVERY_MATRIX.md)
 - [Ecosystem integration design](./docs/AUC_ECOSYSTEM_INTEGRATION.md)
 - [Security and launch checklist](./docs/AUC_SECURITY_AND_LAUNCH_CHECKLIST.md)
 - [Sepolia deployment runbook — wallet-safe sequence](./docs/AUC_SEPOLIA_DEPLOYMENT_RUNBOOK.md)
