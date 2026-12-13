@@ -6,7 +6,9 @@ Last verified: 13 December 2026. This document separates implemented foundations
 
 - [Vault threat model and residual risks](./AUC_VAULT_THREAT_MODEL.md) documents owner-key, emergency-release, constructor-address and locked-segment risks.
 - OKX console reproducible dependency lockfile is now committed at `deployment-console/package-lock.json`; GitHub Actions generated it from the pinned manifest, then verified `npm ci`, console tests and production build in [lockfile workflow run #1](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49159822117).
-- The OKX console dependency tree pins `@stablelib/ed25519@2.1.0` to address the reported signature-malleability advisory; [lockfile/security workflow run](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49160075983) verified `npm ci`, all 8 console tests, production build and an npm audit with **0 known advisories**.\n\n## Implemented and automatically verified
+- The OKX console dependency tree pins `@stablelib/ed25519@2.1.0` to address the reported signature-malleability advisory; [lockfile/security workflow run](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49160075983) verified `npm ci`, all 8 console tests, production build and an npm audit with **0 known advisories**.
+
+## Implemented and automatically verified
 
 - Fixed-supply ERC-20 source: 100,000,000 AUC, minted once; 100,000 AUC to the founder wallet and 99,900,000 AUC to the Vault.
 - Token has no owner, mint, tax, pause or upgrade path.
