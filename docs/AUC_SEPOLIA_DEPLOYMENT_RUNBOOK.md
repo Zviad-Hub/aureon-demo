@@ -1,0 +1,142 @@
+# AUREON Sepolia Deployment Runbook
+
+Status: **PREPARATION ONLY — NO CONTRACTS DEPLOYED; DO NOT EXECUTE UNTIL THE RELEASE GATES ARE MET**
+
+This runbook defines the exact deployment order and verification checklist for the current testnet-only contract architecture. It deliberately does not contain a private key, seed phrase, RPC secret, or automatic transaction signer.
+
+## 1. Safety boundary
+
+- Target chain: Ethereum Sepolia only (chain ID 11155111).
+- Intended owner: the founder's OKX EVM wallet, confirmed from the live connected wallet at deployment time.
+- Do not export the OKX wallet, reveal a recovery phrase, paste a private key into GitHub, Supabase, browser source, a deployment website, or this chat.
+- Do not use Mainnet. Do not send real ETH or other real-value assets.
+- Do not deploy from a browser page or script that asks for the wallet's private key.
+- A wallet connection is not itself approval. Inspect every transaction's network, contract, method and arguments in the OKX confirmation screen.
+- The current contracts are a testnet foundation, not audited production software. Sepolia deployment does not authorize deposits, withdrawals, cash-out, or real-value play.
+
+## 2. Release gates before the first transaction
+
+- [ ] Freeze and record the exact Git commit to be deployed.
+- [ ] Confirm the connected OKX address in the wallet UI and compare it with the intended founder address.
+- [ ] Confirm the wallet network is Sepolia (11155111).
+- [ ] Confirm the deployment interface can use the connected OKX wallet without exporting secrets.
+- [ ] Reproduce compilation and all tests from the frozen commit.
+- [ ] Review the exact Solidity source, compiler version 0.8.24, optimizer settings and pinned OpenZeppelin dependency.
+- [ ] Confirm the four segment contracts and Vault are the exact tested versions.
+- [ ] Prepare a deployment record with each transaction hash and resulting contract address.
+- [ ] Confirm the wallet has only a modest amount of Sepolia test ETH for deployment gas.
+
+If any item cannot be verified, stop before signing.
+
+## 3. Required deployment order
+
+The Vault constructor requires all four segment addresses to already be deployed contracts. Therefore, the order is fixed:
+
+### Step A — deploy four isolated segment contracts
+
+Deploy each with the connected founder OKX address as `initialOwner`:
+
+1. `AureonGameTreasury(initialOwner)`
+2. `AureonPlayerProtectionReserve(initialOwner)`
+3. `AureonJackpotTreasury(initialOwner)`
+4. `AureonCompanyTreasury(initialOwner)`
+
+After each deployment, record the contract address and transaction hash. Verify deployed bytecode exists and `owner()` equals the confirmed founder address. Verify each contract's `expectedSegment()` returns respectively 0, 1, 2, and 3.
+
+### Step B — deploy the Vault
+
+Deploy:
+
+`AureonTreasuryVault(initialOwner, gameTreasury, playerProtectionReserve, jackpotTreasury, companyTreasury)`
+
+Use only the four addresses recorded in Step A, in that exact order. Verify:
+- owner is the confirmed founder address;
+- `segmentRecipient(0..3)` exactly matches the four deployed segment addresses;
+- all four recipients are distinct contracts;
+- `tokenConfigured()` is false;
+- `pendingReserved()` is zero.
+
+### Step C — deploy the fixed-supply token
+
+Deploy:
+
+`AureonToken(personalWallet, treasuryVault)`
+
+The personal wallet argument must be the live-confirmed founder OKX address. The Vault argument must be the address from Step B.
+
+Immediately verify:
+- `name() == "AUREON"`;
+- `symbol() == "AUC"`;
+- `decimals() == 18`;
+- `totalSupply() == 100000000 * 10^18`;
+- personal wallet balance equals `100000 * 10^18`;
+- Vault balance equals `99900000 * 10^18`;
+- token has no owner, mint, pause, tax or upgrade function.
+
+Do not continue if any value differs.
+
+### Step D — configure the Vault token
+
+From the founder owner wallet, call once:
+
+`AureonTreasuryVault.configureToken(tokenAddress)`
+
+Verify `tokenConfigured()` is true and `token()` equals the token address. A second call must fail.
+
+### Step E — configure each segment's Vault and token
+
+For each of the four segment contracts, using the founder owner wallet:
+
+1. Call `configureVault(vaultAddress)`.
+2. Verify the transaction succeeds and `vault()` equals the deployed Vault.
+3. Call `configureToken(tokenAddress)`.
+4. Verify `token()` equals the deployed token and `tokenConfigured()` is true.
+5. Verify `segmentBalance()` is initially zero.
+
+The segment's `configureVault` performs an on-chain reciprocal check that the Vault registers that exact contract in the segment's fixed slot. A swapped or incorrect Vault must revert.
+
+## 4. Post-deployment verification
+
+Record all values in a deployment manifest:
+- chain ID and deployment date/time;
+- frozen source commit;
+- deployer / owner address;
+- four segment addresses and deployment transaction hashes;
+- Vault address and deployment transaction hash;
+- token address and deployment transaction hash;
+- all configuration transaction hashes;
+- verified token supply and initial balances;
+- verified Vault recipients, owner, delays, emergency cap and pause state;
+- explorer links for every transaction and contract.
+
+Read all values back from the chain using a trusted RPC / explorer. Do not rely only on the deployment interface's success toast. Independently compare source and deployed bytecode / verified source where the explorer supports it.
+
+## 5. Important operational limitation
+
+The initial deployment only establishes the fixed-supply token and locked reserve foundation. It does not activate:
+- player claims or withdrawals;
+- game settlement in real AUC;
+- jackpot registration, randomness verification or payout;
+- Company Treasury withdrawals;
+- admin dashboard approval execution;
+- automatic gas funding.
+
+The four segment contracts deliberately have no outbound transfer function. The Vault can release only to its fixed segment addresses after the configured delay; it cannot pay players or move funds directly to the founder's personal wallet.
+
+Do not fund a segment or create real-value game obligations until its own audited release logic, accounting invariants, backend integration and legal approvals are complete.
+
+## 6. Founder signing procedure
+
+For every transaction, show the founder:
+- exact network (Sepolia);
+- contract address being called or created;
+- function name and decoded arguments;
+- token amount and recipient, if any;
+- expected gas and transaction purpose;
+- whether the action is irreversible or one-time.
+
+The founder must approve each exact transaction in OKX. Never ask the founder to approve an unexplained batch or a transaction whose decoded details do not match this runbook. If OKX shows Mainnet, an unknown recipient, an unexpected token approval, or an unrecognized method, reject and stop.
+
+## 7. Current status
+
+No AUREON token, segment contract or Vault has been deployed. This runbook is a preparation artifact only. Independent smart-contract audit and jurisdictional legal review remain mandatory before any mainnet or real-value use.
