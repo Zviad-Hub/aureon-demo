@@ -41,7 +41,7 @@ The AUREON reserve is divided into four independent AUC segment contracts. Each 
 ## Current source behavior
 
 - `AureonToken.sol` mints the fixed 100,000,000 AUC supply once: 100,000 AUC to the founder's personal wallet and 99,900,000 AUC to the Vault. There is no public mint function.
-- `AureonTreasuryVault.sol` routes funds only to four fixed segment contract addresses, applies a 48-hour normal delay, a 10-minute emergency delay limited to Game Treasury and 1,000,000 AUC, and tracks pending reservations so requests cannot overbook the Vault.
+- `AureonTreasuryVault.sol` routes funds only to four fixed segment contract addresses, applies a 48-hour normal delay, a 10-minute emergency delay limited to Game Treasury and 1,000,000 AUC, and requires a one-time hard budget for each segment. Pending and executed releases consume only that segment's allocation; no segment can borrow another segment's unused budget.
 - Each segment inherits `AureonSegmentBase.sol`, supports one-time token and Vault wiring, and deliberately has no outbound transfer function.
 - Each segment now declares its fixed Vault slot (Game, Player Protection, Jackpot or Company). `configureVault` checks the Vault's `segmentRecipient` mapping and rejects a Vault that does not register that exact segment contract in the correct slot; this prevents accidental cross-wiring during deployment.
 - The segment contracts are **not payout-ready**. No player claims, game settlements, jackpot payouts or company withdrawals are enabled.
@@ -55,7 +55,7 @@ The Vault constructor requires all four recipient addresses to already contain c
 4. Deploy AUREON Token with the founder wallet and Vault address; the fixed supply is minted once.
 5. Call the Vault's one-time `configureToken(tokenAddress)`.
 6. Call each segment's one-time `configureToken(tokenAddress)`.
-7. Verify chain IDs, all owner addresses, segment-to-Vault references, Vault recipient references and token balances before any treasury release.
+7. Verify chain IDs, all owner addresses, segment-to-Vault references, Vault recipient references and token balances.\n8. Agree the exact four segment budgets, then call `configureSegmentBudgets([game, playerProtection, jackpot, company])` once. The total cannot exceed the Vault balance; any unallocated remainder stays locked. Budgets cannot be edited after configuration.
 
 The token and Vault configuration order above is intentional: the Vault address is known before token deployment, while the token address is only known after deployment. No private key or signing secret is embedded in the contracts.
 
@@ -101,7 +101,7 @@ Do not connect real AUC to the game or enable real-value wagering until all of t
 4. Tests proving Jackpot cannot be used as general game liquidity.
 5. Tests proving Game Treasury cannot exceed defined payout exposure.
 6. Tests for claim replay protection, idempotency and failed-transfer rollback.
-7. Tests for Vault pending-reservation accounting, delays, cancellation, emergency cap and pause.
+7. Tests for Vault pending-reservation accounting, one-time segment budgets, no cross-segment borrowing, delays, cancellation, emergency cap and pause.
 8. Independent security review and jurisdictional legal review.
 
 ## Explicit unresolved business rules
