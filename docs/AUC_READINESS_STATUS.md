@@ -4,6 +4,8 @@ Status: **SEPOLIA PREPARATION ONLY — NOT DEPLOYED, NOT AUDITED, NOT READY FOR 
 
 Last verified: 13 December 2026. This document separates implemented foundations from features and decisions that are still open. A passing CI run is not an audit or deployment approval.
 
+- [Cross-segment financial accounting model](./AUC_CROSS_SEGMENT_FINANCIAL_ACCOUNTING_MODEL.md) consolidates the four segment formulas, fixed-supply conservation, event ledger, no-double-counting transitions, reallocation invariants, pause/recovery behavior and reconciliation procedure. It is a design specification only; no new financial ledger or segment outflow has been implemented.
+
 - [Vault threat model and residual risks](./AUC_VAULT_THREAT_MODEL.md)
 - [Game Treasury exposure accounting and reallocation gate](./AUC_GAME_TREASURY_EXPOSURE_ACCOUNTING.md) defines the exact solvency buckets, eligibility equation, atomic liability handoff and required tests; the current Game segment has zero eligible surplus and no outbound method.
 - [Jackpot campaign accounting and reallocation gate](./AUC_JACKPOT_CAMPAIGN_ACCOUNTING_AND_REALLOCATION.md) defines per-campaign earmarks, unpaid-award reservations, the no-double-counting rule and the future eligible-surplus formula; the current Jackpot shell has no campaign ledger or payout, so eligible surplus remains zero.
