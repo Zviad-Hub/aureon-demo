@@ -79,6 +79,8 @@ Promotional jackpots may be considered during the first year only when:
 
 A promotion is optional and may be postponed or cancelled before play begins if its published cancellation terms allow it. Do not promise that promotions will occur on a fixed schedule.
 
+For the precise campaign buckets, reservation transitions, surplus equation and reallocation restrictions, see [Jackpot Campaign Accounting and Reallocation Gate](./AUC_JACKPOT_CAMPAIGN_ACCOUNTING_AND_REALLOCATION.md).
+
 ## Implementation gates
 
 Do not enable jackpot payouts until:
