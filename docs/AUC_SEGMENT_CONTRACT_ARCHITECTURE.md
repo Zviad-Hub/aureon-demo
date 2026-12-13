@@ -55,7 +55,7 @@ The Vault constructor requires all four recipient addresses to already contain c
 4. Deploy AUREON Token with the founder wallet and Vault address; the fixed supply is minted once.
 5. Call the Vault's one-time `configureToken(tokenAddress)`.
 6. Call each segment's one-time `configureToken(tokenAddress)`.
-7. Verify chain IDs, all owner addresses, segment-to-Vault references, Vault recipient references, exact Vault/segment token identity and token balances.\n8. Agree the exact four segment budgets, then call `configureSegmentBudgets([game, playerProtection, jackpot, company])` once. The total cannot exceed the Vault balance; any unallocated remainder stays locked. Budgets cannot be edited after configuration.
+7. Verify chain IDs, all owner addresses, segment-to-Vault references, Vault recipient references, exact Vault/segment token identity and token balances.\n8. Agree the exact four segment budgets, then call `configureSegmentBudgets([game, playerProtection, jackpot, company])` once. The total cannot exceed the Vault balance; any unallocated remainder stays locked. Budgets cannot be edited after configuration. The 60,000,000 / 20,000,000 / 10,000,000 / 9,900,000 AUC figures used in automated test fixtures are examples only, not an approved live allocation; do not copy them into deployment settings.
 
 The token and Vault configuration order above is intentional: the Vault address is known before token deployment, while the token address is only known after deployment. No private key or signing secret is embedded in the contracts.
 
