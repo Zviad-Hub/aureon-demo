@@ -7,6 +7,8 @@ import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 
 interface IAureonVaultSegmentLookup {
     function segmentRecipient(uint8 segment) external view returns (address);
+    function token() external view returns (address);
+    function tokenConfigured() external view returns (bool);
 }
 
 /// @notice Shared locked-fund foundation for isolated AUREON financial segments.
@@ -39,6 +41,7 @@ abstract contract AureonSegmentBase is Ownable2Step {
         if (tokenConfigured) revert AlreadyConfigured();
         if (tokenAddress == address(0)) revert InvalidAddress();
         if (tokenAddress.code.length == 0) revert InvalidContract();
+        if (vaultConfigured) _validateVaultToken(vault, tokenAddress);
         token = IERC20(tokenAddress);
         tokenConfigured = true;
         emit TokenConfigured(tokenAddress);
@@ -54,9 +57,23 @@ abstract contract AureonSegmentBase is Ownable2Step {
         } catch {
             revert InvalidVault();
         }
+        if (tokenConfigured) _validateVaultToken(vaultAddress, address(token));
         vault = vaultAddress;
         vaultConfigured = true;
         emit VaultConfigured(vaultAddress);
+    }
+
+    function _validateVaultToken(address vaultAddress, address tokenAddress) private view {
+        try IAureonVaultSegmentLookup(vaultAddress).tokenConfigured() returns (bool configured) {
+            if (!configured) revert InvalidVault();
+        } catch {
+            revert InvalidVault();
+        }
+        try IAureonVaultSegmentLookup(vaultAddress).token() returns (address vaultToken) {
+            if (vaultToken != tokenAddress) revert InvalidVault();
+        } catch {
+            revert InvalidVault();
+        }
     }
 
     /// @notice Explicitly documents that this foundation cannot transfer out segment funds.
