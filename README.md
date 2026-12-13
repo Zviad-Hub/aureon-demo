@@ -37,7 +37,8 @@ The token preparation work is being developed on the separate branch `token/auc-
 - [Ecosystem integration design](./docs/AUC_ECOSYSTEM_INTEGRATION.md)
 - [Security and launch checklist](./docs/AUC_SECURITY_AND_LAUNCH_CHECKLIST.md)
 - [Segment contract architecture and implementation gates](./docs/AUC_SEGMENT_CONTRACT_ARCHITECTURE.md)
+- [Player Protection claim authorization threat model](./docs/AUC_PLAYER_CLAIM_AUTHORIZATION.md)
 - [Fixed-supply AUREON token](./contracts/AureonToken.sol)
 - [Timelocked Treasury Vault](./contracts/AureonTreasuryVault.sol)
 
-**Important:** `DEMO_AUC` remains the existing non-redeemable demo balance. The AUC contracts on the preparation branch are uncompiled draft work until CI results are available, not deployed and not audited. No mainnet deployment or real-value use is authorized.
+**Important:** `DEMO_AUC` remains the existing non-redeemable demo balance. The AUC contracts on the preparation branch are source-only and not deployed or audited. The latest verified contract CI run compiled 21 Solidity files and passed 14 tests; this is not an independent security audit. No mainnet deployment or real-value use is authorized.
