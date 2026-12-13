@@ -71,6 +71,8 @@ A future implementation must:
 - Include pause behavior, cancellation, events, and invariant/fuzz tests for concurrent requests and interleaved execution.
 - Ensure emergency reallocation does not bypass segment-specific restrictions or become a general-purpose owner sweep.
 
+For the unified cross-segment accounting, source/destination capacity rules, conservation invariants, no-double-counting transitions and reconciliation requirements that a future reallocation implementation must satisfy, see [Cross-Segment Financial Accounting Model](./AUC_CROSS_SEGMENT_FINANCIAL_ACCOUNTING_MODEL.md).
+
 ## Current implementation boundary
 
 - Existing emergency Vault release remains **Vault -> Game Treasury only**, with a 10-minute delay and 1,000,000 AUC per-request cap.
