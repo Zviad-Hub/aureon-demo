@@ -235,3 +235,51 @@ describe("AureonTreasuryVault", function () {
     )).to.be.revertedWithCustomError(Vault, "InvalidRecipientContract");
   });
 });
+
+  it("preserves aggregate and per-segment reservations under interleaved requests, cancellation, and execution", async function () {
+    const { vault, token, game, protection, jackpot, company } = await setup();
+
+    await vault.requestTransfer(0, parse("1000000"), false);
+    await vault.requestTransfer(1, parse("2000000"), false);
+    await vault.requestTransfer(2, parse("3000000"), false);
+    await vault.requestTransfer(3, parse("4000000"), false);
+
+    expect(await vault.pendingReserved()).to.equal(parse("10000000"));
+    expect(await vault.segmentPending(0)).to.equal(parse("1000000"));
+    expect(await vault.segmentPending(1)).to.equal(parse("2000000"));
+    expect(await vault.segmentPending(2)).to.equal(parse("3000000"));
+    expect(await vault.segmentPending(3)).to.equal(parse("4000000"));
+
+    await vault.cancelRequest(2);
+    expect(await vault.pendingReserved()).to.equal(parse("8000000"));
+    expect(await vault.segmentBudgetRemaining(1)).to.equal(parse("20000000"));
+
+    await ethers.provider.send("evm_increaseTime", [48 * 60 * 60]);
+    await ethers.provider.send("evm_mine", []);
+
+    await Promise.all([1, 3, 4].map((id) => vault.executeRequest(id)));
+
+    expect(await token.balanceOf(await game.getAddress())).to.equal(parse("1000000"));
+    expect(await token.balanceOf(await protection.getAddress())).to.equal(0n);
+    expect(await token.balanceOf(await jackpot.getAddress())).to.equal(parse("3000000"));
+    expect(await token.balanceOf(await company.getAddress())).to.equal(parse("4000000"));
+    expect(await vault.pendingReserved()).to.equal(0n);
+
+    expect(await vault.segmentReleased(0)).to.equal(parse("1000000"));
+    expect(await vault.segmentReleased(1)).to.equal(0n);
+    expect(await vault.segmentReleased(2)).to.equal(parse("3000000"));
+    expect(await vault.segmentReleased(3)).to.equal(parse("4000000"));
+  });
+
+  it("cannot use an emergency request to exceed the Game Treasury's remaining budget", async function () {
+    const { vault } = await setup({ configureBudgets: false });
+    await vault.configureSegmentBudgets([parse("500"), 0, 0, 0]);
+
+    await expect(vault.requestTransfer(0, parse("501"), true))
+      .to.be.revertedWithCustomError(vault, "SegmentBudgetExceeded");
+
+    await vault.requestTransfer(0, parse("500"), true);
+    expect(await vault.segmentPending(0)).to.equal(parse("500"));
+    expect(await vault.segmentBudgetRemaining(0)).to.equal(0n);
+  });
+
