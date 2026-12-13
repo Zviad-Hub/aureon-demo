@@ -40,6 +40,8 @@ The AUREON reserve is divided into four independent AUC segment contracts. Each 
 
 For the Game Treasury's detailed exposure buckets, free-liquidity equation, round-to-player-liability handoff and reallocation acceptance tests, see [Game Treasury Exposure Accounting](./AUC_GAME_TREASURY_EXPOSURE_ACCOUNTING.md). The current shell has no such ledger and must report zero eligible surplus.
 
+For the Player Protection Reserve's canonical liability ledger, solvency equation, atomic funding/claim lifecycle and reallocation acceptance tests, see [Player Protection Liability Accounting](./AUC_PLAYER_PROTECTION_LIABILITY_ACCOUNTING.md). The current shell has no liability ledger, buffer policy or outbound method and must report zero eligible surplus.
+
 ## Current source behavior
 
 - `AureonToken.sol` mints the fixed 100,000,000 AUC supply once: 100,000 AUC to the founder's personal wallet and 99,900,000 AUC to the Vault. There is no public mint function.
