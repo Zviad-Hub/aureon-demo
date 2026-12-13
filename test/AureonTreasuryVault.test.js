@@ -11,7 +11,7 @@ describe("AureonTreasuryVault", function () {
     return recipient;
   }
 
-  async function setup({ configureBudgets = true } = {}) {
+  async function setup({ configureBudgets = true, configureToken = true } = {}) {
     const [owner, personal, outsider] = await ethers.getSigners();
     const game = await deployRecipient();
     const protection = await deployRecipient();
@@ -32,8 +32,8 @@ describe("AureonTreasuryVault", function () {
     const token = await Token.deploy(personal.address, await vault.getAddress());
     await token.waitForDeployment();
 
-    await vault.configureToken(await token.getAddress());
-    if (configureBudgets) {
+    if (configureToken) await vault.configureToken(await token.getAddress());
+    if (configureToken && configureBudgets) {
       await vault.configureSegmentBudgets([
         parse("60000000"),
         parse("20000000"),
@@ -56,6 +56,15 @@ describe("AureonTreasuryVault", function () {
       .to.be.revertedWithCustomError(vault, "TokenAlreadyConfigured");
     await expect(vault.configureSegmentBudgets([0, 0, 0, 0]))
       .to.be.revertedWithCustomError(vault, "SegmentBudgetsAlreadyConfigured");
+  });
+
+  it("rejects a token whose immutable Vault binding points to a different Vault", async function () {
+    const { vault } = await setup({ configureToken: false });
+    const { token: otherVaultToken } = await setup();
+
+    await expect(vault.configureToken(await otherVaultToken.getAddress()))
+      .to.be.revertedWithCustomError(vault, "InvalidTokenVault");
+    expect(await vault.tokenConfigured()).to.equal(false);
   });
 
   it("requires segment budgets before any release and rejects budgets above the Vault reserve", async function () {
