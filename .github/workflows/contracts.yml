@@ -34,6 +34,14 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Syntax-check read-only deployment verifier
         run: node --check scripts/verify-sepolia.js
+      - name: Verify deployment checker fails closed without addresses
+        run: |
+          if node scripts/verify-sepolia.js; then
+            echo "Verifier unexpectedly passed without deployment configuration"
+            exit 1
+          else
+            echo "PASS: verifier refuses to run without explicit public deployment addresses"
+          fi
       - name: Compile contracts
         run: npx hardhat compile
       - name: Run contract tests
