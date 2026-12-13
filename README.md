@@ -38,6 +38,7 @@ The token preparation work is being developed on the separate branch `token/auc-
 - [Security and launch checklist](./docs/AUC_SECURITY_AND_LAUNCH_CHECKLIST.md)
 - [Sepolia deployment runbook — wallet-safe sequence](./docs/AUC_SEPOLIA_DEPLOYMENT_RUNBOOK.md)
 - [Read-only Sepolia deployment verifier](./scripts/verify-sepolia.js)
+- [OKX wallet deployment console integration plan](./docs/AUC_OKX_WALLET_DEPLOYMENT_CONSOLE.md)
 - [Segment contract architecture and implementation gates](./docs/AUC_SEGMENT_CONTRACT_ARCHITECTURE.md)
 - [Player Protection claim authorization threat model](./docs/AUC_PLAYER_CLAIM_AUTHORIZATION.md)
 - [Game Treasury settlement and liquidity gate](./docs/AUC_GAME_TREASURY_SETTLEMENT.md)
