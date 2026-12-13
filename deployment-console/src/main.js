@@ -1,11 +1,9 @@
 import { OKXUniversalConnectUI } from "@okxconnect/ui";
-import { inspectWalletSession } from "./wallet-session.js";
+import { inspectWalletSession, SEPOLIA_CHAIN, FOUNDER_ADDRESS } from "./wallet-session.js";
 import "./style.css";
 const app = document.querySelector("#app");
 
 let walletUi;
-let currentSession;
-
 app.innerHTML = `
   <main class="shell">
     <header><div class="mark">A</div><div><p class="eyebrow">AUREON • TOKEN FOUNDATION</p><h1>Deployment Console</h1></div></header>
@@ -14,7 +12,7 @@ app.innerHTML = `
       <h2>Connect your OKX wallet</h2>
       <p class="intro">First we verify the wallet address and Sepolia network. This screen does not request a signature, token approval, or transaction.</p>
       <div class="detail"><span>Required network</span><strong>Ethereum Sepolia · Chain ID 11155111</strong></div>
-      <div class="detail"><span>Expected owner wallet</span><code>${FOUNDER}</code></div>
+      <div class="detail"><span>Expected owner wallet</span><code>${FOUNDER_ADDRESS}</code></div>
       <div id="status" class="status" role="status" aria-live="polite">Wallet not connected.</div>
       <div id="wallet" class="wallet hidden"></div>
       <div class="actions">
@@ -37,7 +35,6 @@ function setStatus(message, kind = "") {
 }
 
 function renderSession(session) {
-  currentSession = session;
   if (!session) {
     walletEl.classList.add("hidden");
     disconnectBtn.classList.add("hidden");
