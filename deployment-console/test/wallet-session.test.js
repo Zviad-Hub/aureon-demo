@@ -31,3 +31,10 @@ test("does not verify a session without an account", () => {
   const result = inspectWalletSession(session([]));
   assert.equal(result.status, "missing-account");
 });
+
+test("rejects an inconsistent session that declares Mainnet while an account string claims Sepolia", () => {
+  const result = inspectWalletSession(
+    session([SEPOLIA_CHAIN + ":" + FOUNDER_ADDRESS], ["eip155:1"])
+  );
+  assert.equal(result.status, "wrong-network");
+});
