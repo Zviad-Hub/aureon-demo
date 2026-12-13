@@ -8,7 +8,7 @@ import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /// @notice Holds the AUREON reserve and releases it only to fixed segment contracts.
-/// @dev Draft for Sepolia testing. Segment contracts and their liability rules must be reviewed separately.
+/// @dev Sepolia-stage draft. Destination contracts need their own audited liability and payout rules.
 contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
@@ -41,6 +41,7 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
     uint256 public nextRequestId = 1;
 
     error InvalidAddress();
+    error InvalidRecipientContract();
     error DuplicateRecipient();
     error TokenAlreadyConfigured();
     error TokenNotConfigured();
@@ -74,22 +75,22 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
         address jackpotTreasury,
         address companyTreasury
     ) Ownable(initialOwner) {
-        if (
-            initialOwner == address(0) ||
-            gameTreasury == address(0) ||
-            playerProtection == address(0) ||
-            jackpotTreasury == address(0) ||
-            companyTreasury == address(0)
-        ) revert InvalidAddress();
+        if (initialOwner == address(0)) revert InvalidAddress();
 
-        if (
-            gameTreasury == playerProtection ||
-            gameTreasury == jackpotTreasury ||
-            gameTreasury == companyTreasury ||
-            playerProtection == jackpotTreasury ||
-            playerProtection == companyTreasury ||
-            jackpotTreasury == companyTreasury
-        ) revert DuplicateRecipient();
+        address[4] memory recipients = [
+            gameTreasury,
+            playerProtection,
+            jackpotTreasury,
+            companyTreasury
+        ];
+
+        for (uint256 i = 0; i < recipients.length; i++) {
+            if (recipients[i] == address(0)) revert InvalidAddress();
+            if (recipients[i].code.length == 0) revert InvalidRecipientContract();
+            for (uint256 j = i + 1; j < recipients.length; j++) {
+                if (recipients[i] == recipients[j]) revert DuplicateRecipient();
+            }
+        }
 
         segmentRecipient[Segment.GAME] = gameTreasury;
         segmentRecipient[Segment.PLAYER_PROTECTION] = playerProtection;
@@ -148,7 +149,7 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
         );
     }
 
-    /// @notice Cancels a request before execution; the UI should label this action Reject/Cancel.
+    /// @notice Cancels a request before execution; the admin UI can label this action Reject.
     function cancelRequest(uint256 requestId) external onlyOwner {
         TransferRequest storage request = requests[requestId];
         if (request.executeAfter == 0) revert RequestNotFound();
@@ -158,7 +159,7 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
         emit TransferCancelled(requestId);
     }
 
-    /// @notice Anyone may execute after the delay; funds can only go to the fixed recipient for the segment.
+    /// @notice Anyone may execute after the delay; funds can only go to the fixed segment contract.
     function executeRequest(uint256 requestId) external nonReentrant {
         if (paused) revert VaultPaused();
         if (!tokenConfigured) revert TokenNotConfigured();
@@ -175,7 +176,7 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
         emit TransferExecuted(requestId, request.segment, recipient, request.amount);
     }
 
-    /// @notice Stops new requests and executions. Does not erase balances or cancel player liabilities.
+    /// @notice Pauses this Vault's requests and executions; other system contracts need their own pause controls.
     function emergencyPause() external onlyOwner {
         paused = true;
         emit EmergencyPauseChanged(true);
