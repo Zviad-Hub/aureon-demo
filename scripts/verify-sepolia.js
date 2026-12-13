@@ -1,0 +1,138 @@
+const { ethers } = require("ethers");
+
+const REQUIRED = [
+  "SEPOLIA_RPC_URL",
+  "AUC_FOUNDER_WALLET",
+  "AUC_TOKEN_ADDRESS",
+  "AUC_VAULT_ADDRESS",
+  "AUC_GAME_TREASURY",
+  "AUC_PLAYER_PROTECTION",
+  "AUC_JACKPOT_TREASURY",
+  "AUC_COMPANY_TREASURY"
+];
+
+const missing = REQUIRED.filter((key) => !process.env[key]);
+if (missing.length) {
+  console.error("Missing required environment values:", missing.join(", "));
+  console.error("Copy .env.example to .env and fill in public addresses / an RPC URL.");
+  process.exit(1);
+}
+
+const EXPECTED_CHAIN_ID = 11155111n;
+const EXPECTED_SUPPLY = ethers.parseEther("100000000");
+const EXPECTED_PERSONAL = ethers.parseEther("100000");
+const EXPECTED_VAULT = ethers.parseEther("99900000");
+
+const tokenAbi = [
+  "function name() view returns (string)",
+  "function symbol() view returns (string)",
+  "function decimals() view returns (uint8)",
+  "function totalSupply() view returns (uint256)",
+  "function balanceOf(address) view returns (uint256)"
+];
+const vaultAbi = [
+  "function owner() view returns (address)",
+  "function token() view returns (address)",
+  "function tokenConfigured() view returns (bool)",
+  "function segmentRecipient(uint8) view returns (address)",
+  "function NORMAL_DELAY() view returns (uint256)",
+  "function EMERGENCY_DELAY() view returns (uint256)",
+  "function MAX_EMERGENCY_AMOUNT() view returns (uint256)",
+  "function pendingReserved() view returns (uint256)",
+  "function paused() view returns (bool)"
+];
+const segmentAbi = [
+  "function owner() view returns (address)",
+  "function token() view returns (address)",
+  "function vault() view returns (address)",
+  "function tokenConfigured() view returns (bool)",
+  "function vaultConfigured() view returns (bool)",
+  "function expectedSegment() view returns (uint8)",
+  "function segmentBalance() view returns (uint256)"
+];
+
+function sameAddress(actual, expected, label) {
+  if (actual.toLowerCase() !== expected.toLowerCase()) {
+    throw new Error(label + " mismatch: got " + actual + ", expected " + expected);
+  }
+}
+
+async function main() {
+  for (const key of REQUIRED.slice(1)) {
+    if (!ethers.isAddress(process.env[key])) throw new Error(key + " is not a valid EVM address");
+  }
+
+  const provider = new ethers.JsonRpcProvider(process.env.SEPOLIA_RPC_URL);
+  const network = await provider.getNetwork();
+  if (network.chainId !== EXPECTED_CHAIN_ID) {
+    throw new Error("Wrong network: expected Sepolia 11155111, got " + network.chainId);
+  }
+
+  const founder = ethers.getAddress(process.env.AUC_FOUNDER_WALLET);
+  const tokenAddress = ethers.getAddress(process.env.AUC_TOKEN_ADDRESS);
+  const vaultAddress = ethers.getAddress(process.env.AUC_VAULT_ADDRESS);
+  const segmentAddresses = [
+    process.env.AUC_GAME_TREASURY,
+    process.env.AUC_PLAYER_PROTECTION,
+    process.env.AUC_JACKPOT_TREASURY,
+    process.env.AUC_COMPANY_TREASURY
+  ].map(ethers.getAddress);
+
+  const addresses = [tokenAddress, vaultAddress, ...segmentAddresses];
+  for (const address of addresses) {
+    const code = await provider.getCode(address);
+    if (code === "0x") throw new Error("No contract bytecode at " + address);
+  }
+
+  const token = new ethers.Contract(tokenAddress, tokenAbi, provider);
+  const vault = new ethers.Contract(vaultAddress, vaultAbi, provider);
+
+  sameAddress(await vault.owner(), founder, "Vault owner");
+  sameAddress(await vault.token(), tokenAddress, "Vault token");
+  if (!(await vault.tokenConfigured())) throw new Error("Vault token is not configured");
+  if ((await vault.paused())) throw new Error("Vault is paused; investigate before proceeding");
+
+  if ((await token.name()) !== "AUREON") throw new Error("Unexpected token name");
+  if ((await token.symbol()) !== "AUC") throw new Error("Unexpected token symbol");
+  if ((await token.decimals()) !== 18n) throw new Error("Unexpected token decimals");
+  if ((await token.totalSupply()) !== EXPECTED_SUPPLY) throw new Error("Total supply is not exactly 100,000,000 AUC");
+  if ((await token.balanceOf(founder)) !== EXPECTED_PERSONAL) throw new Error("Founder allocation is not exactly 100,000 AUC");
+  if ((await token.balanceOf(vaultAddress)) !== EXPECTED_VAULT) throw new Error("Vault allocation is not exactly 99,900,000 AUC");
+
+  const expectedDelays = [48n * 60n * 60n, 10n * 60n, ethers.parseEther("1000000")];
+  const actualDelays = [
+    await vault.NORMAL_DELAY(),
+    await vault.EMERGENCY_DELAY(),
+    await vault.MAX_EMERGENCY_AMOUNT()
+  ];
+  for (let i = 0; i < expectedDelays.length; i++) {
+    if (actualDelays[i] !== expectedDelays[i]) throw new Error("Vault timing / emergency cap invariant failed at index " + i);
+  }
+
+  const labels = ["Game Treasury", "Player Protection", "Jackpot Treasury", "Company Treasury"];
+  for (let i = 0; i < segmentAddresses.length; i++) {
+    const registered = await vault.segmentRecipient(i);
+    sameAddress(registered, segmentAddresses[i], labels[i] + " Vault slot");
+
+    const segment = new ethers.Contract(segmentAddresses[i], segmentAbi, provider);
+    sameAddress(await segment.owner(), founder, labels[i] + " owner");
+    sameAddress(await segment.token(), tokenAddress, labels[i] + " token");
+    sameAddress(await segment.vault(), vaultAddress, labels[i] + " Vault");
+    if (!(await segment.tokenConfigured())) throw new Error(labels[i] + " token is not configured");
+    if (!(await segment.vaultConfigured())) throw new Error(labels[i] + " Vault is not configured");
+    if ((await segment.expectedSegment()) !== BigInt(i)) throw new Error(labels[i] + " fixed slot mismatch");
+    console.log("PASS:", labels[i], segmentAddresses[i]);
+  }
+
+  console.log("\nPASS: Sepolia chain ID", network.chainId.toString());
+  console.log("PASS: founder / Vault ownership and all four segment links");
+  console.log("PASS: fixed token supply and initial allocations");
+  console.log("PASS: Vault delays, emergency cap and token configuration");
+  console.log("Pending Vault reservations:", ethers.formatEther(await vault.pendingReserved()), "AUC");
+  console.log("\nREAD-ONLY VERIFICATION COMPLETE. This script did not sign or send transactions.");
+}
+
+main().catch((error) => {
+  console.error("\nVERIFICATION FAILED:", error.message || error);
+  process.exit(1);
+});
