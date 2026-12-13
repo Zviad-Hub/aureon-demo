@@ -87,6 +87,28 @@ describe("AUREON isolated segment foundation", function () {
     expect(await segments.game.vaultConfigured()).to.equal(false);
   });
 
+  it("rejects a segment token that differs from the Vault's configured token", async function () {
+    const [owner, personal] = await ethers.getSigners();
+    const segments = await deploySegments(owner.address);
+    const vault = await deployVault(owner.address, segments);
+    const Token = await ethers.getContractFactory("AureonToken");
+    const vaultToken = await Token.deploy(personal.address, await vault.getAddress());
+    const wrongToken = await Token.deploy(personal.address, await vault.getAddress());
+    await vaultToken.waitForDeployment();
+    await wrongToken.waitForDeployment();
+    await vault.configureToken(await vaultToken.getAddress());
+
+    await segments.game.configureToken(await wrongToken.getAddress());
+    await expect(segments.game.configureVault(await vault.getAddress()))
+      .to.be.revertedWithCustomError(segments.game, "InvalidVault");
+    expect(await segments.game.vaultConfigured()).to.equal(false);
+
+    await segments.protection.configureVault(await vault.getAddress());
+    await expect(segments.protection.configureToken(await wrongToken.getAddress()))
+      .to.be.revertedWithCustomError(segments.protection, "InvalidVault");
+    expect(await segments.protection.tokenConfigured()).to.equal(false);
+  });
+
   it("locks segment configuration to the owner and rejects reconfiguration", async function () {
     const [owner, other, personal] = await ethers.getSigners();
     const segments = await deploySegments(owner.address);
