@@ -36,6 +36,7 @@ The token preparation work is being developed on the separate branch `token/auc-
 - [Financial Approval / Emergency Control Center](./docs/AUC_ADMIN_APPROVAL_FLOW.md)
 - [Ecosystem integration design](./docs/AUC_ECOSYSTEM_INTEGRATION.md)
 - [Security and launch checklist](./docs/AUC_SECURITY_AND_LAUNCH_CHECKLIST.md)
+- [Segment contract architecture and implementation gates](./docs/AUC_SEGMENT_CONTRACT_ARCHITECTURE.md)
 - [Fixed-supply AUREON token](./contracts/AureonToken.sol)
 - [Timelocked Treasury Vault](./contracts/AureonTreasuryVault.sol)
 
