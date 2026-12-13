@@ -7,4 +7,8 @@ import {AureonSegmentBase} from "./AureonSegmentBase.sol";
 /// @dev No payout function exists until verifiable game-result and admin-verification rules are integrated.
 contract AureonJackpotTreasury is AureonSegmentBase {
     constructor(address initialOwner) AureonSegmentBase(initialOwner) {}
+
+    function expectedSegment() public pure override returns (uint8) {
+        return 2;
+    }
 }
