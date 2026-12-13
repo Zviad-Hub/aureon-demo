@@ -28,14 +28,14 @@ This is an entertainment prototype using virtual credits only. It has no deposit
 3. Add formal paytable, probability model, and independent math verification.
 4. Review Georgian and target-market legal requirements before any commercial integration.
 
-
-## AUREON / AUC token foundation (draft)
-The repository now includes a zero-budget preparation layer for a future AUC token:
-- [Technical specification](./docs/AUC_TOKEN_SPEC.md)
-- [Tokenomics working draft](./docs/AUC_TOKENOMICS.md)
+## AUREON / AUC token foundation
+The token preparation work is being developed on the separate branch `token/auc-sepolia-foundation`:
+- [Founder decisions and open items](./docs/AUC_FOUNDER_DECISIONS.md)
+- [Token technical specification](./docs/AUC_TOKEN_SPEC.md)
+- [Tokenomics](./docs/AUC_TOKENOMICS.md)
 - [Ecosystem integration design](./docs/AUC_ECOSYSTEM_INTEGRATION.md)
 - [Security and launch checklist](./docs/AUC_SECURITY_AND_LAUNCH_CHECKLIST.md)
-- [ERC-20 contract template](./contracts/AureonCoin.sol) — not deployed or audited
-- [Asset registry migration](./supabase/migrations/20261209_aureon_asset_registry.sql) — must be reviewed and run manually in Supabase
+- [Fixed-supply AUREON token](./contracts/AureonToken.sol)
+- [Timelocked Treasury Vault](./contracts/AureonTreasuryVault.sol)
 
-**Important:** `DEMO_AUC` remains the existing non-redeemable demo balance. The future `AUC` token is only a design record; no real token or contract has been deployed. The draft tokenomics figures are proposals, not approved allocations.
+**Important:** `DEMO_AUC` remains the existing non-redeemable demo balance. The AUC contracts on the preparation branch are uncompiled draft work until CI results are available, not deployed and not audited. No mainnet deployment or real-value use is authorized.
