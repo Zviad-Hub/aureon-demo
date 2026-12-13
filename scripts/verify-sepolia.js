@@ -32,7 +32,9 @@ const tokenAbi = [
   "function symbol() view returns (string)",
   "function decimals() view returns (uint8)",
   "function totalSupply() view returns (uint256)",
-  "function balanceOf(address) view returns (uint256)"
+  "function balanceOf(address) view returns (uint256)",
+  "function treasuryVault() view returns (address)",
+  "function isVaultSegmentRecipient(address) view returns (bool)"
 ];
 const vaultAbi = [
   "function owner() view returns (address)",
@@ -116,6 +118,7 @@ async function main() {
   const token = new ethers.Contract(tokenAddress, tokenAbi, provider);
   const vault = new ethers.Contract(vaultAddress, vaultAbi, provider);
 
+  sameAddress(await token.treasuryVault(), vaultAddress, "Token-bound Vault");
   sameAddress(await vault.owner(), founder, "Vault owner");
   sameAddress(await vault.token(), tokenAddress, "Vault token");
   if (!(await vault.tokenConfigured())) throw new Error("Vault token is not configured");
@@ -162,6 +165,9 @@ async function main() {
     }
     const registered = await vault.segmentRecipient(i);
     sameAddress(registered, segmentAddresses[i], labels[i] + " Vault slot");
+    if (!(await token.isVaultSegmentRecipient(segmentAddresses[i]))) {
+      throw new Error(labels[i] + " is not protected by the token transfer guard");
+    }
 
     const segment = new ethers.Contract(segmentAddresses[i], segmentAbi, provider);
     sameAddress(await segment.owner(), founder, labels[i] + " owner");
@@ -177,7 +183,7 @@ async function main() {
   }
 
   console.log("\nPASS: Sepolia chain ID", network.chainId.toString());
-  console.log("PASS: founder / Vault ownership and all four segment links");
+  console.log("PASS: founder / Vault ownership, all four segment links and Vault-only segment funding guard");
   console.log("PASS: fixed token supply and initial allocations");
   console.log("PASS: Vault delays, emergency cap, token and one-time segment budgets");
   console.log("Pending Vault reservations:", ethers.formatEther(await vault.pendingReserved()), "AUC");
