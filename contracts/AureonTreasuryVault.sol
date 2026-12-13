@@ -11,6 +11,14 @@ interface IAureonTokenVaultBinding {
     function treasuryVault() external view returns (address);
 }
 
+interface IAureonSegmentVaultBinding {
+    function expectedSegment() external view returns (uint8);
+    function vault() external view returns (address);
+    function token() external view returns (address);
+    function vaultConfigured() external view returns (bool);
+    function tokenConfigured() external view returns (bool);
+}
+
 /// @notice Holds the AUREON reserve and releases it only to fixed segment contracts.
 /// @dev Sepolia-stage draft. Destination contracts need their own audited liability and payout rules.
 /// @dev Compilation and tests are required before any deployment; this contract is not production-ready.
@@ -69,6 +77,7 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
     error SegmentBudgetsNotConfigured();
     error SegmentBudgetsAlreadyConfigured();
     error SegmentBudgetExceeded();
+    error InvalidSegmentConfiguration();
 
     event TokenConfigured(address indexed token);
     event SegmentBudgetsConfigured(uint256 game, uint256 playerProtection, uint256 jackpot, uint256 company);
@@ -137,6 +146,37 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
     function configureSegmentBudgets(uint256[4] calldata budgets) external onlyOwner {
         if (!tokenConfigured) revert TokenNotConfigured();
         if (segmentBudgetsConfigured) revert SegmentBudgetsAlreadyConfigured();
+
+        // Fail closed until all four fixed destinations prove their identity and
+        // reciprocal Vault/token wiring. Code presence alone is not sufficient.
+        for (uint8 i = 0; i < 4; i++) {
+            address recipient = segmentRecipient[Segment(i)];
+            try IAureonSegmentVaultBinding(recipient).expectedSegment() returns (uint8 slot) {
+                if (slot != i) revert InvalidSegmentConfiguration();
+            } catch {
+                revert InvalidSegmentConfiguration();
+            }
+            try IAureonSegmentVaultBinding(recipient).vault() returns (address configuredVault) {
+                if (configuredVault != address(this)) revert InvalidSegmentConfiguration();
+            } catch {
+                revert InvalidSegmentConfiguration();
+            }
+            try IAureonSegmentVaultBinding(recipient).vaultConfigured() returns (bool configured) {
+                if (!configured) revert InvalidSegmentConfiguration();
+            } catch {
+                revert InvalidSegmentConfiguration();
+            }
+            try IAureonSegmentVaultBinding(recipient).token() returns (address segmentToken) {
+                if (segmentToken != address(token)) revert InvalidSegmentConfiguration();
+            } catch {
+                revert InvalidSegmentConfiguration();
+            }
+            try IAureonSegmentVaultBinding(recipient).tokenConfigured() returns (bool configured) {
+                if (!configured) revert InvalidSegmentConfiguration();
+            } catch {
+                revert InvalidSegmentConfiguration();
+            }
+        }
 
         uint256 total;
         for (uint256 i = 0; i < budgets.length; i++) {
