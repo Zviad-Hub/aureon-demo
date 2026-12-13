@@ -48,7 +48,10 @@ jobs:
         run: npx hardhat compile
       - name: Run contract tests
         run: npx hardhat test
+      - name: Test isolated OKX wallet session validation
+        run: node --test deployment-console/test/*.test.js
       - name: Build isolated OKX deployment console
         run: |
           npm --prefix deployment-console install --no-audit --no-fund
+          npm --prefix deployment-console test
           npm --prefix deployment-console run build
