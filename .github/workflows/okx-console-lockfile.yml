@@ -40,7 +40,7 @@ jobs:
         working-directory: deployment-console
         run: |
           npm audit --json > audit-report.json || true
-          node --input-type=commonjs -e 'const a=require("./audit-report.json"); const v=a.metadata?.vulnerabilities ?? {}; console.log("npm audit summary:", JSON.stringify(v)); for (const [name, item] of Object.entries(a.vulnerabilities ?? {})) console.log(name + ": severity=" + item.severity + ", direct=" + item.isDirect + ", fix=" + JSON.stringify(item.fixAvailable));'
+          node --input-type=commonjs -e 'const a=require("./audit-report.json"); const v=a.metadata?.vulnerabilities ?? {}; console.log("npm audit summary:", JSON.stringify(v)); for (const [name, item] of Object.entries(a.vulnerabilities ?? {})) console.log(JSON.stringify({name, severity:item.severity, direct:item.isDirect, fix:item.fixAvailable, advisories:item.via.filter(x=>typeof x==="object").map(x=>({title:x.title,url:x.url,range:x.range}))}));'
 
       - name: Run console tests and production build
         working-directory: deployment-console
