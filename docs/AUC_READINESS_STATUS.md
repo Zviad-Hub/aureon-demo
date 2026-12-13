@@ -52,8 +52,7 @@ The four segment contracts are locked-balance shells. Do not send other ERC-20 t
 
 ## Remaining technical gates before even a Sepolia deployment
 
-- Generate and commit the OKX console package lockfile; direct package versions are pinned, but transitive dependencies are not yet locked.
-- Test the actual OKX Social Login wallet on Sepolia, confirming the expected founder address and chain; test reject, wrong account/network, disconnect and reconnect on the user's device.
+- The OKX console lockfile is committed and reproducible; the latest dependency workflow reports zero known npm advisories. Test the actual OKX Social Login wallet on Sepolia, confirming the expected founder address and chain; test reject, wrong account/network, disconnect and reconnect on the user's device.
 - Reproduce the exact build from a frozen commit and independently review every deployment address and constructor argument.
 - Complete additional invariant/fuzz testing and independent smart-contract review.
 - Obtain explicit approval for each exact wallet transaction. No batch approval or automatic signing.
