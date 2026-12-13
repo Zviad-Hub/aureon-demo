@@ -12,6 +12,7 @@ Status: **SEPOLIA PREPARATION ONLY — NOT READY FOR DEPLOYMENT OR MAINNET**
 - [ ] Compile with pinned Solidity and OpenZeppelin versions.
 - [ ] Run unit, integration, invariant and fuzz tests.
 - [ ] Verify fixed total supply and both allocations.
+- [ ] Verify the token constructor rejected any non-contract treasury recipient; independently confirm the deployed treasury address is the intended Vault.
 - [ ] Verify Vault delays, cancellation, emergency limit, pause and recipient restrictions.
 - [ ] Verify no path can route Player Protection funds to company or jackpot destinations.
 - [ ] Verify deployment bytecode and source reproducibly.
