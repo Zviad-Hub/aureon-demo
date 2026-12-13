@@ -5,7 +5,8 @@
   "description": "Local and CI tests for the future AUREON token contract",
   "scripts": {
     "test:contracts": "hardhat test",
-    "compile:contracts": "hardhat compile"
+    "compile:contracts": "hardhat compile",
+    "verify:sepolia": "node scripts/verify-sepolia.js"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-chai-matchers": "2.0.8",
