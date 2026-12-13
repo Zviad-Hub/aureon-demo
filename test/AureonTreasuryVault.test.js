@@ -281,10 +281,8 @@ describe("AureonTreasuryVault", function () {
     expect(await vault.segmentPending(0)).to.equal(parse("500"));
     expect(await vault.segmentBudgetRemaining(0)).to.equal(0n);
   });
-});
 
-
-  it("uses two-step ownership transfer and keeps the pending owner powerless until acceptance", async function () {
+it("uses two-step ownership transfer and keeps the pending owner powerless until acceptance", async function () {
     const { vault, owner, outsider } = await setup();
 
     await vault.transferOwnership(outsider.address);
@@ -329,3 +327,4 @@ describe("AureonTreasuryVault", function () {
     expect(await vault.segmentPending(0)).to.equal(0n);
     expect(await vault.paused()).to.equal(true);
   });
+});
