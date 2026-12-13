@@ -234,7 +234,6 @@ describe("AureonTreasuryVault", function () {
       await company.getAddress()
     )).to.be.revertedWithCustomError(Vault, "InvalidRecipientContract");
   });
-});
 
   it("preserves aggregate and per-segment reservations under interleaved requests, cancellation, and execution", async function () {
     const { vault, token, game, protection, jackpot, company } = await setup();
@@ -282,4 +281,4 @@ describe("AureonTreasuryVault", function () {
     expect(await vault.segmentPending(0)).to.equal(parse("500"));
     expect(await vault.segmentBudgetRemaining(0)).to.equal(0n);
   });
-
+});
