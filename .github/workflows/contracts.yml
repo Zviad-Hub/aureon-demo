@@ -10,6 +10,7 @@ on:
       - "hardhat.config.js"
       - "package.json"
       - "scripts/**"
+      - "deployment-console/**"
       - ".env.example"
       - ".github/workflows/contracts.yml"
   pull_request:
@@ -46,3 +47,7 @@ jobs:
         run: npx hardhat compile
       - name: Run contract tests
         run: npx hardhat test
+      - name: Build isolated OKX deployment console
+        run: |
+          npm --prefix deployment-console install --no-audit --no-fund
+          npm --prefix deployment-console run build
