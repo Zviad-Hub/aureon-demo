@@ -21,7 +21,7 @@ Status: **Working record for Sepolia testnet preparation. Not a deployment autho
 - Normal reserve release delay: 48 hours.
 - Emergency release delay: 10 minutes.
 - Maximum emergency release: 1,000,000 AUC per request.
-- Emergency reserve releases are restricted to the Game Treasury destination.
+- Existing emergency Vault releases remain restricted to Game Treasury. Separately, the founder-approved direction is to add a controlled cross-segment reallocation path: 48 hours normally, 10 minutes in emergency, maximum 1,000,000 AUC per emergency request. This reallocation path is not implemented yet and must preserve protected liabilities and earmarks. See [Founder Treasury Reallocation Policy](./AUC_FOUNDER_TREASURY_REALLOCATION_POLICY.md).
 - Emergency pause must stop risky operations without deleting balances, claims, or player liabilities.
 - Administrative interface should show a pending request queue with amount, source, destination, purpose, balances before/after, delay, status, and Approve/Reject actions.
 - Wallet signature is still required for owner-authorized on-chain actions. A UI click alone cannot authorize a blockchain transaction.
