@@ -1,0 +1,60 @@
+# AUREON AUC — Readiness Status
+
+Status: **SEPOLIA PREPARATION ONLY — NOT DEPLOYED, NOT AUDITED, NOT READY FOR REAL-VALUE USE**
+
+Last verified: 13 December 2026. This document separates implemented foundations from features and decisions that are still open. A passing CI run is not an audit or deployment approval.
+
+## Implemented and automatically verified
+
+- Fixed-supply ERC-20 source: 100,000,000 AUC, minted once; 100,000 AUC to the founder wallet and 99,900,000 AUC to the Vault.
+- Token has no owner, mint, tax, pause or upgrade path.
+- Four separate segment contracts: Game Treasury, Player Protection Reserve, Jackpot Treasury and Company Treasury.
+- Vault releases only to its four fixed segment destinations; normal delay 48 hours, emergency delay 10 minutes, emergency requests restricted to Game Treasury and capped at 1,000,000 AUC per request.
+- One-time segment budgets, pending reservation accounting, cancellation, execution and Vault pause.
+- Reciprocal wiring: token binds the four segment addresses from the Vault; the Vault accepts only a token whose immutable `treasuryVault()` points back to itself; each segment validates its assigned Vault slot and matching token.
+- AUC transfers to a protected segment are rejected unless the Vault is the sender, preventing direct AUC transfers from bypassing the Vault's delay and segment budget.
+- Two-step ownership transfer; renouncing ownership is disabled.
+- Read-only Sepolia deployment verifier checks chain ID, bytecode, ownership, token supply/allocations, reciprocal wiring, segment budgets and initial clean baseline.
+- Isolated OKX connection-only console. It requests only EVM Sepolia and does not sign or send transactions.
+
+Latest verified CI: [Run #71](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49158430623)
+- 21 Solidity files compiled.
+- 29 Hardhat tests passed.
+- 8 OKX connection-console tests passed.
+- Read-only verifier syntax and fail-closed checks passed.
+- Connection console production build uploaded.
+
+## Not implemented — intentionally disabled
+
+- Player claim authorization and withdrawals.
+- Game-round settlement, wager acceptance and payout execution in AUC.
+- Jackpot campaign registration, randomness verification and award payout.
+- Company Treasury withdrawal logic.
+- Global pause orchestration across game, settlement, claims, jackpot and backend signing.
+- Admin Financial Approval Center / Emergency Control Center with real transaction wiring.
+- Any bridge between DEMO_AUC and AUC.
+- Any Sepolia or Mainnet contract deployment.
+
+The four segment contracts are locked-balance shells. Do not send other ERC-20 tokens or native ETH to them; they have no recovery function.
+
+## Open founder/business decisions — do not guess or hardcode
+
+1. Exact one-time budget for each of the four segments. Automated fixture values are examples only.
+2. Exact 7% incoming / 7% winnings accounting bases, order of calculation, 93% player allocation, and whether the jackpot contribution is carved from the company share.
+3. Exact separate 1% withdrawal-fee basis and handling; it is not guaranteed to equal network gas cost.
+4. Player Protection funding target derived from actual withdrawable liabilities plus a stress-tested buffer.
+5. Backend claim-signing custody, key rotation and recovery model.
+6. Verifiable game/jackpot randomness provider and game-math specification.
+7. Operational pause authority and recovery procedures.
+
+## Remaining technical gates before even a Sepolia deployment
+
+- Generate and commit the OKX console package lockfile; direct package versions are pinned, but transitive dependencies are not yet locked.
+- Test the actual OKX Social Login wallet on Sepolia, confirming the expected founder address and chain; test reject, wrong account/network, disconnect and reconnect on the user's device.
+- Reproduce the exact build from a frozen commit and independently review every deployment address and constructor argument.
+- Complete additional invariant/fuzz testing and independent smart-contract review.
+- Obtain explicit approval for each exact wallet transaction. No batch approval or automatic signing.
+
+## Mainnet / real-value gates
+
+Independent smart-contract audit, legal and regulatory review for Georgia and every target market, final token/game economics, operational monitoring, custody/recovery controls, public disclosures, and explicit founder go-live approval are mandatory. Sepolia testing does not authorize real deposits, withdrawals, cash-out or real-value wagering.
