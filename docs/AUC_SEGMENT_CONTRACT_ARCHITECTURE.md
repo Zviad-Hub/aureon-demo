@@ -114,12 +114,12 @@ Player Protection's required funding target must be derived from actual confirme
 ## Verification status
 
 Latest verified GitHub Actions run for the current token/Vault/segment transfer-guard source:
-- Commit tested: `ee9786bb9f4daed563bef72e06ad23c9cefb09c0`.
+- Commit tested: `a2c24bda10e852bae7d2fca2e41b0f67a39130aa`.
 - Solidity compilation: **21 files compiled successfully**.
-- Hardhat tests: **29 passing, 0 failing**.
+- Hardhat tests: **31 passing, 0 failing**, including direct `transfer` and `transferFrom` rejection for all protected segments and an 80-step deterministic mixed-operation invariant sequence.
 - Connection-console tests: **8 passing, 0 failing**.
 - Read-only verifier syntax check and fail-closed check: **passed**.
 - OKX connection console: production build successful and uploaded as a workflow artifact.
-- Workflow: [AUREON contract checks #71](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49158430623).
+- Workflow: [AUREON contract checks #73](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49158981370).
 
 These are automated development checks, not an independent security audit. Nothing has been deployed to Sepolia or Mainnet.
