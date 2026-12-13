@@ -122,6 +122,41 @@ describe("AureonTreasuryVault", function () {
     await expect(vault.connect(outsider).cancelRequest(1)).to.be.reverted;
   });
 
+
+  it("blocks new requests while paused and allows requests again only after owner resumes", async function () {
+    const { vault } = await setup();
+    await vault.emergencyPause();
+
+    await expect(vault.requestTransfer(0, parse("1"), false))
+      .to.be.revertedWithCustomError(vault, "VaultPaused");
+
+    await vault.resumeAfterReview();
+    await vault.requestTransfer(0, parse("1"), false);
+    expect(await vault.pendingReserved()).to.equal(parse("1"));
+  });
+
+  it("releases pending reservation exactly once after execution", async function () {
+    const { vault } = await setup();
+    await vault.requestTransfer(0, parse("250"), false);
+    expect(await vault.pendingReserved()).to.equal(parse("250"));
+
+    await ethers.provider.send("evm_increaseTime", [48 * 60 * 60]);
+    await ethers.provider.send("evm_mine", []);
+    await vault.executeRequest(1);
+
+    expect(await vault.pendingReserved()).to.equal(0n);
+    await expect(vault.executeRequest(1))
+      .to.be.revertedWithCustomError(vault, "RequestAlreadyFinal");
+    expect(await vault.pendingReserved()).to.equal(0n);
+  });
+
+  it("prevents ownership renunciation", async function () {
+    const { vault, owner } = await setup();
+    await expect(vault.renounceOwnership())
+      .to.be.revertedWithCustomError(vault, "RenounceDisabled");
+    expect(await vault.owner()).to.equal(owner.address);
+  });
+
   it("rejects duplicate segment recipient addresses", async function () {
     const [owner, personal] = await ethers.getSigners();
     const game = await deployRecipient();
