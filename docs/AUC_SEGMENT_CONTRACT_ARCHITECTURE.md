@@ -112,10 +112,12 @@ Player Protection's required funding target must be derived from actual confirme
 
 ## Verification status
 
-Latest verified GitHub Actions run for this branch:
-- Commit: `7d7a2b771dec255424b8769a248572c744a727cb`
+Latest verified GitHub Actions run for the budget-enforced source:
+- Commit: `b714968e74a10086698b7de3d8a01c9450757a32`
 - Solidity compilation: **21 files compiled successfully**.
-- Automated tests: **18 passing, 0 failing**.
-- Workflow: [AUREON contract checks](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49150944949)
+- Hardhat tests: **20 passing, 0 failing**.
+- Connection-console tests: **6 passing, 0 failing**.
+- OKX connection console: production build successful and uploaded as a workflow artifact.
+- Workflow: [AUREON contract checks](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49153295305)
 
 These are automated development checks, not an independent security audit. Nothing has been deployed to Sepolia or Mainnet.
