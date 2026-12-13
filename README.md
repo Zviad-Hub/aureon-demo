@@ -42,6 +42,7 @@ The token preparation work is being developed on the separate branch `token/auc-
 - [OKX connection-only deployment console source](./deployment-console/README.md)
 - [Segment contract architecture and implementation gates](./docs/AUC_SEGMENT_CONTRACT_ARCHITECTURE.md)
 - [Player Protection claim authorization threat model](./docs/AUC_PLAYER_CLAIM_AUTHORIZATION.md)
+- [Player liability state machine and reconciliation specification](./docs/AUC_PLAYER_LIABILITY_STATE_MACHINE.md)
 - [Game Treasury settlement and liquidity gate](./docs/AUC_GAME_TREASURY_SETTLEMENT.md)
 - [Jackpot Treasury funding and verification rules](./docs/AUC_JACKPOT_TREASURY_RULES.md)
 - [Company Treasury governance boundaries](./docs/AUC_COMPANY_TREASURY_GOVERNANCE.md)
@@ -49,4 +50,4 @@ The token preparation work is being developed on the separate branch `token/auc-
 - [Fixed-supply AUREON token](./contracts/AureonToken.sol)
 - [Timelocked Treasury Vault](./contracts/AureonTreasuryVault.sol)
 
-**Important:** `DEMO_AUC` remains the existing non-redeemable demo balance. The AUC contracts on the preparation branch are source-only and not deployed or audited. The latest verified CI run compiled 21 Solidity files, passed 20 Hardhat tests and 6 connection-console safety/session tests, and built the isolated OKX connection console. This is not an independent security audit. No mainnet deployment or real-value use is authorized.
+**Important:** `DEMO_AUC` remains the existing non-redeemable demo balance. The AUC contracts on the preparation branch are source-only and not deployed or audited. The latest verified CI run compiled 21 Solidity files, passed 21 Hardhat tests and 6 connection-console safety/session tests, and built the isolated OKX connection console. This is not an independent security audit. No mainnet deployment or real-value use is authorized.
