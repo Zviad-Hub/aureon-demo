@@ -95,6 +95,24 @@ For each of the four segment contracts, using the founder owner wallet:
 
 The segment's `configureVault` performs an on-chain reciprocal check that the Vault registers that exact contract in the segment's fixed slot. A swapped or incorrect Vault must revert.
 
+### Step F — lock the four independent segment budgets
+
+Before any Vault release can be requested, the founder must approve the exact budget for each segment. The values are not preselected in this runbook because they affect the AUC economic allocation.
+
+Call once from the founder owner wallet:
+
+`AureonTreasuryVault.configureSegmentBudgets([gameBudget, playerProtectionBudget, jackpotBudget, companyBudget])`
+
+Rules enforced by the contract:
+- the sum cannot exceed the AUC currently held by the Vault;
+- each segment has its own immutable budget;
+- pending requests and executed releases both consume that segment's budget;
+- cancellation restores only that same segment's pending allowance;
+- no segment can borrow another segment's unused allocation;
+- any amount not allocated in this one-time call remains locked in the Vault and cannot be released through the current contract.
+
+Verify `segmentBudgetsConfigured()`, each `segmentBudget(0..3)`, `segmentPending(0..3)`, `segmentReleased(0..3)`, and `segmentBudgetRemaining(0..3)`. The budget configuration cannot be changed after it is set. Do not deploy until the allocation has been reviewed and the exact values are understood.
+
 ## 4. Post-deployment verification
 
 Record all values in a deployment manifest:
@@ -106,7 +124,7 @@ Record all values in a deployment manifest:
 - token address and deployment transaction hash;
 - all configuration transaction hashes;
 - verified token supply and initial balances;
-- verified Vault recipients, owner, delays, emergency cap and pause state;
+- verified Vault recipients, owner, delays, emergency cap, pause state and four one-time segment budgets;
 - explorer links for every transaction and contract.
 
 Read all values back from the chain using a trusted RPC / explorer. Do not rely only on the deployment interface's success toast. Independently compare source and deployed bytecode / verified source where the explorer supports it.
@@ -151,7 +169,7 @@ After deployment:
 3. Install the pinned project dependencies with `npm ci`.
 4. Run `npm run verify:sepolia`.
 
-The verifier checks chain ID 11155111, contract bytecode presence, token name/symbol/decimals/supply and initial balances, Vault owner/token/configuration/delays/emergency cap, all four fixed segment slots, and each segment's owner/token/Vault/one-time configuration. It prints PASS only when all programmed checks match.
+The verifier checks chain ID 11155111, contract bytecode presence, token name/symbol/decimals/supply and initial balances, Vault owner/token/configuration/delays/emergency cap, all four fixed segment slots and their approved one-time budgets, and each segment's owner/token/Vault/one-time configuration. Set the four budget values in `.env` to the exact amounts used in `configureSegmentBudgets`. It prints PASS only when all programmed checks match.
 
 This verifier is intended for the immediate post-deployment baseline check, before any founder tokens are transferred or Vault funds are released. Its exact founder/Vault balance assertions are initial-allocation checks; after assets move, those two checks are expected to fail and must not be mistaken for evidence of a broken token. This verifier is a second read-only check, not a source-code audit or a substitute for explorer/source verification. Do not populate it with guessed addresses. It is expected to fail before deployment because the addresses are placeholders.
 
