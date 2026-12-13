@@ -32,6 +32,8 @@ The AUREON reserve is divided into four independent AUC segment contracts. Each 
 - No use for game liquidity, company costs or player withdrawals.
 - **Current implementation is only a locked-balance shell.**
 
+For Jackpot Treasury's per-campaign earmark buckets, unpaid-award accounting, no-double-counting convention and future reallocation eligibility equation, see [Jackpot Campaign Accounting and Reallocation Gate](./AUC_JACKPOT_CAMPAIGN_ACCOUNTING_AND_REALLOCATION.md). The current Jackpot shell has no campaign ledger, payout function or outbound method and must report zero eligible surplus.
+
 ### 4. Company Treasury
 - Receives only the finalized company allocation under the approved accounting formula.
 - No direct access to Player Protection or Jackpot balances.
