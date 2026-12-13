@@ -49,4 +49,4 @@ The token preparation work is being developed on the separate branch `token/auc-
 - [Fixed-supply AUREON token](./contracts/AureonToken.sol)
 - [Timelocked Treasury Vault](./contracts/AureonTreasuryVault.sol)
 
-**Important:** `DEMO_AUC` remains the existing non-redeemable demo balance. The AUC contracts on the preparation branch are source-only and not deployed or audited. The latest verified contract CI run compiled 21 Solidity files and passed 18 tests; this is not an independent security audit. No mainnet deployment or real-value use is authorized.
+**Important:** `DEMO_AUC` remains the existing non-redeemable demo balance. The AUC contracts on the preparation branch are source-only and not deployed or audited. The latest verified CI run compiled 21 Solidity files, passed 20 Hardhat tests and 6 connection-console safety/session tests, and built the isolated OKX connection console. This is not an independent security audit. No mainnet deployment or real-value use is authorized.
