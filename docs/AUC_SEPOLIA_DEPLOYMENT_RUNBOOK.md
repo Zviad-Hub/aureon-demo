@@ -62,7 +62,7 @@ Deploy:
 
 `AureonToken(personalWallet, treasuryVault)`
 
-The personal wallet argument must be the live-confirmed founder OKX address. The Vault argument must be the address from Step B. The token constructor also checks that this treasury recipient has deployed contract bytecode; passing an ordinary EOA reverts. This is a basic guard, not a substitute for checking that the address is the exact Vault deployed in Step B.
+The personal wallet argument must be the live-confirmed founder OKX address. The Vault argument must be the address from Step B. The token constructor also checks that this treasury recipient has deployed contract bytecode, reads and freezes all four segment recipients from that Vault, and rejects invalid or duplicate segment destinations. It blocks direct AUC transfers to those four segments unless the Vault is the sender. Passing an ordinary EOA or a contract without the Vault segment-recipient interface reverts. These checks are not a substitute for independently verifying that the address is the exact Vault deployed in Step B.
 
 Immediately verify:
 - `name() == "AUREON"`;
@@ -141,7 +141,7 @@ The initial deployment only establishes the fixed-supply token and locked reserv
 
 The four segment contracts deliberately have no outbound transfer function. The Vault can release only to its fixed segment addresses after the configured delay; it cannot pay players or move funds directly to the founder's personal wallet.
 
-Do not fund a segment or create real-value game obligations until its own audited release logic, accounting invariants, backend integration and legal approvals are complete. Never send AUC directly to a segment address: standard ERC-20 transfers can be sent by anyone without calling the segment contract, bypass the Vault's delay and budget controls, and may be permanently unrecoverable because the current segment shells have no outbound or recovery function. Fund only through an approved Vault request.
+Do not fund a segment or create real-value game obligations until its own audited release logic, accounting invariants, backend integration and legal approvals are complete. The AUREON token freezes the four segment destinations from the Vault at construction and rejects AUC transfers to them unless the Vault itself is the sender. This ensures AUC segment funding passes through the Vault's delay and budget controls. Other ERC-20 tokens and native ETH can still be accidentally sent to a segment and may be unrecoverable; do not send them directly.
 
 ## 6. Founder signing procedure
 
