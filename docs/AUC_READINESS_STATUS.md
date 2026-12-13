@@ -48,6 +48,7 @@ The four segment contracts are locked-balance shells. Do not send other ERC-20 t
 5. Backend claim-signing custody, key rotation and recovery model.
 6. Verifiable game/jackpot randomness provider and game-math specification.
 7. Operational pause authority and recovery procedures.
+8. Reallocation eligibility accounting for Game exposure, Player Protection liabilities/buffer, Jackpot campaign earmarks and Company obligations; cross-segment reallocation implementation and independent review.
 
 ## Remaining technical gates before even a Sepolia deployment
 
