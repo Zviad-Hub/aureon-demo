@@ -81,7 +81,7 @@ From the founder owner wallet, call once:
 
 `AureonTreasuryVault.configureToken(tokenAddress)`
 
-Verify `tokenConfigured()` is true and `token()` equals the token address. A second call must fail.
+Verify `tokenConfigured()` is true and `token()` equals the token address. The Vault also reads the token's immutable `treasuryVault()` value and rejects any token not bound to this exact Vault. A second call must fail.
 
 ### Step E — configure each segment's Vault and token
 
