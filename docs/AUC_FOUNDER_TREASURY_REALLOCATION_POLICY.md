@@ -30,6 +30,37 @@ This is not a mint, a change to total supply, or permission to spend protected l
 
 ## Required contract behavior before implementation
 
+### Accounting model for a safe reallocation
+
+A future implementation must not treat a segment's raw ERC-20 balance as free money. Each source segment must expose an on-chain, fail-closed amount that is genuinely eligible to leave after all protected commitments and already-pending reallocation requests are deducted.
+
+The intended lifecycle is:
+
+1. The founder creates a Vault request naming the exact source segment, destination segment, amount and normal/emergency mode.
+2. The Vault validates that the source and destination are different fixed segments, the source has sufficient eligible surplus, the destination has remaining approved capacity, and the source amount is not already reserved by another pending request.
+3. The request reserves the source surplus immediately. This prevents two simultaneous requests from promising the same AUC.
+4. After the applicable delay, the Vault atomically instructs the source segment to return the reserved AUC to the Vault, then transfers that exact amount to the fixed destination segment.
+5. If either transfer or any accounting update fails, the whole transaction reverts. The request cannot be partially completed.
+6. Cancellation releases only the request's source reservation and does not move funds.
+
+The Vault must track reallocation separately from its original one-time funding releases. A suggested accounting invariant per segment is:
+
+- net funded amount = original Vault releases + reallocation inflows - reallocation outflows;
+- net funded amount + pending incoming commitments must never exceed the approved segment budget;
+- pending outgoing reallocation must never exceed the segment's currently eligible surplus;
+- the sum of all segment balances plus the Vault balance must remain conserved, excluding only explicitly authorized player/game/jackpot/company outflows already recorded by their own audited ledgers.
+
+The one-time budget itself remains immutable. Reallocation changes the net allocation between segments; it does not mint AUC, enlarge the total budget, or reset a segment's historical release record.
+
+### Eligibility must be computed by each segment, not asserted by the owner
+
+- Player Protection eligibility must equal balance minus confirmed unpaid player liabilities, required buffer, and pending claims/reallocation reservations. In this foundation, claims/liability accounting is absent, so eligibility is zero.
+- Jackpot eligibility must equal balance minus all open campaign earmarks, qualified unpaid awards and pending reservations. In this foundation, campaign accounting is absent, so eligibility is zero.
+- Game eligibility must equal balance minus accepted-round maximum exposure, pending settlement obligations and operational buffer. In this foundation, exposure accounting is absent, so eligibility is zero.
+- Company eligibility must equal balance minus finalized-but-unpaid company obligations and pending reservations. In this foundation, company obligation accounting is absent, so eligibility is zero.
+- Consequently, **the current contracts must reject all outgoing segment reallocations**. This is deliberate fail-closed behavior, not a missing owner override. Eligibility may become nonzero only after the relevant segment-specific accounting is implemented, tested and independently reviewed.
+
+
 The current Vault only releases from the Vault to fixed segment addresses. The segment shells have no outbound transfer function, and the Vault's current one-time budgets cannot be edited. Therefore this policy **does not describe existing functionality**.
 
 A future implementation must:
