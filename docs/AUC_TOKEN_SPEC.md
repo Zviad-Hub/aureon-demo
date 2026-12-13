@@ -17,6 +17,7 @@ Status: **FOUNDER-DIRECTED TESTNET DESIGN — NOT DEPLOYED — NOT AUDITED**
 - Treasury allocation: **99,900,000 AUC** to the AUREON Treasury Vault contract.
 - No additional mint function.
 - The Vault must be deployed before the token. The token constructor receives the personal wallet and Vault addresses, mints the two allocations, and the Vault is then configured with the token address once.
+- The token constructor rejects a treasury recipient without deployed contract bytecode, preventing accidental minting of the 99,900,000 AUC treasury allocation to an ordinary externally owned account. This bytecode check does not by itself prove the recipient is the intended Vault; the deployment runbook's address and wiring checks remain mandatory.
 
 ## Asset separation (mandatory)
 1. `DEMO_AUC` is the existing, centralized, non-transferable game/demo accounting unit.
