@@ -27,7 +27,7 @@ Each segment must have a separate balance and accounting trail:
 - Company Treasury.
 - Network/Gas Reserve (native network asset, not AUC).
 
-The first four may hold AUC in separate contracts. Ethereum gas is paid in the network's native asset (Sepolia ETH on testnet), not AUC. The Gas Reserve must therefore be accounted for separately.
+The first four may hold AUC in separate contracts. Ethereum gas is paid in the network's native asset (Sepolia ETH on testnet), not AUC. The Gas Reserve must therefore be accounted for separately. The Vault requires a one-time immutable budget for each of the four AUC segments before it can release funds. The combined budgets cannot exceed the Vault's AUC balance; any unallocated remainder stays locked. Exact amounts remain undecided and must not be guessed.
 
 ## Game economics — not yet safe to encode
 The founder previously agreed to a 7% company share from incoming stakes and a 7% share from winnings, with 93% player allocation. A further 1% of the company's 7% was discussed as a jackpot contribution. Before implementation, the exact calculation base, order of operations, whether jackpot is carved out of the 7% or another pool, treatment of refunds/void rounds, and rounding must be reconciled in a formal paytable and accounting specification.
