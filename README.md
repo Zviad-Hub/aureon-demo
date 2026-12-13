@@ -53,6 +53,7 @@ The token preparation work is being developed on the separate branch `token/auc-
 - [Game Treasury exposure accounting and reallocation gate](./docs/AUC_GAME_TREASURY_EXPOSURE_ACCOUNTING.md)
 - [Jackpot Treasury funding and verification rules](./docs/AUC_JACKPOT_TREASURY_RULES.md)
 - [Jackpot campaign and award state machine](./docs/AUC_JACKPOT_CAMPAIGN_STATE_MACHINE.md)
+- [Jackpot campaign funding, liability accounting and reallocation gate](./docs/AUC_JACKPOT_CAMPAIGN_ACCOUNTING_AND_REALLOCATION.md)
 - [Company Treasury governance boundaries](./docs/AUC_COMPANY_TREASURY_GOVERNANCE.md)
 - [Game accounting formula and reconciliation specification](./docs/AUC_GAME_ACCOUNTING_SPEC.md)
 - [Fixed-supply AUREON token](./contracts/AureonToken.sol)
