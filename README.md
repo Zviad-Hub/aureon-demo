@@ -43,7 +43,7 @@ The token preparation work is being developed on the separate branch `token/auc-
 - [Read-only Sepolia deployment verifier](./scripts/verify-sepolia.js)
 - [OKX wallet deployment console integration plan](./docs/AUC_OKX_WALLET_DEPLOYMENT_CONSOLE.md)
 - [OKX connection-only deployment console source](./deployment-console/README.md)
-- [Segment contract architecture and implementation gates](./docs/AUC_SEGMENT_CONTRACT_ARCHITECTURE.md)
+- [Cross-segment financial accounting, reconciliation and conservation model](./docs/AUC_CROSS_SEGMENT_FINANCIAL_ACCOUNTING_MODEL.md)
 - [Founder-controlled Treasury reallocation policy (48-hour / 10-minute Emergency)](./docs/AUC_FOUNDER_TREASURY_REALLOCATION_POLICY.md)
 - [Player Protection claim authorization threat model](./docs/AUC_PLAYER_CLAIM_AUTHORIZATION.md)
 - [Player liability state machine and reconciliation specification](./docs/AUC_PLAYER_LIABILITY_STATE_MACHINE.md)
