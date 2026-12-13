@@ -121,6 +121,9 @@ async function main() {
   if (!(await vault.tokenConfigured())) throw new Error("Vault token is not configured");
   if (!(await vault.segmentBudgetsConfigured())) throw new Error("Vault segment budgets are not configured");
   if ((await vault.paused())) throw new Error("Vault is paused; investigate before proceeding");
+  if ((await vault.pendingReserved()) !== 0n) {
+    throw new Error("Initial deployment baseline requires zero pending Vault reservations");
+  }
 
   if ((await token.name()) !== "AUREON") throw new Error("Unexpected token name");
   if ((await token.symbol()) !== "AUC") throw new Error("Unexpected token symbol");
@@ -167,6 +170,9 @@ async function main() {
     if (!(await segment.tokenConfigured())) throw new Error(labels[i] + " token is not configured");
     if (!(await segment.vaultConfigured())) throw new Error(labels[i] + " Vault is not configured");
     if ((await segment.expectedSegment()) !== BigInt(i)) throw new Error(labels[i] + " fixed slot mismatch");
+    if ((await segment.segmentBalance()) !== 0n) {
+      throw new Error(labels[i] + " must have a zero balance at the initial deployment baseline");
+    }
     console.log("PASS:", labels[i], segmentAddresses[i]);
   }
 
