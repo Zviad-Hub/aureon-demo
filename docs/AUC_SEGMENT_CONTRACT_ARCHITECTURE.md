@@ -1,6 +1,6 @@
 # AUREON Segment Contracts — Architecture and Implementation Gates
 
-Status: **DESIGN BASELINE — NOT DEPLOYED, NOT COMPILED, NOT AUDITED**
+Status: **SOURCE-ONLY FOUNDATION — COMPILED AND UNIT-TESTED; NOT DEPLOYED OR AUDITED**
 
 ## Purpose
 
@@ -10,53 +10,62 @@ The AUREON reserve is divided into four independent AUC segment contracts. Each 
 
 ### 1. Game Treasury
 - Receives only explicit Vault releases and authorized operational funding.
-- Funds game-round settlement only under a deterministic, server-authorized settlement protocol.
+- Future game-round settlement must use a deterministic, server-authorized settlement protocol.
 - Must check both available liquidity and maximum potential round exposure before accepting a wager.
 - Cannot spend Player Protection, Jackpot or Company balances.
 - If liquidity or settlement integrity checks fail, new wagers stop.
 
 ### 2. Player Protection Reserve
-- Tracks confirmed withdrawable player liabilities separately from token balance.
+- Must track confirmed withdrawable player liabilities separately from token balance.
 - Available surplus = token balance minus all confirmed liabilities and any formally approved buffer.
-- Player claims can be paid only to the verified claimant address, with replay protection and an idempotent claim identifier.
+- Player claims must be paid only to the verified claimant address, with replay protection and an idempotent claim identifier.
 - No owner withdrawal, company transfer, jackpot funding or general-purpose sweep.
 - A claim must not be marked paid until the token transfer succeeds.
-- Underfunding triggers a system-wide new-wager pause signal; it must never be repaired by silently borrowing from another segment.
+- Underfunding must trigger a new-wager pause signal; it must never be repaired by silently borrowing from another segment.
+- **Current implementation is only a locked-balance shell. Claim accounting and payout are intentionally not enabled.**
 
 ### 3. Jackpot Treasury
 - Accepts only explicit prefunding.
-- Maintains a separate balance and per-jackpot earmarks/caps.
+- Future implementation must maintain separate per-jackpot earmarks and caps.
 - Pays only a qualifying, independently verifiable game result after eligibility checks and required administrative verification.
 - Administrative review can verify evidence and approve a claim; it cannot choose a winner, alter randomness or redirect an award.
 - No use for game liquidity, company costs or player withdrawals.
+- **Current implementation is only a locked-balance shell.**
 
 ### 4. Company Treasury
 - Receives only the finalized company allocation under the approved accounting formula.
 - No direct access to Player Protection or Jackpot balances.
 - Any company withdrawal policy must be separate, logged and timelocked where appropriate.
+- **Current implementation is only a locked-balance shell.**
+
+## Current source behavior
+
+- `AureonToken.sol` mints the fixed 100,000,000 AUC supply once: 100,000 AUC to the founder's personal wallet and 99,900,000 AUC to the Vault. There is no public mint function.
+- `AureonTreasuryVault.sol` routes funds only to four fixed segment contract addresses, applies a 48-hour normal delay, a 10-minute emergency delay limited to Game Treasury and 1,000,000 AUC, and tracks pending reservations so requests cannot overbook the Vault.
+- Each segment inherits `AureonSegmentBase.sol`, supports one-time token and Vault wiring, and deliberately has no outbound transfer function.
+- The segment contracts are **not payout-ready**. No player claims, game settlements, jackpot payouts or company withdrawals are enabled.
 
 ## Deployment ordering and address wiring
 
-The current Vault draft constructor requires all four recipient addresses to already contain contract code. To avoid circular dependencies:
-1. Deploy four segment contracts with the founder OKX address as temporary initializer authority and no Vault configured.
+The Vault constructor requires all four recipient addresses to already contain contract code. To avoid circular dependencies:
+1. Deploy the four segment contracts with the founder OKX address as owner. They initially have no token or Vault configured.
 2. Deploy the Vault with the four segment contract addresses.
-3. Call each segment's one-time `setVault(vaultAddress)` initializer from the founder wallet.
-4. Deploy AUREON Token with the founder wallet and Vault address; fixed supply is minted once.
+3. Call each segment's one-time `configureVault(vaultAddress)` from the founder wallet.
+4. Deploy AUREON Token with the founder wallet and Vault address; the fixed supply is minted once.
 5. Call the Vault's one-time `configureToken(tokenAddress)`.
-6. Verify all four segment vault references, Vault recipient references, token balances, ownership and chain IDs before any transfer.
+6. Call each segment's one-time `configureToken(tokenAddress)`.
+7. Verify chain IDs, all owner addresses, segment-to-Vault references, Vault recipient references and token balances before any treasury release.
 
-The segment contracts must reject a zero Vault, reject a second Vault configuration and permit funding only through actual ERC-20 transfers. No private key or signing secret is used by the contracts.
+The token and Vault configuration order above is intentional: the Vault address is known before token deployment, while the token address is only known after deployment. No private key or signing secret is embedded in the contracts.
 
 ## Vault pending-request accounting
 
-A pending request is a commitment against the Vault balance. The Vault must:
-- Track the aggregate amount reserved by all live requests.
-- Reject a new request if free balance (balance minus pending commitments) is insufficient.
-- Release the commitment exactly once on cancellation or successful execution.
-- Prevent double execution and double cancellation.
-- Recheck token transfer success before recording completion.
-
-The current preparation branch was updated to add `pendingReserved` accounting in `AureonTreasuryVault.sol`. This is a source change only; compilation and tests have not yet run.
+A pending request is a commitment against the Vault balance. The Vault:
+- Tracks the aggregate amount reserved by all live requests.
+- Rejects a new request if free balance (balance minus pending commitments) is insufficient.
+- Releases the commitment exactly once on cancellation or execution.
+- Prevents double execution and double cancellation.
+- Uses SafeERC20 for the outgoing token transfer; a failed transfer reverts the transaction, including state changes.
 
 ## Financial approval flow
 
@@ -67,10 +76,25 @@ The current preparation branch was updated to add `pendingReserved` accounting i
 - A personal OKX-to-Game-Treasury transfer is a separate ERC-20 transfer signed by the OKX wallet; the Vault cannot pull tokens from that wallet.
 - The interface must show the exact chain, contract, method, amount, recipient and estimated gas before opening OKX.
 
+## Player claim authorization — required design before coding
+
+The existing Supabase backend has not yet been connected to an on-chain claim authority. Do not trust a browser, a player-supplied amount, or an ordinary database row as proof of a payable claim.
+
+Before implementing claims, define and test:
+1. Which backend component is authoritative for final withdrawable liabilities and how it reconciles against the immutable game ledger.
+2. A dedicated claim-signing key held as a server secret, separate from the Supabase service-role key and all user wallet keys.
+3. A typed claim authorization binding chain ID, reserve contract, player address, exact amount, unique claim ID, nonce and expiry.
+4. A requirement that the player calls from the same verified address that receives the AUC.
+5. On-chain replay protection, per-player claimable accounting, reserve-solvency checks and transaction-atomic payout state.
+6. Key rotation/revocation controls and an emergency pause path; a compromised signer must not be able to redirect a player's claim to another address.
+7. Tests for duplicate claims, expired authorizations, wrong chain, wrong recipient, insufficient reserve and failed token transfers.
+
+Do not add an owner sweep or a general-purpose reserve withdrawal function as a shortcut. The claim authority may only authorize amounts supported by reconciled player liabilities and funded reserve balance.
+
 ## Implementation gates
 
 Do not connect real AUC to the game or enable real-value wagering until all of the following exist and pass:
-1. Compiled segment contracts with pinned compiler and dependency versions.
+1. Compiled contracts with pinned compiler and dependency versions.
 2. Unit, integration, invariant and fuzz tests for all segment boundaries.
 3. Tests proving Player Protection cannot transfer to Company or Jackpot.
 4. Tests proving Jackpot cannot be used as general game liquidity.
@@ -85,11 +109,12 @@ The 7% on incoming stakes, 7% on winnings, 93% player allocation, 1% of company 
 
 Player Protection's required funding target must be derived from actual confirmed withdrawable liabilities plus a stress-tested buffer. It must not be guessed as a fixed percentage of token supply.
 
-## Current status
+## Verification status
 
-- Fixed-supply token source exists on the preparation branch.
-- Vault source exists and now includes aggregate pending-request reservations.
-- Four dedicated segment contracts are **not yet implemented**.
-- Admin UI is a written specification only, not a functioning application.
-- No AUC token or treasury contract has been deployed.
-- No compilation, automated test or audit result is claimed.
+Latest verified GitHub Actions run for this branch:
+- Commit: `2322220febb381eef15721efbe1b0e728b8e92dd`
+- Solidity compilation: **21 files compiled successfully**.
+- Automated tests: **14 passing, 0 failing**.
+- Workflow: [AUREON contract checks](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49149138249)
+
+These are automated development checks, not an independent security audit. Nothing has been deployed to Sepolia or Mainnet.
