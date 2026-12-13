@@ -11,7 +11,7 @@ describe("AureonTreasuryVault", function () {
     return recipient;
   }
 
-  async function setup() {
+  async function setup({ configureBudgets = true } = {}) {
     const [owner, personal, outsider] = await ethers.getSigners();
     const game = await deployRecipient();
     const protection = await deployRecipient();
@@ -33,14 +33,40 @@ describe("AureonTreasuryVault", function () {
     await token.waitForDeployment();
 
     await vault.configureToken(await token.getAddress());
+    if (configureBudgets) {
+      await vault.configureSegmentBudgets([
+        parse("60000000"),
+        parse("20000000"),
+        parse("10000000"),
+        parse("9900000")
+      ]);
+    }
     return { owner, personal, outsider, game, protection, jackpot, company, vault, token };
   }
 
-  it("receives the fixed reserve and configures the token only once", async function () {
+  it("receives the fixed reserve and locks one-time segment budgets", async function () {
     const { vault, token } = await setup();
     expect(await token.balanceOf(await vault.getAddress())).to.equal(parse("99900000"));
+    expect(await vault.segmentBudgetsConfigured()).to.equal(true);
+    expect(await vault.segmentBudget(0)).to.equal(parse("60000000"));
+    expect(await vault.segmentBudget(1)).to.equal(parse("20000000"));
+    expect(await vault.segmentBudget(2)).to.equal(parse("10000000"));
+    expect(await vault.segmentBudget(3)).to.equal(parse("9900000"));
     await expect(vault.configureToken(await token.getAddress()))
       .to.be.revertedWithCustomError(vault, "TokenAlreadyConfigured");
+    await expect(vault.configureSegmentBudgets([0, 0, 0, 0]))
+      .to.be.revertedWithCustomError(vault, "SegmentBudgetsAlreadyConfigured");
+  });
+
+  it("requires segment budgets before any release and rejects budgets above the Vault reserve", async function () {
+    const { vault } = await setup({ configureBudgets: false });
+    await expect(vault.requestTransfer(0, parse("1"), false))
+      .to.be.revertedWithCustomError(vault, "SegmentBudgetsNotConfigured");
+    await expect(vault.configureSegmentBudgets([parse("100000000"), 0, 0, 0]))
+      .to.be.revertedWithCustomError(vault, "InsufficientVaultBalance");
+    await vault.configureSegmentBudgets([parse("60000000"), parse("20000000"), parse("10000000"), parse("9900000")]);
+    await vault.requestTransfer(0, parse("1"), false);
+    expect(await vault.segmentPending(0)).to.equal(parse("1"));
   });
 
   it("rejects ordinary execution before 48 hours and allows it after", async function () {
@@ -55,6 +81,8 @@ describe("AureonTreasuryVault", function () {
 
     await vault.executeRequest(1);
     expect(await token.balanceOf(await game.getAddress())).to.equal(parse("1000"));
+    expect(await vault.segmentReleased(0)).to.equal(parse("1000"));
+    expect(await vault.segmentBudgetRemaining(0)).to.equal(parse("59999000"));
   });
 
   it("allows emergency release only to Game Treasury and caps it at 1,000,000 AUC", async function () {
@@ -86,20 +114,25 @@ describe("AureonTreasuryVault", function () {
       .to.be.revertedWithCustomError(vault, "RequestAlreadyFinal");
   });
 
-  it("reserves pending amounts so multiple requests cannot overbook the Vault", async function () {
+  it("enforces isolated segment budgets and releases pending budget on cancellation", async function () {
     const { vault } = await setup();
 
-    await vault.requestTransfer(0, parse("80000000"), false);
-    await expect(vault.requestTransfer(1, parse("20000000"), false))
-      .to.be.revertedWithCustomError(vault, "InsufficientVaultBalance");
+    await vault.requestTransfer(0, parse("60000000"), false);
+    await expect(vault.requestTransfer(0, parse("1"), false))
+      .to.be.revertedWithCustomError(vault, "SegmentBudgetExceeded");
+    await vault.requestTransfer(1, parse("20000000"), false);
 
     expect(await vault.pendingReserved()).to.equal(parse("80000000"));
+    expect(await vault.segmentPending(0)).to.equal(parse("60000000"));
+    expect(await vault.segmentPending(1)).to.equal(parse("20000000"));
 
     await vault.cancelRequest(1);
-    expect(await vault.pendingReserved()).to.equal(0n);
-
-    await vault.requestTransfer(1, parse("20000000"), false);
     expect(await vault.pendingReserved()).to.equal(parse("20000000"));
+    expect(await vault.segmentPending(0)).to.equal(0n);
+    expect(await vault.segmentBudgetRemaining(0)).to.equal(parse("60000000"));
+
+    await vault.requestTransfer(0, parse("60000000"), false);
+    expect(await vault.segmentPending(0)).to.equal(parse("60000000"));
   });
 
   it("pauses execution without changing token balances", async function () {
