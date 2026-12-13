@@ -34,19 +34,23 @@ The segment contracts independently retain their own expected-slot and reciproca
 
 ### F-02 — Vault owner can resume its pause without an on-chain recovery gate
 
-**Severity: Medium governance/operations gap.**
+**Severity: Medium governance/operations gap — unresolved in code.**
 
 `resumeAfterReview()` is protected by `onlyOwner`, but the contract does not require a recorded incident ID, independent reviewer approval, reconciliation proof or separate recovery authorization. The name documents the intended process; it does not enforce that process.
 
-**Required before real-value use:** define and implement the required recovery authority. At minimum, separate pause authority from resume authority or require a two-step/multisig governance action and an auditable recovery record. Do not describe the current function as enforcing a completed review.
+A detailed [Vault pause and recovery gate specification](./AUC_VAULT_RECOVERY_GATE_SPEC.md) now defines separate pause/recovery roles, incident/evidence/reconciliation hashes, a proposed 24-hour recovery delay, domain separation and required solvency checks. This is design documentation only; the current immediate owner-only resume function remains unchanged.
+
+**Required before real-value use:** implement and test the independent recovery authority under the final multisig model. Do not describe the current function as enforcing a completed review.
 
 ### F-03 — Current owner model is not the proposed multi-approval treasury governance
 
-**Severity: High governance gap before mainnet.**
+**Severity: High governance gap before mainnet — unresolved in code.**
 
 The Vault and segment shells use `Ownable2Step`. This prevents accidental one-step ownership transfer and disables ownership renunciation, but it is still a single-owner control model. It does not implement the proposed three-admin confirmation policy or a two-signature founder/legal emergency arrangement. The current OKX founder wallet as owner is not a multisig merely because the wallet is secured by the wallet provider.
 
-**Required before mainnet:** choose the final multisig/governance architecture, signer independence, threshold, recovery and signer replacement procedure. Do not deploy mainnet treasury control with a single externally owned account if the intended governance policy requires multiple approvals.
+A [Treasury multisignature governance design](./AUC_TREASURY_MULTISIG_GOVERNANCE.md) now recommends an established audited Safe-style multisig rather than a custom multisig, and separates pause-only authority from recovery/treasury authority. The exact signer roster and M-of-N thresholds remain deliberately unresolved; no wallet or contract has been deployed.
+
+**Required before mainnet:** select signer independence, thresholds, recovery and signer replacement procedure. Do not deploy mainnet treasury control with a single externally owned account if the intended governance policy requires multiple approvals.
 
 ### F-04 — Emergency mode currently means faster Vault funding to Game only
 
