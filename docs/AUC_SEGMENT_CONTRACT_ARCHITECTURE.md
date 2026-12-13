@@ -115,7 +115,7 @@ Player Protection's required funding target must be derived from actual confirme
 Latest verified GitHub Actions run for the budget-enforced source:
 - Commit: `b714968e74a10086698b7de3d8a01c9450757a32`
 - Solidity compilation: **21 files compiled successfully**.
-- Hardhat tests: **20 passing, 0 failing**.
+- Hardhat tests: **21 passing, 0 failing**.
 - Connection-console tests: **6 passing, 0 failing**.
 - OKX connection console: production build successful and uploaded as a workflow artifact.
 - Workflow: [AUREON contract checks](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49153295305)
