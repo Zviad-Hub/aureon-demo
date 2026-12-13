@@ -19,6 +19,7 @@ on:
       - "test/**"
       - "hardhat.config.js"
       - "package.json"
+      - "deployment-console/**"
       - ".github/workflows/contracts.yml"
 
 jobs:
