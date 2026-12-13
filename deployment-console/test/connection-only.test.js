@@ -19,3 +19,8 @@ test("connection-only console never invokes signing or transaction APIs", () => 
   }
   assert.match(source, /\.openModal\(/);
 });
+
+test("connect control stays disabled until the OKX SDK initializes", () => {
+  assert.match(source, /connectBtn\.disabled = true;/);
+  assert.match(source, /else connectBtn\.disabled = false;/);
+});
