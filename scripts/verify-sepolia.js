@@ -8,7 +8,11 @@ const REQUIRED = [
   "AUC_GAME_TREASURY",
   "AUC_PLAYER_PROTECTION",
   "AUC_JACKPOT_TREASURY",
-  "AUC_COMPANY_TREASURY"
+  "AUC_COMPANY_TREASURY",
+  "AUC_GAME_BUDGET",
+  "AUC_PLAYER_PROTECTION_BUDGET",
+  "AUC_JACKPOT_BUDGET",
+  "AUC_COMPANY_BUDGET"
 ];
 
 const missing = REQUIRED.filter((key) => !process.env[key]);
@@ -34,6 +38,11 @@ const vaultAbi = [
   "function owner() view returns (address)",
   "function token() view returns (address)",
   "function tokenConfigured() view returns (bool)",
+  "function segmentBudgetsConfigured() view returns (bool)",
+  "function segmentBudget(uint8) view returns (uint256)",
+  "function segmentReleased(uint8) view returns (uint256)",
+  "function segmentPending(uint8) view returns (uint256)",
+  "function segmentBudgetRemaining(uint8) view returns (uint256)",
   "function segmentRecipient(uint8) view returns (address)",
   "function NORMAL_DELAY() view returns (uint256)",
   "function EMERGENCY_DELAY() view returns (uint256)",
@@ -90,6 +99,7 @@ async function main() {
   sameAddress(await vault.owner(), founder, "Vault owner");
   sameAddress(await vault.token(), tokenAddress, "Vault token");
   if (!(await vault.tokenConfigured())) throw new Error("Vault token is not configured");
+  if (!(await vault.segmentBudgetsConfigured())) throw new Error("Vault segment budgets are not configured");
   if ((await vault.paused())) throw new Error("Vault is paused; investigate before proceeding");
 
   if ((await token.name()) !== "AUREON") throw new Error("Unexpected token name");
@@ -110,7 +120,23 @@ async function main() {
   }
 
   const labels = ["Game Treasury", "Player Protection", "Jackpot Treasury", "Company Treasury"];
+  const expectedBudgets = [
+    "AUC_GAME_BUDGET",
+    "AUC_PLAYER_PROTECTION_BUDGET",
+    "AUC_JACKPOT_BUDGET",
+    "AUC_COMPANY_BUDGET"
+  ].map((key) => ethers.parseEther(process.env[key]));
+  const totalBudget = expectedBudgets.reduce((sum, value) => sum + value, 0n);
+  if (totalBudget > EXPECTED_VAULT) throw new Error("Configured segment budgets exceed the initial Vault reserve");
+
   for (let i = 0; i < segmentAddresses.length; i++) {
+    if ((await vault.segmentBudget(i)) !== expectedBudgets[i]) throw new Error(labels[i] + " budget mismatch");
+    const released = await vault.segmentReleased(i);
+    const pending = await vault.segmentPending(i);
+    if (released + pending > expectedBudgets[i]) throw new Error(labels[i] + " budget accounting exceeds its cap");
+    if ((await vault.segmentBudgetRemaining(i)) !== expectedBudgets[i] - released - pending) {
+      throw new Error(labels[i] + " remaining budget accounting mismatch");
+    }
     const registered = await vault.segmentRecipient(i);
     sameAddress(registered, segmentAddresses[i], labels[i] + " Vault slot");
 
@@ -127,7 +153,7 @@ async function main() {
   console.log("\nPASS: Sepolia chain ID", network.chainId.toString());
   console.log("PASS: founder / Vault ownership and all four segment links");
   console.log("PASS: fixed token supply and initial allocations");
-  console.log("PASS: Vault delays, emergency cap and token configuration");
+  console.log("PASS: Vault delays, emergency cap, token and one-time segment budgets");
   console.log("Pending Vault reservations:", ethers.formatEther(await vault.pendingReserved()), "AUC");
   console.log("\nREAD-ONLY VERIFICATION COMPLETE. This script did not sign or send transactions.");
 }
