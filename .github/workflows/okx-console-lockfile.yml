@@ -1,6 +1,11 @@
 name: Generate OKX Console Lockfile
 
 on:
+  push:
+    branches: [token/auc-sepolia-foundation]
+    paths:
+      - ".github/workflows/okx-console-lockfile.yml"
+      - "deployment-console/package.json"
   workflow_dispatch:
 
 permissions:
