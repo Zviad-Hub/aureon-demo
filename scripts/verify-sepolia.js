@@ -67,8 +67,28 @@ function sameAddress(actual, expected, label) {
 }
 
 async function main() {
-  for (const key of REQUIRED.slice(1)) {
+  const ADDRESS_KEYS = [
+    "AUC_FOUNDER_WALLET",
+    "AUC_TOKEN_ADDRESS",
+    "AUC_VAULT_ADDRESS",
+    "AUC_GAME_TREASURY",
+    "AUC_PLAYER_PROTECTION",
+    "AUC_JACKPOT_TREASURY",
+    "AUC_COMPANY_TREASURY"
+  ];
+  for (const key of ADDRESS_KEYS) {
     if (!ethers.isAddress(process.env[key])) throw new Error(key + " is not a valid EVM address");
+  }
+  const BUDGET_KEYS = [
+    "AUC_GAME_BUDGET",
+    "AUC_PLAYER_PROTECTION_BUDGET",
+    "AUC_JACKPOT_BUDGET",
+    "AUC_COMPANY_BUDGET"
+  ];
+  for (const key of BUDGET_KEYS) {
+    if (!/^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$/.test(process.env[key])) {
+      throw new Error(key + " must be a non-negative decimal amount with at most 18 decimals");
+    }
   }
 
   const provider = new ethers.JsonRpcProvider(process.env.SEPOLIA_RPC_URL);
