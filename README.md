@@ -44,6 +44,7 @@ The token preparation work is being developed on the separate branch `token/auc-
 - [Player Protection claim authorization threat model](./docs/AUC_PLAYER_CLAIM_AUTHORIZATION.md)
 - [Player liability state machine and reconciliation specification](./docs/AUC_PLAYER_LIABILITY_STATE_MACHINE.md)
 - [Game Treasury settlement and liquidity gate](./docs/AUC_GAME_TREASURY_SETTLEMENT.md)
+- [Game round exposure state machine](./docs/AUC_GAME_ROUND_EXPOSURE_STATE_MACHINE.md)
 - [Jackpot Treasury funding and verification rules](./docs/AUC_JACKPOT_TREASURY_RULES.md)
 - [Company Treasury governance boundaries](./docs/AUC_COMPANY_TREASURY_GOVERNANCE.md)
 - [Game accounting formula and reconciliation specification](./docs/AUC_GAME_ACCOUNTING_SPEC.md)
