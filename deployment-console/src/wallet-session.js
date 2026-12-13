@@ -5,12 +5,14 @@ export function inspectWalletSession(session, expectedAddress = FOUNDER_ADDRESS)
   const namespace = session?.namespaces?.eip155;
   const accounts = Array.isArray(namespace?.accounts) ? namespace.accounts : [];
   const chains = Array.isArray(namespace?.chains) ? namespace.chains : [];
-  const sepAccount = accounts.find((account) => typeof account === "string" && account.startsWith(SEPOLIA_CHAIN + ":"));
 
+  // If the SDK reports an explicit chain list, it must agree with the CAIP-10 account.
+  if (chains.length && !chains.includes(SEPOLIA_CHAIN)) {
+    return { status: "wrong-network", address: "", chain: chains.join(", ") };
+  }
+
+  const sepAccount = accounts.find((account) => typeof account === "string" && account.startsWith(SEPOLIA_CHAIN + ":"));
   if (!sepAccount) {
-    if (chains.length && !chains.includes(SEPOLIA_CHAIN)) {
-      return { status: "wrong-network", address: "", chain: chains.join(", ") };
-    }
     return { status: "missing-account", address: "", chain: chains.join(", ") || "Not reported" };
   }
 
