@@ -30,6 +30,7 @@ This is an entertainment prototype using virtual credits only. It has no deposit
 
 ## AUREON / AUC token foundation
 The token preparation work is being developed on the separate branch `token/auc-sepolia-foundation`:
+- [Consolidated AUC readiness status and remaining gates](./docs/AUC_READINESS_STATUS.md)
 - [Founder decisions and open items](./docs/AUC_FOUNDER_DECISIONS.md)
 - [Token technical specification](./docs/AUC_TOKEN_SPEC.md)
 - [Tokenomics](./docs/AUC_TOKENOMICS.md)
