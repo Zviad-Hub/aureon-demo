@@ -66,6 +66,8 @@ The admin/reporting interface should make available:
 
 Reports should distinguish on-chain AUC from DEMO_AUC virtual balances. A testnet token balance is not proof of revenue, player liability coverage, market value or redemption capacity.
 
+For the canonical company obligation buckets, future surplus formula, 24-hour period rules and withdrawal workflow gates, see [Company Treasury Accounting and Withdrawal Gates](./AUC_COMPANY_TREASURY_ACCOUNTING_AND_WITHDRAWAL_GATES.md).
+
 ## Implementation gates
 
 Before enabling company withdrawals:
