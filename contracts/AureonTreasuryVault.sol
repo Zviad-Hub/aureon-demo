@@ -7,6 +7,10 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
+interface IAureonTokenVaultBinding {
+    function treasuryVault() external view returns (address);
+}
+
 /// @notice Holds the AUREON reserve and releases it only to fixed segment contracts.
 /// @dev Sepolia-stage draft. Destination contracts need their own audited liability and payout rules.
 /// @dev Compilation and tests are required before any deployment; this contract is not production-ready.
@@ -52,6 +56,7 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
     error DuplicateRecipient();
     error TokenAlreadyConfigured();
     error TokenNotConfigured();
+    error InvalidTokenVault();
     error VaultPaused();
     error InvalidAmount();
     error EmergencyOnlyForGame();
@@ -113,6 +118,14 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
     function configureToken(address tokenAddress) external onlyOwner {
         if (tokenConfigured) revert TokenAlreadyConfigured();
         if (tokenAddress == address(0) || tokenAddress.code.length == 0) revert InvalidAddress();
+
+        bool tokenBoundToThisVault;
+        try IAureonTokenVaultBinding(tokenAddress).treasuryVault() returns (address configuredVault) {
+            tokenBoundToThisVault = configuredVault == address(this);
+        } catch {
+            revert InvalidTokenVault();
+        }
+        if (!tokenBoundToThisVault) revert InvalidTokenVault();
 
         token = IERC20(tokenAddress);
         tokenConfigured = true;
