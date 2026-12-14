@@ -265,4 +265,24 @@ describe("AureonGameRoundController", function () {
     [exposure, obligations] = await controller.totals();
     expect(obligations).to.equal(0);
   });
+  it("rejects a deterministic result above the reserved maximum and preserves all exposure", async function () {
+    const p = await openParams();
+    await controller.connect(operator).openRound(p);
+    await vaultCaller.confirm(await controller.getAddress(), p.roundId, p.stakeAmount);
+
+    // The test adapter reserves 2x stake (200); force an impossible 201-unit result.
+    await adapter.setPayableAmount(201);
+    await expect(
+      controller.connect(randomness).finalizeRound(p.roundId, ethers.id("over-limit-randomness"))
+    ).to.be.revertedWithCustomError(controller, "PayableExceedsExposure")
+      .withArgs(201, 200);
+
+    const round = await controller.getRound(p.roundId);
+    const [exposure, obligations] = await controller.totals();
+    expect(round.status).to.equal(2); // STAKE_CONFIRMED: failed finalization changed nothing.
+    expect(round.payableAmount).to.equal(0);
+    expect(exposure).to.equal(200);
+    expect(obligations).to.equal(0);
+  });
+
 });
