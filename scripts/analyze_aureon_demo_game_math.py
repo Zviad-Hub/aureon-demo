@@ -70,7 +70,7 @@ def exact_row_distribution():
 
 
 def expected_whole_credit_payout(stake, selected_lines, distribution):
-    # Mirrors stake / selectedLines.length and Math.floor(total win).
+    # Mirrors exact rational stake allocation and integer-floor settlement.
     expected = Fraction(0)
     entries = tuple(distribution.items())
     for rows in product(entries, repeat=selected_lines):
