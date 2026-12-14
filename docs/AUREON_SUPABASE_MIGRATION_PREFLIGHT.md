@@ -22,6 +22,15 @@ Read-only checks against the live project on 2026-12-14 confirmed:
 
 These checks do not replace a restorable backup or a post-migration verification.
 
+## AUC token registry is already present
+
+The live `public.aureon_asset_registry` already has two separate records:
+
+- `DEMO_AUC`: active demo credits, internal network, zero decimals, non-transferable and non-redeemable.
+- `AUC`: planned on-chain asset, EVM family, 18 decimals, no chain ID or contract address yet, and not activated for transfers/redemption.
+
+Therefore no SQL migration is needed to create an AUC token record. The AUC ERC-20 itself is the Solidity contract in `contracts/AureonToken.sol`; it is not created by SQL. Its fixed one-time 100,000,000 AUC supply and constructor allocations are encoded in that contract. The AUC registry record should only be changed to `deployed` with chain ID 11155111 and the verified contract address after the actual Sepolia deployment and read-only verification. Do not write a guessed or pre-deployment contract address into the database.
+
 ## Migration behavior
 
 The additive migration:
