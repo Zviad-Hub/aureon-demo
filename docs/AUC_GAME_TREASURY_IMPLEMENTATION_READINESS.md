@@ -49,7 +49,12 @@ No values or providers are silently selected by this readiness document.
 - A timeout is not proof of transaction failure; canonical chain state must be reconciled before retry.
 - Pausing new rounds never erases existing obligations or blocks already-funded player claims.
 
-## 5. Current verified boundary
+## 5. Related engineering documents
+
+- [Master engineering checklist](./AUC_MASTER_ENGINEERING_CHECKLIST.md) — completed foundation, immediate work, unresolved decisions, later implementation and launch gates.
+- [Round accounting core specification](./AUC_GAME_TREASURY_ROUND_ACCOUNTING_CORE_SPEC.md) — proposed exposure/obligation model, state transitions, invariants and test plan.
+
+## 6. Current verified boundary
 
 The current Game Treasury contract is a locked-balance shell. It has no round ledger, exposure reservation, result finalization, settlement, payout, or reallocation-surplus implementation. The current test directory contains segment, fixed-supply token, and Vault suites; there is not yet a dedicated Game Treasury round-accounting suite.
 
