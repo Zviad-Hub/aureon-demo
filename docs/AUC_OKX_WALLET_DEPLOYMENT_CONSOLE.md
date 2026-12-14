@@ -67,7 +67,8 @@ Each step displays the exact source commit, compiler settings, contract name, co
 - [x] Generate and commit `deployment-console/package-lock.json` (lockfile v3) from the pinned manifest using GitHub Actions; verify a clean `npm ci`, console tests and production build.
 - [x] Pin transitive `@stablelib/ed25519` to 2.1.0 to address the reported signature-malleability advisory; repeat `npm audit` and confirm zero known advisories in the current dependency tree.
 - [ ] Build the connection-only screen first.
-- [ ] Verify the actual Social Login wallet can connect and report the expected address on Sepolia.
+- [x] Permit a harmless read-only address/network connection test before the new founder address is configured; this state is explicitly not founder verification or deployment authorization.
+- [ ] Verify the actual Social Login wallet can connect and report the expected address on Sepolia, then separately configure and reconfirm the new founder address.
 - [x] Unit-test wrong-account, wrong-chain, malformed-address and missing-account rejection paths, including inconsistent chain metadata.
 - [ ] Test user rejection, disconnect, reconnect, timeout, and mobile return-to-DApp behavior.\n- [x] Lockfile generation workflow completed successfully on the foundation branch (Node.js 22, `npm ci`, console tests and production build).
 - [x] Dependency audit after the StableLib override: 0 info, low, moderate, high or critical advisories.
