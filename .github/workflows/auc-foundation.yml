@@ -19,7 +19,6 @@ on:
       - "package.json"
       - "package-lock.json"
       - "hardhat.config.*"
-      - ".github/workflows/auc-foundation.yml"
 
 permissions:
   contents: read
