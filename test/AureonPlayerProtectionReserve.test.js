@@ -10,7 +10,7 @@ describe("AureonPlayerProtectionReserve", function () {
   const amount = ethers.parseEther("25");
 
   async function fundClaim(id = claimId, wallet = player.address, value = amount) {
-    await vault.record(
+    return vault.record(
       await reserve.getAddress(), id, playerRef, wallet, value, roundId, rulesVersion
     );
   }
