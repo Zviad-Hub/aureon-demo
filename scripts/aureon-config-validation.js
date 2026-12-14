@@ -193,8 +193,10 @@ function validateGameConfig(config, releaseEvidence = null) {
   return Object.freeze({
     canonicalJson,
     configHash,
-    releaseReady: releaseBlockers.length === 0,
-    releaseBlockers: Object.freeze(releaseBlockers)
+    releaseEvidenceComplete: validateReleaseEvidence(releaseEvidence, configHash).length === 0,
+    releaseReady: false,
+    releaseBlockers: Object.freeze(releaseBlockers),
+    note: "Structural validation and supplied evidence completeness are not an authenticated approval, security audit, or deployment authorization."
   });
 }
 
