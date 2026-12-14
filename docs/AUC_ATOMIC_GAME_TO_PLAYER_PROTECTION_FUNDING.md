@@ -106,7 +106,7 @@ Game Treasury must prove that the amount is covered by its own actual balance an
 - It has no owner override for player, amount or settlement ID and no manual approval flag.
 - A later claim function is separate and may pay only the exact player liability under the automatic claim policy.
 
-## 4. Accounting invariants and conservation
+## 5. Accounting invariants and conservation
 
 Use integer AUC base units only.
 
@@ -137,7 +137,7 @@ The reserve's accounted-balance check is a reconciliation guard. Because the tok
 
 Before enabling the liability ledger, Player Protection must establish its accounted-balance baseline exactly once after its one-time Vault allocation is complete and reconciled. The initialization function must read the actual AUC token balance on-chain; it must not accept an owner-supplied balance. Initialization is allowed only while there are no player liabilities, claims, funding handoffs or outgoing reservations. The observed balance becomes the initial accounted reserve balance, and the event records the block context and configuration version. If the actual balance later differs from the accounted balance, new funding and claims fail closed pending reconciliation. This prevents the initial Vault allocation from being mistaken for a newly funded player liability.
 
-## 5. Security boundaries
+## 6. Security boundaries
 
 - No direct segment-to-segment transfer. Game Treasury sends only to the fixed Vault; the Vault forwards only to fixed Player Protection.
 - No arbitrary caller parameters. Settlement amount and player wallet come from the finalized on-chain Game Treasury record.
@@ -151,7 +151,7 @@ Before enabling the liability ledger, Player Protection must establish its accou
 - No deposit conflation. Wallet deposits need a separate verified-deposit funding path, unique deposit reference and finality policy.
 - No hidden recovery shortcut. No arbitrary sweep, owner-selected recipient, owner-set payable amount, emergency bypass or token rescue function is introduced.
 
-## 6. Failure and pause behavior
+## 7. Failure and pause behavior
 
 - Any failure in the Game Treasury callback, Vault balance delta, Vault-to-reserve transfer, Player Protection accounting call, duplicate check or solvency invariant reverts the whole transaction.
 - A revert leaves the original Game Treasury obligation intact and creates no Player Protection liability.
@@ -161,7 +161,7 @@ Before enabling the liability ledger, Player Protection must establish its accou
 - A claim-service outage must not erase a funded liability. It remains unpaid until the automatic claim path is restored and safely retried.
 - Pause scopes must be explicit. Pausing new game rounds must not silently erase or reclassify existing funded player claims.
 
-## 7. Required tests before implementation can be enabled
+## 8. Required tests before implementation can be enabled
 
 ### Positive path
 
@@ -178,6 +178,10 @@ Before enabling the liability ledger, Player Protection must establish its accou
 - Wrong source segment, wrong Vault, wrong token, wrong player, zero amount and unknown settlement IDs revert.
 - Duplicate, already-funded, void, expired, disputed or non-final settlements cannot be funded twice.
 - A caller cannot substitute another player wallet or a different amount.
+- A caller cannot finalize a round by submitting a win flag, outcome, randomness result or payout amount; the contract requires the selected verifiable proof path.
+- A settlement executor can trigger funding only after on-chain finality and cannot edit the stored round or liability fields.
+- If funding is permissionless, unrelated callers can trigger only the exact stored obligation; if a restricted executor is unavoidable, its role cannot create/finalize rounds or change payout terms.
+- A reorg before the configured finality threshold, invalid randomness proof, expired request or unresolved void state cannot create a payable liability.
 
 ### Atomic rollback
 
@@ -196,7 +200,7 @@ Before enabling the liability ledger, Player Protection must establish its accou
 - At a canonical block, token balances, segment accounting counters, unique settlement IDs, events and off-chain projections reconcile exactly.
 - A dropped/replaced transaction, RPC timeout or reorg cannot cause duplicate funding or premature liability release.
 
-## 8. Unresolved dependencies — do not guess
+## 9. Unresolved dependencies — do not guess
 
 Before Solidity implementation, specify and review:
 1. The authoritative game settlement record and proof/finality model, including randomness source and void/timeout rules.
@@ -210,7 +214,7 @@ Before Solidity implementation, specify and review:
 
 No numerical fee, buffer, odds, budget or payout formula is invented by this specification.
 
-## 9. Current implementation status
+## 10. Current implementation status
 
 - Current Game Treasury and Player Protection contracts remain locked-balance shells.
 - Current Vault has only one-time, timelocked initial segment releases; it does not implement this dedicated settlement handoff.
