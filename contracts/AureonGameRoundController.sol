@@ -125,6 +125,7 @@ contract AureonGameRoundController is Ownable {
             p.roundId,
             p.playerRef,
             p.playerWallet,
+            p.stakeAmount,
             p.protocolHash,
             snapshot,
             maximumOutflow,
@@ -138,8 +139,8 @@ contract AureonGameRoundController is Ownable {
 
     /// @notice Confirms custody only through the separately configured custody-verifier boundary.
     /// @dev This role must not be an ordinary game client or an untrusted backend.
-    function confirmStake(bytes32 roundId) external onlyCustodyVerifier {
-        ledger.confirmStake(roundId);
+    function confirmStake(bytes32 roundId, uint256 exactStakeAmount) external onlyCustodyVerifier {
+        ledger.confirmStake(roundId, exactStakeAmount);
     }
 
     /// @notice Uses the pinned adapter/config after the configured randomness verifier authorizes finality.
