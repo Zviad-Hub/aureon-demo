@@ -31,6 +31,7 @@ Overall status: **FOUNDATION / DESIGN AND TEST PREPARATION — NOT DEPLOYMENT-RE
 - [x] Player-called Vault-mediated atomic stake-ingress flow drafted, including exact transfer checks, frozen-round matching, rollback, transient-balance isolation, and adversarial test requirements.
 - [x] Post-round allocation/refund/fee accounting policy draft written, with principal, exposure, prize, refund, company, jackpot, player-liability and withdrawal-fee buckets kept separate.
 - [x] Randomness proof and round-finality architecture draft written, including Chainlink VRF v2.5 candidate review, request/round binding, anti-reroll rules, callback isolation, finality, timeout and adversarial test requirements.
+- [x] 5×3 game-math and maximum-exposure specification drafted: reel-strip probability model, win-model requirements, RTP distinction, exhaustive maximum-outflow calculation, jackpot separation and immutable versioning.
 
 ## B. Immediate engineering work — before any real-value behavior
 
@@ -55,7 +56,7 @@ Overall status: **FOUNDATION / DESIGN AND TEST PREPARATION — NOT DEPLOYMENT-RE
 - [ ] **Stake custody and refund:** where principal is held, when it becomes final, whether it is returned, and the source/conditions for refunds. Current token/Vault has no player deposit path.
 - [ ] **Post-round stake allocation:** exact path for principal, company share, player allocation, jackpot carve-out and any refund without bypassing fixed segment restrictions.
 - [ ] **Randomness:** provider/funding mode, subscription owner and consumer permissions, request confirmations, callback gas, timeout, pause behavior, proof verification and finality/reorg handling. Chainlink VRF v2.5 is a candidate only, not yet selected.
-- [ ] **Game math:** final paytable, RTP, symbol odds, maximum award, immutable game versions and maximum total player outflow.
+- [ ] **Game math:** final reel strips, symbol odds, paylines/win model, paytable, RTP target, stake tiers, feature rules, jackpot caps and exact maximum total player outflow. The calculation/specification framework is documented; actual game values remain unselected.
 - [ ] **Fee arithmetic:** exact bases/order for 7% company share, 93% player allocation, jackpot carve-out and separate withdrawal/network fee; rounding and dust examples.
 - [ ] **Buffers:** exact Game Treasury operating buffer and Player Protection solvency buffer, with safe change rules.
 - [ ] **Void/refund/dispute:** deterministic conditions, authority, evidence, timing, refund path and terminal states.
@@ -99,4 +100,4 @@ Overall status: **FOUNDATION / DESIGN AND TEST PREPARATION — NOT DEPLOYMENT-RE
 
 ## G. Current next step
 
-The pure arithmetic foundation and deterministic invariant tests are green, but they are not integrated into AureonGameTreasury; that contract remains a locked shell. Round authority boundaries, a candidate stake-ingress flow, post-round allocation/refund/fee policy, and randomness proof/finality architecture are documented. Chainlink VRF v2.5 is a candidate only. Freeze custody/refund/allocation, game math, round-opening authorization, provider/funding mode, timeout and finality before implementing the transfer-free Game Treasury round ledger and VRF adapter. Keep real wagering, randomness acceptance, payouts and token transfers disabled until all gates pass.
+The pure arithmetic foundation and deterministic invariant tests are green, but they are not integrated into AureonGameTreasury; that contract remains a locked shell. Round authority boundaries, a candidate stake-ingress flow, post-round allocation/refund/fee policy, and randomness proof/finality architecture are documented. Chainlink VRF v2.5 is a candidate only. Freeze custody/refund/allocation, the actual game/paytable values using the new 5×3 game-math specification, round-opening authorization, provider/funding mode, timeout and finality before implementing the transfer-free Game Treasury round ledger and VRF adapter. Keep real wagering, randomness acceptance, payouts and token transfers disabled until all gates pass.
