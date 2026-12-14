@@ -1,12 +1,18 @@
 export const SEPOLIA_CHAIN = "eip155:11155111";
-export const FOUNDER_ADDRESS = "0xe911afbf2f2364b7c5038c2b7f0c213af47fb345";
+
+// Never default the real founder allocation/owner to the old shared DEMO treasury.
+// Supply the founder's separately confirmed personal wallet at build time.
+export const FOUNDER_ADDRESS = (import.meta.env?.VITE_AUC_FOUNDER_WALLET || "").trim();
 
 export function inspectWalletSession(session, expectedAddress = FOUNDER_ADDRESS) {
+  if (!/^0x[a-fA-F0-9]{40}$/.test(expectedAddress)) {
+    return { status: "founder-wallet-not-configured", address: "", chain: SEPOLIA_CHAIN };
+  }
+
   const namespace = session?.namespaces?.eip155;
   const accounts = Array.isArray(namespace?.accounts) ? namespace.accounts : [];
   const chains = Array.isArray(namespace?.chains) ? namespace.chains : [];
 
-  // If the SDK reports an explicit chain list, it must agree with the CAIP-10 account.
   if (chains.length && !chains.includes(SEPOLIA_CHAIN)) {
     return { status: "wrong-network", address: "", chain: chains.join(", ") };
   }
