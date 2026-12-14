@@ -108,7 +108,7 @@ function validateReleaseEvidence(evidence, configHash) {
   if (evidence.status !== "APPROVED") blockers.push("releaseEvidence.status must be APPROVED");
   if (evidence.configHash !== configHash) blockers.push("releaseEvidence.configHash must match canonical config hash");
   if (typeof evidence.reviewer !== "string" || !evidence.reviewer.trim()) blockers.push("releaseEvidence.reviewer is required");
-  if (typeof evidence.reviewDate !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(evidence.reviewDate)) blockers.push("releaseEvidence.reviewDate must be YYYY-MM-DD");
+  if (typeof evidence.reviewDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(evidence.reviewDate)) blockers.push("releaseEvidence.reviewDate must be YYYY-MM-DD");
   if (typeof evidence.maximumExposureArtifactHash !== "string" || !/^0x[0-9a-f]{64}$/.test(evidence.maximumExposureArtifactHash)) blockers.push("releaseEvidence.maximumExposureArtifactHash is required");
   if (evidence.independentReproduction !== true) blockers.push("independentReproduction must be true");
   return blockers;
