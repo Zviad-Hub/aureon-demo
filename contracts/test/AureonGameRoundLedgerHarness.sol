@@ -17,8 +17,15 @@ contract AureonGameRoundLedgerHarness {
     function availableBalance() external view returns (uint256) {
         return ledger.availableBalance(gameBalance, operatingBuffer, pendingReallocation);
     }
-    function open(bytes32 id, bytes32 playerRef, address wallet, bytes32 protocolHash, uint256 maxOutflow) external {
-        ledger.open(id, playerRef, wallet, protocolHash, maxOutflow, gameBalance, operatingBuffer, pendingReallocation);
+    function open(
+        bytes32 id,
+        bytes32 playerRef,
+        address wallet,
+        bytes32 protocolHash,
+        AureonGameRoundLedger.AdapterSnapshot calldata snapshot,
+        uint256 maxOutflow
+    ) external {
+        ledger.open(id, playerRef, wallet, protocolHash, snapshot, maxOutflow, gameBalance, operatingBuffer, pendingReallocation);
     }
     function confirmStake(bytes32 id) external { ledger.confirmStake(id); }
     function finalize(bytes32 id, uint256 payableAmount) external { ledger.finalize(id, payableAmount); }
