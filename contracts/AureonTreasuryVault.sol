@@ -27,10 +27,36 @@ interface IAureonStakeIngressController {
         view
         returns (bytes32 playerRef, address playerWallet, uint256 stakeAmount, uint8 status);
     function confirmStakeFromVault(bytes32 roundId, uint256 exactStakeAmount) external;
+    function getSettlementTerms(bytes32 roundId)
+        external
+        view
+        returns (
+            bytes32 playerRef,
+            address playerWallet,
+            uint256 exactPayableAmount,
+            bytes32 rulesVersion,
+            uint8 status
+        );
+    function markSettlementFunded(bytes32 roundId, uint256 exactFundingAmount) external;
 }
 
 interface IAureonGamePrincipalRecorder {
     function recordStakePrincipal(bytes32 roundId) external;
+}
+
+interface IAureonGamePayoutSource {
+    function releaseFinalizedPayout(bytes32 roundId, uint256 exactAmount) external;
+}
+
+interface IAureonProtectionClaimRecorder {
+    function recordFundedClaim(
+        bytes32 claimId,
+        bytes32 playerRef,
+        address boundWallet,
+        uint256 amount,
+        bytes32 roundId,
+        bytes32 rulesVersion
+    ) external;
 }
 
 /// @notice Holds the AUREON reserve and releases it only to fixed segment contracts.
@@ -100,6 +126,8 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
     error ExactAllowanceRequired(uint256 allowance, uint256 required);
     error UnexpectedStakeTokenDelta();
     error UnexpectedReleaseTokenDelta();
+    error InvalidSettlementTerms();
+    error SettlementNotConfigured();
 
     event TokenConfigured(address indexed token);
     event SegmentBudgetsConfigured(uint256 game, uint256 playerProtection, uint256 jackpot, uint256 company);
@@ -116,6 +144,13 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
     event EmergencyPauseChanged(bool paused);
     event StakeIngressConfigured(address indexed controller);
     event PlayerStakeDeposited(bytes32 indexed roundId, address indexed playerWallet, uint256 amount);
+    event PlayerSettlementFunded(
+        bytes32 indexed roundId,
+        bytes32 indexed claimId,
+        address indexed playerWallet,
+        uint256 amount,
+        bytes32 rulesVersion
+    );
 
     constructor(
         address initialOwner,
@@ -293,6 +328,44 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
         stakeController.confirmStakeFromVault(roundId, exactAmount);
 
         emit PlayerStakeDeposited(roundId, msg.sender, exactAmount);
+    }
+
+    /// @notice Atomically transfers a finalized game payout into Player Protection and records its claim.
+    /// @dev Anyone may trigger settlement; all terms, recipients and amounts come from fixed contracts.
+    function fundPlayerSettlement(bytes32 roundId) external nonReentrant {
+        if (paused) revert VaultPaused();
+        if (
+            !tokenConfigured || !segmentBudgetsConfigured ||
+            address(stakeController) == address(0) || roundId == bytes32(0)
+        ) revert SettlementNotConfigured();
+
+        (
+            bytes32 playerRef,
+            address playerWallet,
+            uint256 exactAmount,
+            bytes32 rulesVersion,
+            uint8 status
+        ) = stakeController.getSettlementTerms(roundId);
+        // Controller RESULT_FINALIZED is enum value 3.
+        if (
+            playerRef == bytes32(0) || playerWallet == address(0) ||
+            exactAmount == 0 || rulesVersion == bytes32(0) || status != 3
+        ) revert InvalidSettlementTerms();
+
+        address game = segmentRecipient[Segment.GAME];
+        address protection = segmentRecipient[Segment.PLAYER_PROTECTION];
+        if (game.code.length == 0 || protection.code.length == 0 || game == protection) {
+            revert InvalidSettlementTerms();
+        }
+
+        bytes32 claimId = keccak256(abi.encode(address(this), roundId));
+        IAureonGamePayoutSource(game).releaseFinalizedPayout(roundId, exactAmount);
+        IAureonProtectionClaimRecorder(protection).recordFundedClaim(
+            claimId, playerRef, playerWallet, exactAmount, roundId, rulesVersion
+        );
+        stakeController.markSettlementFunded(roundId, exactAmount);
+
+        emit PlayerSettlementFunded(roundId, claimId, playerWallet, exactAmount, rulesVersion);
     }
 
     /// @notice Remaining amount that may still be requested for a single segment.
