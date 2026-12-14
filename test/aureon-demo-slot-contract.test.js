@@ -35,7 +35,9 @@ describe("AUREON demo slot source contract", () => {
   it("keeps the browser display paytable identical to the authoritative Edge Function", () => {
     const client = parseObjectEntries(html, /const payouts=\{([^}]+)\};/, "client payouts");
     const server = parseObjectEntries(edge, /const GAME_PAYOUTS: Record<string, number> = \{([^}]+)\};/, "server payouts");
+    const units = parseObjectEntries(edge, /const GAME_PAYOUT_UNITS: Record<string, number> = \{([^}]+)\};/, "integer payout units");
     assert.deepEqual(client, server);
+    for (const [symbol, multiplier] of Object.entries(server)) assert.equal(units[symbol], multiplier * 100);
   });
 
   it("keeps the browser symbol registry identical to the Edge Function registry", () => {
@@ -88,7 +90,10 @@ describe("AUREON demo slot source contract", () => {
     const evaluatorStart = gridEnd;
     const evaluatorEnd = edge.indexOf("function json(", evaluatorStart);
     const evaluator = edge.slice(evaluatorStart, evaluatorEnd);
-    assert.match(evaluator, /const lineStake = stake \/ selectedLines\.length/);
-    assert.match(evaluator, /Math\.floor\(win\)/);
+    assert.match(evaluator, /const winAmount = Math\.floor\(\(stake \* winUnits\) \/ \(selectedLines\.length \* GAME_PAYOUT_SCALE\)\)/);
+    assert.doesNotMatch(evaluator, /lineStake = stake \/ selectedLines\.length/);
+    assert.equal(Math.floor((250 * (1560 + 2080 + 1040)) / (3 * 100)), 3900);
+    assert.equal(Math.floor((500 * (1560 + 2080 + 1040)) / (3 * 100)), 7800);
+    assert.equal(Math.floor((1000 * (1560 + 2080 + 1040)) / (3 * 100)), 15600);
   });
 });
