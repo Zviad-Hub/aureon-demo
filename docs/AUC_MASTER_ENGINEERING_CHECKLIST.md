@@ -26,6 +26,7 @@ Overall status: **FOUNDATION / DESIGN AND TEST PREPARATION — NOT DEPLOYMENT-RE
 - [x] GitHub Actions full Hardhat suite passed for commit cde3c123a6f6fe02fb6cc38cf035ef3567003919.
 - [x] Additional invariant/monotonicity tests passed for commit 686f65ed035efa0bee29b71f04f81824039823c0 (run 49260926977).
 - [x] Round authority boundaries documented.
+- [x] Fixed-supply deployment order, one-time wiring sequence, post-deployment assertions and hard-stop conditions documented; this is an offline runbook only, not a deployment or production-readiness claim.
 - [x] Stake-custody source review completed: current token blocks player transfers directly into a segment; current Vault has no player stake-ingress route; current segment has no refund/outbound path.
 - [x] Candidate custody paths and principal-liability accounting implications documented.
 - [x] Player-called Vault-mediated atomic stake-ingress flow drafted, including exact transfer checks, frozen-round matching, rollback, transient-balance isolation, and adversarial test requirements.
