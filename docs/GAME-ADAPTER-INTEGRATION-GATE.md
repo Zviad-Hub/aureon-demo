@@ -1,6 +1,6 @@
 # AUREON game adapter integration gate
 
-Status: architecture checklist for the five existing game experiences. No production game adapter is registered in the current contract branch; `MockAureonGameAdapter` is test-only and deliberately mutable. The JavaScript math analyzers are off-chain review utilities, not on-chain payout logic.
+Status: count-independent architecture checklist for all AUREON game experiences (user-confirmed: more than five, at least six). No production game adapter is registered in the current contract branch; `MockAureonGameAdapter` is test-only and deliberately mutable. The JavaScript math analyzers are off-chain review utilities, not on-chain payout logic.
 
 ## Shared adapter contract requirements
 
