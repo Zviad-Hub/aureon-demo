@@ -16,7 +16,7 @@ Status: **Working record for Sepolia testnet preparation. Not a deployment autho
 - Current game remains DEMO_AUC-only. DEMO_AUC is not AUC and has no automatic redemption or conversion.
 
 ### Treasury and approval model
-- Treasury ownership topology is **not frozen**. Earlier discussions included multi-signature control; a later draft incorrectly asserted single-wallet/no-multisig governance and used an old demo treasury address. That draft is superseded. The founder must explicitly confirm single-wallet versus multisig ownership, signer set/threshold and recovery process before deployment. The personal 100,000 AUC allocation recipient is not automatically the Vault owner.
+- The founder has selected direct personal management through one founder-controlled wallet; no multisig or additional signer wallet is part of the initial owner model. The connected OKX address `0x0ddb3f8f38c4313e87bdf18df2dd65b69e1336fc` has only passed a read-only Sepolia connection check and remains a candidate owner address until reconfirmed at deployment. The personal 100,000 AUC allocation recipient is a separate constructor argument and must not be assumed to be the owner address until the founder explicitly confirms it.
 - Treasury reserve is held by a separate smart contract, not a second personal wallet.
 - Normal reserve release delay: 48 hours.
 - Emergency release delay: 10 minutes.
