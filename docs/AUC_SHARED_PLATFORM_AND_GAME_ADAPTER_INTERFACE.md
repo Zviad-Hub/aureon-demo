@@ -2,7 +2,7 @@
 
 Status date: 2026-12-14  
 Branch: `token/auc-sepolia-foundation`  
-Status: **INTERFACE SCAFFOLD IMPLEMENTED — NO PRODUCTION ADAPTER OR REGISTRY IMPLEMENTED**
+Status: **INTERFACE + APPEND-ONLY REGISTRY SCAFFOLD IMPLEMENTED — NO PRODUCTION GAME ADAPTER**
 
 ## 1. Objective
 
@@ -201,7 +201,7 @@ Principal refund is a separate route and must not be conflated with step 9 or a 
 
 The repository contains design documents and a transfer-free round-ledger prototype. The production Game Treasury and Player Protection remain locked shells for wagering and payout. No shared game adapter ABI is implemented, no wallet connector is merged, and no live game code is changed. No AUC contract is deployed.
 
-The interface ABI is checked by `test/AureonGameAdapterInterface.test.js`; Hardhat compilation and the full contract test workflow are required for each subsequent change. This remains an interface scaffold, not an audit, legal opinion, or authorization to accept real-value play.
+The interface ABI is checked by `test/AureonGameAdapterInterface.test.js`. An append-only version registry now exists at `contracts/AureonGameAdapterRegistry.sol`; it records adapter address, runtime code hash, game/version identity, rules hash and configuration hash. Registration is owner-only and strictly increasing per game ID; old versions cannot be overwritten or deleted, and `resolve` fails closed if code or declared identity changes. Registry tests are in `test/AureonGameAdapterRegistry.test.js`. The registry does not prove that an adapter is economically correct, independently audited, non-proxy by construction, or safe for real-value play. This is not production game integration, an audit, legal opinion, or authorization to accept real-value play.
 ```
 
 ## 13. Related specifications
