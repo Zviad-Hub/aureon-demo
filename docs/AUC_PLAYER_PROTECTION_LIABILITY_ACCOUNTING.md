@@ -74,7 +74,7 @@ The lifecycle is constrained as follows:
 6. **CANCELLED / safely EXPIRED / REVOKED:** only before submission, or after a chain-state check proves no successful or pending transaction can still consume the authorization. Release the reservation exactly once; the underlying liability remains.
 7. **DISPUTED:** freeze the claim and reservation. No automatic release or reissue until auditable resolution.
 
-The player must call from the same wallet that receives the AUC and that was verified and bound when the liability was finalized. A later wallet relink must not redirect an existing liability. A destination change requires a separately authenticated, auditable process before claim authorization; never allow an admin to override the signed recipient.
+The player initiates the ordinary withdrawal from the same verified wallet that receives the AUC. This is the player's own transaction and may require the player's wallet confirmation and native gas in the initial design; it never requires the founder's OKX signature, founder approval or routine admin approval. A later gas-sponsored design may submit the player's exact authorized claim without changing the no-founder-approval rule. A later wallet relink must not redirect an existing liability. A destination change requires a separately authenticated, auditable process before claim authorization; never allow an admin to override the signed recipient.
 
 On payment, perform state updates before the external token call and use a reentrancy guard; if SafeERC20 transfer fails, the entire transaction must revert, restoring the claim and liability state. A successful transfer emits a payment event with claim ID, player reference, recipient and exact amount. Off-chain status becomes paid only after receipt reconciliation under the configured finality policy.
 
@@ -158,7 +158,7 @@ Emit events for liability creation, claim reservation, authorization/revocation,
 This specification deliberately does not choose:
 - the numerical buffer amount or formula;
 - the backend signer custody model (single isolated signer with strict limits versus two independent approvals);
-- the final claim authorization/revocation and signer rotation procedure;
+- the final claim authorization/revocation and signer rotation procedure for automatic player claims, with no founder approval in the ordinary withdrawal path;
 - the final 7%/7%, 93%, jackpot carve-out, withdrawal-fee and 24-hour accounting formulas;
 - the game randomness/paytable and legal eligibility rules.
 
