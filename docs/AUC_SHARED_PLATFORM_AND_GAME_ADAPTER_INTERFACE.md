@@ -2,7 +2,7 @@
 
 Status date: 2026-12-14  
 Branch: `token/auc-sepolia-foundation`  
-Status: **ARCHITECTURE / INTERFACE DESIGN ONLY — NO PRODUCTION ADAPTER IMPLEMENTED**
+Status: **INTERFACE SCAFFOLD IMPLEMENTED — NO PRODUCTION ADAPTER OR REGISTRY IMPLEMENTED**
 
 ## 1. Objective
 
@@ -39,7 +39,7 @@ This is not an ABI freeze, implementation approval, deployment instruction or au
 
 ## 3. Logical interface boundary
 
-The following is conceptual pseudocode, not Solidity ABI. Exact function names, structs, return types and trust boundaries must be finalized during implementation review.
+The following interface is now implemented at `contracts/interfaces/IAureonGameAdapter.sol`. It is an ABI boundary only; it is not a production adapter, registration mechanism, authorization system or approved game implementation. Its functions are view-only and expose no token transfer, claim, withdrawal or recipient-selection methods. The exact semantics and trust boundaries still require implementation review.
 
 ```solidity
 interface IAureonGameAdapter {
@@ -201,7 +201,7 @@ Principal refund is a separate route and must not be conflated with step 9 or a 
 
 The repository contains design documents and a transfer-free round-ledger prototype. The production Game Treasury and Player Protection remain locked shells for wagering and payout. No shared game adapter ABI is implemented, no wallet connector is merged, and no live game code is changed. No AUC contract is deployed.
 
-This is a platform architecture proposal, not an audit, legal opinion, or authorization to accept real-value play.
+The interface ABI is checked by `test/AureonGameAdapterInterface.test.js`; Hardhat compilation and the full contract test workflow are required for each subsequent change. This remains an interface scaffold, not an audit, legal opinion, or authorization to accept real-value play.
 ```
 
 ## 13. Related specifications
