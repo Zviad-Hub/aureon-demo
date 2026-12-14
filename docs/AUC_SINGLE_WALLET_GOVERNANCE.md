@@ -1,21 +1,21 @@
 # AUREON Treasury Ownership and Governance — Single Founder Wallet
 
-Status: **SINGLE-WALLET CONTROL CHOSEN — ADDRESS CONNECTION TESTED — DO NOT DEPLOY UNTIL FINAL SIGNING AND RELEASE GATES ARE MET**
+Status: **SINGLE-FOUNDER OWNER MODEL CHOSEN — READ-ONLY ADDRESS CONNECTION TESTED — PERSONAL ALLOCATION RECIPIENT STILL TO BE CONFIRMED — DO NOT DEPLOY**
 
 ## 1. Founder decision
 
 The founder has chosen to manage AUREON directly through one founder-controlled EVM wallet. A multisig is not part of the selected initial governance model.
 
-The intended wallet for both roles is:
+The connected founder wallet candidate for Vault and segment ownership is:
 
 `0x0ddb3f8f38c4313e87bdf18df2dd65b69e1336fc`
 
 - Vault owner: this founder wallet.
 - Owner of the four segment contracts: this founder wallet.
-- Recipient of the personal 100,000 AUC allocation: this same founder wallet.
+- Personal 100,000 AUC allocation recipient: not yet separately confirmed as the same address. Do not infer it from the read-only connection.
 - Treasury reserve: 99,900,000 AUC remains held by the Treasury Vault contract, not by the founder EOA.
 
-This makes the personal allocation recipient and the Vault owner the same EOA. The Vault itself remains a separate smart-contract address.
+The founder has chosen to manage the Treasury personally, without multisig. The exact connected address is a candidate owner address only; the 100,000 AUC recipient must be explicitly confirmed before deployment. The Vault itself remains a separate smart-contract address.
 
 ## 2. What has actually been verified
 
