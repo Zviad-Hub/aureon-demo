@@ -14,11 +14,25 @@ This document consolidates the decisions and evidence required before replacing 
 - A player liability is created only in the same atomic transaction that transfers the exact AUC into Player Protection.
 - The current demo remains DEMO_AUC-only. Sepolia contracts are a test foundation, not production payout authorization.
 
-## 2. Decisions still required before production round logic
+## 2. Newly verified stake-routing constraint
+
+The current AUC token blocks direct ERC-20 transfers and `transferFrom` into any fixed segment unless the sender is the Treasury Vault. The current Vault has no player-facing stake deposit route; its existing owner-only releases are timelocked and consume treasury segment budgets. The Game Treasury segment is a locked shell with no outbound or refund path.
+
+Therefore the current contracts cannot accept a player stake. A frontend/backend payment notification must never be treated as proof of stake custody.
+
+A candidate Vault-mediated atomic ingress design and alternatives are documented in [AUC Stake Custody Compatibility Review](./AUC_STAKE_CUSTODY_COMPATIBILITY_REVIEW.md). No option has been selected or implemented.
+
+If player principal is held in Game Treasury, it must be separately accounted as protected principal/refund liability (illustratively `S`) and excluded from free liquidity:
+
+`available = max(0, G - R - O - S - B_G - P_G)`
+
+If principal is held outside Game Treasury, avoid double-counting it in this formula. The final equation depends on the selected custody model.
+
+## 3. Decisions still required before production round logic
 
 | Decision | Why it blocks implementation | Required evidence / output |
 |---|---|---|
-| Stake custody and refund model | Determines what balance is actually liquid, who holds principal, and how failed/reorganized deposits are refunded. | A complete deposit, confirmation, refund and custody flow with exact on-chain source of truth. |
+| Stake custody and refund model | Determines what balance is actually liquid, who holds principal, and how failed/reorganized deposits are refunded. Current token/Vault routing does not support player stake ingress. | Complete deposit, confirmation, refund and custody flow; exact on-chain source of truth; principal-liability treatment. |
 | Randomness and finality protocol | Without it, a caller or backend could choose the outcome or finalize too early. | Selected independently reviewable proof protocol, verifier, confirmation depth, timeout and reorg behavior. |
 | Versioned paytable and maximum outflow | Exposure must cover the largest possible player-directed transfer, not expected payout. | Immutable game/paytable version, exact gross-versus-net definition, maximum outflow formula and boundary examples. |
 | Round authorization model | Determines who may open, confirm stake, request proof and submit finalization without granting arbitrary payout authority. | Explicit role/capability matrix; no caller-supplied winning result, payout amount or recipient. |
@@ -28,20 +42,22 @@ This document consolidates the decisions and evidence required before replacing 
 
 No values or providers are silently selected by this readiness document.
 
-## 3. Implementation sequence after the decisions are frozen
+## 4. Implementation sequence after the decisions are frozen
 
-1. **Round accounting core:** immutable round terms, unique IDs, state transitions, aggregate exposure and finalized-obligation counters. No randomness shortcut and no outbound transfer.
-2. **Adversarial tests:** duplicate IDs, changed terms, concurrent reservations, exact liquidity boundary, one-base-unit overflow, invalid transitions, pause and fuzz/invariant tests.
-3. **Proof and finality adapter:** implement only the selected reviewed protocol; prove that result and payout are derived from immutable terms.
-4. **Atomic funding handoff:** fixed Game Treasury → Vault → Player Protection route; exact source decrease, Vault transit increase, destination increase, and Vault return to its original balance; all-or-nothing rollback.
-5. **Player Protection liability and claim path:** unique liabilities, aggregate solvency, reservation/retry protection, and player-initiated claims with no founder approval for ordinary finalized claims.
-6. **Independent review and testnet rehearsal:** full deployment rehearsal and verification before any production decision.
+1. **Stake custody ingress and refund:** implement the selected exact, atomic custody route and principal accounting.
+2. **Round accounting core:** immutable round terms, unique IDs, state transitions, aggregate exposure and finalized-obligation counters. No randomness shortcut and no outbound transfer.
+3. **Adversarial tests:** duplicate IDs, changed terms, concurrent reservations, exact liquidity boundary, one-base-unit overflow, invalid transitions, pause and fuzz/invariant tests.
+4. **Proof and finality adapter:** implement only the selected reviewed protocol; prove that result and payout are derived from immutable terms.
+5. **Atomic funding handoff:** fixed Game Treasury → Vault → Player Protection route; exact source decrease, Vault transit increase, destination increase, and Vault return to its original balance; all-or-nothing rollback.
+6. **Player Protection liability and claim path:** unique liabilities, aggregate solvency, reservation/retry protection, and player-initiated claims with no founder approval for ordinary finalized claims.
+7. **Independent review and testnet rehearsal:** full deployment rehearsal and verification before any production decision.
 
-## 4. Non-negotiable invariants
+## 5. Non-negotiable invariants
 
-- `G - R - O - B - P >= E` before accepting a new round with maximum exposure `E`.
+- Available Game Treasury liquidity subtracts every protected commitment, including open exposure, finalized unpaid obligations, any player principal held there, approved buffer, and pending source-side reallocation.
 - `R` equals the sum of maximum exposure for all open rounds.
 - `O` equals finalized unpaid Game Treasury obligations not yet transferred to Player Protection.
+- Player principal is not free house liquidity and cannot be counted twice.
 - A round, stake, result, refund, settlement or liability cannot be counted or processed twice.
 - A payout never exceeds the immutable maximum reserved for that round.
 - The player's destination wallet is frozen before the round is accepted.
@@ -49,14 +65,16 @@ No values or providers are silently selected by this readiness document.
 - A timeout is not proof of transaction failure; canonical chain state must be reconciled before retry.
 - Pausing new rounds never erases existing obligations or blocks already-funded player claims.
 
-## 5. Related engineering documents
+## 6. Related engineering documents
 
 - [Master engineering checklist](./AUC_MASTER_ENGINEERING_CHECKLIST.md) — completed foundation, immediate work, unresolved decisions, later implementation and launch gates.
 - [Round accounting core specification](./AUC_GAME_TREASURY_ROUND_ACCOUNTING_CORE_SPEC.md) — proposed exposure/obligation model, state transitions, invariants and test plan.
+- [Round authority boundaries](./AUC_GAME_ROUND_AUTHORITY_BOUNDARIES.md) — actor permissions, proof-derived finality and forbidden shortcuts.
+- [Stake custody compatibility review](./AUC_STAKE_CUSTODY_COMPATIBILITY_REVIEW.md) — current token/Vault routing constraint and candidate custody designs.
 
-## 6. Current verified boundary
+## 7. Current verified boundary
 
-The current Game Treasury contract is a locked-balance shell. It has no round ledger, exposure reservation, result finalization, settlement, payout, or reallocation-surplus implementation. The current test directory contains segment, fixed-supply token, and Vault suites; there is not yet a dedicated Game Treasury round-accounting suite.
+The current Game Treasury contract is a locked-balance shell. It has no round ledger, exposure reservation, result finalization, settlement, payout, or reallocation-surplus implementation. The current test directory has no dedicated Game Treasury round-accounting suite.
 
 Until the decisions above are resolved and the implementation gates pass:
 - no AUC wager may be accepted;
