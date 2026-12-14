@@ -218,6 +218,31 @@ describe("AUREON atomic player stake ingress", function () {
     expect(await game.availableGameLiquidity()).to.equal(parse("1000"));
   });
 
+
+  it("rejects direct principal recording by a non-Vault caller", async function () {
+    const { outsider, game, roundId } = await setup();
+
+    await expect(game.connect(outsider).recordStakePrincipal(roundId))
+      .to.be.revertedWithCustomError(game, "OnlyStakeVault");
+
+    expect((await game.roundPrincipal(roundId)).state).to.equal(0);
+    expect(await game.totalHeldPrincipal()).to.equal(0n);
+  });
+
+  it("rejects a second principal record for the same round", async function () {
+    const { player, game, vault, vaultSigner, token, roundId, stakeAmount } = await setup();
+
+    await token.connect(player).approve(await vault.getAddress(), stakeAmount);
+    await vault.connect(player).depositRoundStake(roundId, stakeAmount);
+
+    await expect(game.connect(vaultSigner).recordStakePrincipal(roundId))
+      .to.be.revertedWithCustomError(game, "PrincipalAlreadyRecorded");
+
+    expect((await game.roundPrincipal(roundId)).amount).to.equal(stakeAmount);
+    expect((await game.roundPrincipal(roundId)).state).to.equal(1);
+    expect(await game.totalHeldPrincipal()).to.equal(stakeAmount);
+  });
+
   it("rejects replayed deposits after the round is confirmed", async function () {
     const { player, vault, token, controller, roundId, stakeAmount } = await setup();
     await token.connect(player).approve(await vault.getAddress(), stakeAmount);
