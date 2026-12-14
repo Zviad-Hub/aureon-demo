@@ -118,6 +118,8 @@ describe("AUREON real-controller settlement end-to-end", function () {
       config
     });
 
+    // The fixed-supply test token initially allocates AUC to the first player only.
+    await token.connect(player).transfer(secondPlayer.address, stake);
     await token.connect(player).approve(await vault.getAddress(), stake);
     await vault.connect(player).depositRoundStake(roundId, stake);
     await token.connect(secondPlayer).approve(await vault.getAddress(), stake);
