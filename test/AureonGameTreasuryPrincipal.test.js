@@ -169,8 +169,7 @@ describe("AureonGameTreasury principal ledger", function () {
 
     const gameBefore = await token.balanceOf(await game.getAddress());
     const protectionBefore = await token.balanceOf(await protection.getAddress());
-    await expect(game.connect(vaultSigner).releaseFinalizedPayout(roundId, payout))
-      .to.emit(game, "StakePrincipalRecorded").or.to.not.emit(game, "StakePrincipalRecorded");
+    await game.connect(vaultSigner).releaseFinalizedPayout(roundId, payout);
 
     expect(gameBefore - await token.balanceOf(await game.getAddress())).to.equal(payout);
     expect((await token.balanceOf(await protection.getAddress())) - protectionBefore).to.equal(payout);
