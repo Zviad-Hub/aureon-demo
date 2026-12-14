@@ -31,3 +31,8 @@ test("connect control stays disabled until the OKX SDK initializes", () => {
   assert.match(source, /connectBtn\.disabled = true;/);
   assert.match(source, /else connectBtn\.disabled = false;/);
 });
+
+test("founder wallet configuration is rendered as text, not interpolated HTML", () => {
+  assert.match(source, /expectedWalletEl\.textContent = FOUNDER_ADDRESS/);
+  assert.doesNotMatch(source, /<code>\$\{FOUNDER_ADDRESS/);
+});
