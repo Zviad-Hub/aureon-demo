@@ -235,4 +235,34 @@ describe("AureonGameRoundController", function () {
     await expect(controller.connect(operator).openRound(p)).to.be.reverted;
     expect((await controller.totals())[0]).to.equal(0);
   });
+
+  it("clears a finalized payout obligation only through the configured Vault and for the exact amount", async function () {
+    const p = await openParams();
+    await controller.connect(operator).openRound(p);
+    await vaultCaller.confirm(await controller.getAddress(), p.roundId, p.stakeAmount);
+    await adapter.setPayableAmount(150);
+    await controller.connect(randomness).finalizeRound(p.roundId, ethers.id("funded-settlement-randomness"));
+
+    await expect(controller.connect(outsider).markSettlementFunded(p.roundId, 150))
+      .to.be.revertedWithCustomError(controller, "UnauthorizedStakeVault");
+    await expect(vaultCaller.markFunded(await controller.getAddress(), p.roundId, 149))
+      .to.be.revertedWithCustomError(controller, "FundingAmountMismatch")
+      .withArgs(149, 150);
+
+    let [exposure, obligations] = await controller.totals();
+    expect(exposure).to.equal(0);
+    expect(obligations).to.equal(150);
+    expect((await controller.getRound(p.roundId)).status).to.equal(3);
+
+    await vaultCaller.markFunded(await controller.getAddress(), p.roundId, 150);
+    [exposure, obligations] = await controller.totals();
+    expect(exposure).to.equal(0);
+    expect(obligations).to.equal(0);
+    expect((await controller.getRound(p.roundId)).status).to.equal(6);
+
+    await expect(vaultCaller.markFunded(await controller.getAddress(), p.roundId, 150))
+      .to.be.reverted;
+    [exposure, obligations] = await controller.totals();
+    expect(obligations).to.equal(0);
+  });
 });
