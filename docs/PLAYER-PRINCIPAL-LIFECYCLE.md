@@ -9,7 +9,7 @@ Status: deliberately not implemented. The current contracts protect player stake
 - `availableGameLiquidity` subtracts `HELD + ALLOCATED + REFUNDABLE` principal from the Game Treasury token balance. It fails closed if those protected amounts are not fully backed.
 - The same aggregate `protectedPrincipalLiability()` calculation is now reused when accepting another stake and when releasing a finalized payout, so future `ALLOCATED` or `REFUNDABLE` liabilities cannot be accidentally omitted from those backing checks.
 - The positive winnings route uses free Game Treasury liquidity and leaves every principal subledger balance untouched.
-- A zero-payable result changes the Controller round to `LOSS_FINALIZED`, but it does not change the principal record.
+- A zero-payable result changes the Controller round to `LOSS_FINALIZED`, but it does not change the principal record. The end-to-end regression test now also verifies that a zero-payable VRF-finalized round cannot enter the winnings funding route, create a Player Protection claim, or move tokens; its stake remains `HELD` and excluded from free liquidity.
 - There is no current Game Treasury function that moves a `HELD` principal record to `ALLOCATED`, `REFUNDABLE` or `REFUNDED`. No normal-loss principal is currently counted as free liquidity or company revenue.
 
 This is intentionally conservative: funds do not become spendable merely because a round reached a result.
