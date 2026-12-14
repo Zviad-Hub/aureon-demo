@@ -12,9 +12,9 @@ The audit mirrors the current server-side implementation in `supabase/functions/
 - Each of the six base symbols has probability (94.5%) / 6 = 15.75%.
 - Each selected horizontal row is evaluated independently for its best contiguous run of at least three matching symbols, with Joker substitution and the existing Joker multiplier.
 - The row stake is total stake divided by selected row count.
-- The server floors the aggregate round win to whole demo credits.
+- The server represents paytable multipliers as integer hundredths, sums row payout units, and floors the aggregate result with integer arithmetic to whole demo credits. This avoids binary floating-point underpayment at exact-integer boundaries.
 
-The server's `secureRandomIndex` now uses rejection sampling. The analysis therefore models exactly uniform bounded integers, not the former modulo-reduction distribution.
+The server's `secureRandomIndex` now uses rejection sampling. The analysis therefore models exactly uniform bounded integers, not the former modulo-reduction distribution. The server payout evaluator also now uses integer hundredths instead of floating-point line multipliers; a regression vector covers the prior underpayment edge case.
 
 ## Exact finite-outcome method
 
