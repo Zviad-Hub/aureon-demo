@@ -45,8 +45,15 @@ const GAME_PAYOUTS: Record<string, number> = {
 };
 
 function secureRandomIndex(max: number): number {
+  if (!Number.isSafeInteger(max) || max <= 0 || max > 0x1_0000_0000) {
+    throw new Error("შემთხვევითი დიაპაზონი არავალიდურია.");
+  }
+  const range = 0x1_0000_0000;
+  const acceptanceLimit = Math.floor(range / max) * max;
   const values = new Uint32Array(1);
-  crypto.getRandomValues(values);
+  do {
+    crypto.getRandomValues(values);
+  } while (values[0] >= acceptanceLimit);
   return values[0] % max;
 }
 
