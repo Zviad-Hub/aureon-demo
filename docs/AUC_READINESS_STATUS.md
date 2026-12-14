@@ -24,6 +24,9 @@ Last verified: 14 December 2026. This document separates implemented foundations
 
 ## Implemented and automatically verified
 
+- The current 5×3 DEMO slot has a source-aligned exact finite-outcome RTP audit and regression checks. Server bounded randomness uses rejection sampling, and demo payout settlement uses integer hundredths to avoid binary-float rounding errors. The modeled unrounded demo RTP is approximately 80.7395%; this is **not** an approved AUC paytable, does not represent the separate 93% player-pool policy, and excludes treasure/jackpot paths. See [Game 001 demo manifest](./games/AUC-GAME-001-SLOT-DEMO.md) and [exact RTP audit](./games/AUC-GAME-001-SLOT-RTP-AUDIT.md).
+
+
 - Fixed-supply ERC-20 source: 100,000,000 AUC, minted once; 100,000 AUC to the founder wallet and 99,900,000 AUC to the Vault.
 - Token has no owner, mint, tax, pause or upgrade path.
 - Four separate segment contracts: Game Treasury, Player Protection Reserve, Jackpot Treasury and Company Treasury.
