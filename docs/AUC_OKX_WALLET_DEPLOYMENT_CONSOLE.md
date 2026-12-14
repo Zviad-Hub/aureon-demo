@@ -35,7 +35,7 @@ The user's Social Login wallet is supported by OKX Wallet as a wallet type, but 
 - Do not call `openModalAndSign` for deployment. Each deployment/configuration transaction must be separately prepared and reviewed.
 - Use the SDK's documented request interface for one `eth_sendTransaction` at a time, after displaying the exact contract creation or method call, decoded constructor arguments, destination, value, and estimated gas.
 - The wallet itself must present the transaction confirmation. The founder independently checks the OKX prompt and confirms or rejects it.
-- Never batch the seven deployment/configuration transactions into one unexplained approval.
+- Never batch deployment or configuration transactions into one unexplained approval. Each contract deployment and each one-time wiring call must be reviewed separately; the initial deployment deliberately omits segment-budget configuration.
 - Never request token approvals as part of deployment; the current deployment sequence does not require an ERC-20 allowance.
 - After broadcast, wait for a successful receipt and verify deployed bytecode and on-chain state before enabling the next step.
 - If a transaction is rejected, times out, reverts, or produces unexpected output, stop and reconcile the chain before continuing.
