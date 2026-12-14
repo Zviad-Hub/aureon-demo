@@ -89,3 +89,10 @@ This remains a test foundation only. No deployment, mint, live-value transfer or
 - Controller regression coverage now proves that a round cannot be finalized before the configured Vault confirms the exact stake, and that a second finalization attempt cannot alter the recorded result digest, payable, status, or aggregate totals.
 - Both CI workflows passed on controller test commit `c85313960f091b7458d0e1c79a49c4c5eb2d9487`: AUREON foundation checks and AUREON contract checks.
 - A further ledger regression test now asserts that open, stake-confirmed, and zero-payable loss rounds cannot enter the funded state. This test is on the subsequent commit and its CI is pending.
+
+
+## Funding-state and positive-payable regression coverage — 2026-12-14
+
+- The ledger test suite now explicitly rejects attempts to mark OPEN, STAKE_CONFIRMED, and LOSS_FINALIZED rounds as funded. It verifies that a zero-payable loss leaves both open exposure and outstanding obligations at zero. Both CI workflows passed on commit `895e5f02a194ad9d8128efd95516c10841e28a1a`.
+- The test-only adapter can now produce a controlled positive payable. Controller coverage verifies that a positive finalized payable moves from open exposure into the exact outstanding obligation and that free liquidity is reduced by that obligation, operating buffer and pending reallocation. Both CI workflows passed on commit `168244fd0ce862491948168fdf151b3ebe8b1a25`.
+- The configurable adapter is strictly a test fixture; it is not a production game adapter and is not evidence of VRF security or a funded player claim.
