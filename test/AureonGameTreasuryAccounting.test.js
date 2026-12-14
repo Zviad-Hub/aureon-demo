@@ -96,4 +96,42 @@ describe("AUREON Game Treasury accounting primitives", function () {
       expect(await h.availableBalance(game, r, o, b, p + 1n)).to.be.lte(base);
     }
   });
+
+  it("subtracts player principal as a distinct protected liability", async function () {
+    const h = await deployHarness();
+    expect(await h.availableBalanceWithPrincipal(1000, 100, 200, 150, 50, 25)).to.equal(475);
+    // Legacy formula remains unchanged when no principal-liability term is supplied.
+    expect(await h.availableBalance(1000, 100, 200, 50, 25)).to.equal(625);
+  });
+
+  it("saturates at zero when player principal exhausts the remaining balance", async function () {
+    const h = await deployHarness();
+    expect(await h.availableBalanceWithPrincipal(100, 20, 10, 70, 0, 0)).to.equal(0);
+    expect(await h.availableBalanceWithPrincipal(100, 20, 10, 69, 0, 0)).to.equal(1);
+  });
+
+  it("rejects exposure that would consume protected player principal", async function () {
+    const h = await deployHarness();
+    await expect(h.validateExposureWithPrincipal(476, 1000, 100, 200, 150, 50, 25))
+      .to.be.revertedWithCustomError(h, "ExposureExceedsAvailable")
+      .withArgs(476, 475);
+    await expect(h.validateExposureWithPrincipal(475, 1000, 100, 200, 150, 50, 25))
+      .to.not.be.reverted;
+  });
+
+  it("never increases spendable balance when principal liability increases", async function () {
+    const h = await deployHarness();
+    for (let i = 0n; i < 30n; i++) {
+      const game = 5000n + i * 100n;
+      const exposure = i * 7n;
+      const obligations = i * 11n;
+      const principal = i * 13n;
+      const buffer = i * 3n;
+      const pending = i * 5n;
+      const base = await h.availableBalanceWithPrincipal(game, exposure, obligations, principal, buffer, pending);
+      expect(await h.availableBalanceWithPrincipal(game, exposure, obligations, principal + 1n, buffer, pending))
+        .to.be.lte(base);
+    }
+  });
+
 });
