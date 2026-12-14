@@ -42,7 +42,11 @@ If principal is held outside Game Treasury, avoid double-counting it in this for
 
 No values or providers are silently selected by this readiness document.
 
-## 4. Implementation sequence after the decisions are frozen
+## 4. Prototype ledger status and implementation sequence after the decisions are frozen
+
+A storage-backed, transfer-free `AureonGameRoundLedger` internal library now exists with a test-only harness. GitHub Actions compiled the Solidity and passed the seven new lifecycle tests; the complete Hardhat suite passed with 53 tests. This is a tested prototype primitive, not a deployed or integrated Game Treasury: the production `AureonGameTreasury` remains a locked shell. The library deliberately does not authenticate callers, verify stake custody or randomness, enforce pause policy, or move tokens. Its `confirmStake`, `finalize` and `markFunded` entry points are internal state helpers; a production caller must gate them with independently verified evidence, and `markFunded` must execute atomically with the matching Player Protection liability increase.
+
+
 
 1. **Stake custody ingress and refund:** review and freeze the selected atomic custody route, post-round principal disposition, refund policy and principal accounting.
 2. **Round accounting core:** immutable round terms, unique IDs, state transitions, aggregate exposure and finalized-obligation counters. No randomness shortcut and no outbound transfer.
@@ -75,7 +79,7 @@ No values or providers are silently selected by this readiness document.
 
 ## 7. Current verified boundary
 
-The current Game Treasury contract is a locked-balance shell. It has no round ledger, exposure reservation, result finalization, settlement, payout, or reallocation-surplus implementation. The current test directory has no dedicated Game Treasury round-accounting suite.
+The current Game Treasury contract remains a locked-balance shell with no integrated round ledger, exposure reservation, result finalization, settlement, payout, or reallocation-surplus implementation. A separate internal round-ledger library and test-only harness now exist, with seven lifecycle tests passing in GitHub Actions as part of a 53-test Hardhat suite. These tests exercise the library through an unrestricted test harness; they do not establish production authorization, custody, randomness, settlement or payout safety.
 
 Until the decisions above are resolved and the implementation gates pass:
 - no AUC wager may be accepted;
