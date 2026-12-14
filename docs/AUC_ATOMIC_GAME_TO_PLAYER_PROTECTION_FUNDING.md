@@ -77,6 +77,12 @@ A claim reservation remains included in total outstanding liability; it is not s
 
 The reserve's accounted-balance check is a reconciliation guard. Because the token blocks direct transfers into segment contracts except from the Vault, Player Protection can require its observed token balance to equal its prior accounted balance plus the exact new Vault funding amount. Any discrepancy fails closed and requires investigation.
 
+
+
+### Initial reserve accounting baseline
+
+Before enabling the liability ledger, Player Protection must establish its accounted-balance baseline exactly once after its one-time Vault allocation is complete and reconciled. The initialization function must read the actual AUC token balance on-chain; it must not accept an owner-supplied balance. Initialization is allowed only while there are no player liabilities, claims, funding handoffs or outgoing reservations. The observed balance becomes the initial accounted reserve balance, and the event records the block context and configuration version. If the actual balance later differs from the accounted balance, new funding and claims fail closed pending reconciliation. This prevents the initial Vault allocation from being mistaken for a newly funded player liability.
+
 ## 5. Security boundaries
 
 - No direct segment-to-segment transfer. Game Treasury sends only to the fixed Vault; the Vault forwards only to fixed Player Protection.
