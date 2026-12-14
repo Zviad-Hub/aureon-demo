@@ -49,7 +49,16 @@ describe("AUREON Game Round Ledger library", function () {
       .to.be.revertedWithCustomError(h, "InvalidTerms");
     expect((await h.totals())[0]).to.equal(0);
   });
-  it("pins the exact stake amount and rejects a mismatched custody confirmation", async function () {\n    const {h, owner}=await setup();\n    await h.open(id(500),player,owner.address,100,rules,snapshot,600);\n    expect((await h.getRound(id(500))).stakeAmount).to.equal(100);\n    await expect(h.confirmStake(id(500),99)).to.be.revertedWithCustomError(h,"StakeAmountMismatch").withArgs(99,100);\n    expect((await h.getRound(id(500))).status).to.equal(1);\n    await h.confirmStake(id(500),100);\n    expect((await h.getRound(id(500))).status).to.equal(2);\n  });\n  it("moves maximum exposure to the exact obligation on finalization", async function () {
+  it("pins the exact stake amount and rejects a mismatched custody confirmation", async function () {
+    const {h, owner}=await setup();
+    await h.open(id(500),player,owner.address,100,rules,snapshot,600);
+    expect((await h.getRound(id(500))).stakeAmount).to.equal(100);
+    await expect(h.confirmStake(id(500),99)).to.be.revertedWithCustomError(h,"StakeAmountMismatch").withArgs(99,100);
+    expect((await h.getRound(id(500))).status).to.equal(1);
+    await h.confirmStake(id(500),100);
+    expect((await h.getRound(id(500))).status).to.equal(2);
+  });
+  it("moves maximum exposure to the exact obligation on finalization", async function () {
     const {h, owner}=await setup();
     await h.open(id(1),player,owner.address,100,rules,snapshot,600); await h.confirmStake(id(1),100); await h.finalize(id(1),425);
     const [r,o]=await h.totals(); expect(r).to.equal(0); expect(o).to.equal(425);
@@ -71,7 +80,7 @@ describe("AUREON Game Round Ledger library", function () {
   });
   it("requires exact funding amount and blocks replay", async function () {
     const {h, owner}=await setup();
-    await h.open(id(1),player,owner.address,rules,snapshot,600); await h.confirmStake(id(1)); await h.finalize(id(1),425);
+    await h.open(id(1),player,owner.address,100,rules,snapshot,600); await h.confirmStake(id(1),100); await h.finalize(id(1),425);
     await expect(h.markFunded(id(1),424)).to.be.revertedWithCustomError(h,"FundingAmountMismatch").withArgs(424,425);
     expect((await h.totals())[1]).to.equal(425);
     await h.markFunded(id(1),425); expect((await h.totals())[1]).to.equal(0);
@@ -81,10 +90,10 @@ describe("AUREON Game Round Ledger library", function () {
   it("rejects duplicate ids, invalid terms, unknown ids and excessive payable", async function () {
     const {h, owner}=await setup();
     await expect(h.open(id(1),ethers.ZeroHash,owner.address,100,rules,snapshot,1)).to.be.revertedWithCustomError(h,"InvalidTerms");
-    await h.open(id(1),player,owner.address,rules,snapshot,600);
-    await expect(h.open(id(1),player,owner.address,rules,snapshot,1)).to.be.revertedWithCustomError(h,"DuplicateRound");
-    await expect(h.confirmStake(id(999))).to.be.revertedWithCustomError(h,"InvalidRoundState");
-    await h.confirmStake(id(1));
+    await h.open(id(1),player,owner.address,100,rules,snapshot,600);
+    await expect(h.open(id(1),player,owner.address,100,rules,snapshot,1)).to.be.revertedWithCustomError(h,"DuplicateRound");
+    await expect(h.confirmStake(id(999),100)).to.be.revertedWithCustomError(h,"InvalidRoundState");
+    await h.confirmStake(id(1),100);
     await expect(h.finalize(id(1),601)).to.be.revertedWithCustomError(h,"PayableExceedsExposure").withArgs(601,600);
   });
   it("requires nonzero exposure and respects current protected commitments", async function () {
