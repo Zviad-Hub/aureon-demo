@@ -39,7 +39,7 @@ This is not an ABI freeze, implementation approval, deployment instruction or au
 
 ## 3. Logical interface boundary
 
-The following interface is now implemented at `contracts/interfaces/IAureonGameAdapter.sol`. It is an ABI boundary only; it is not a production adapter, registration mechanism, authorization system or approved game implementation. Its functions are view-only and expose no token transfer, claim, withdrawal or recipient-selection methods. The exact semantics and trust boundaries still require implementation review.
+The following interface is implemented at `contracts/interfaces/IAureonGameAdapter.sol`. It is an ABI boundary only; it is not a production game adapter or approved game implementation. An append-only owner-managed registry scaffold is implemented separately at `contracts/AureonGameAdapterRegistry.sol`. Its functions are view-only and expose no token transfer, claim, withdrawal or recipient-selection methods. The exact semantics and trust boundaries still require implementation review.
 
 ```solidity
 interface IAureonGameAdapter {
@@ -68,7 +68,7 @@ interface IAureonGameAdapter {
 
 Security requirements:
 - Only platform-authorized immutable adapter registrations may be used.
-- The platform snapshots adapter address, game ID, game version, rules hash and configuration hash when opening the round.
+- The platform resolves a registered adapter version and snapshots adapter address, runtime code hash, game ID, game version, rules hash and configuration hash when opening the round.
 - A later adapter registration or version change cannot alter existing rounds.
 - The adapter receives no authority to transfer AUC, call player claims, change wallets, edit other games or alter treasury budgets.
 - Adapter calls must be deterministic, bounded in gas and free of untrusted external calls.
@@ -199,9 +199,9 @@ Principal refund is a separate route and must not be conflated with step 9 or a 
 
 ## 12. Current verified boundary
 
-The repository contains design documents and a transfer-free round-ledger prototype. The production Game Treasury and Player Protection remain locked shells for wagering and payout. No shared game adapter ABI is implemented, no wallet connector is merged, and no live game code is changed. No AUC contract is deployed.
+The repository contains design documents, a view-only adapter ABI, an append-only version-registry scaffold and a transfer-free round-ledger prototype. The ledger now stores an adapter snapshot (game ID/version, adapter address/code hash, rules hash and configuration hash) on each opened round and rejects incomplete snapshots. The test harness is unrestricted and must never be deployed; the production Game Treasury and Player Protection remain locked shells for wagering and payout. The ledger does not itself query the registry: a future authorized round controller must call registry `resolve` and pass the returned verified record into `open`. No production game adapter, wallet connector, custody route, randomness verifier or payout implementation is merged. No live game code is changed. No AUC contract is deployed.
 
-The interface ABI is checked by `test/AureonGameAdapterInterface.test.js`. An append-only version registry now exists at `contracts/AureonGameAdapterRegistry.sol`; it records adapter address, runtime code hash, game/version identity, rules hash and configuration hash. Registration is owner-only and strictly increasing per game ID; old versions cannot be overwritten or deleted, and `resolve` fails closed if code or declared identity changes. Registry tests are in `test/AureonGameAdapterRegistry.test.js`. The registry does not prove that an adapter is economically correct, independently audited, non-proxy by construction, or safe for real-value play. This is not production game integration, an audit, legal opinion, or authorization to accept real-value play.
+The interface ABI is checked by `test/AureonGameAdapterInterface.test.js`. The round-ledger snapshot is checked by `test/AureonGameRoundLedger.test.js`. An append-only version registry now exists at `contracts/AureonGameAdapterRegistry.sol`; it records adapter address, runtime code hash, game/version identity, rules hash and configuration hash. Registration is owner-only and strictly increasing per game ID; old versions cannot be overwritten or deleted, and `resolve` fails closed if code or declared identity changes. Registry tests are in `test/AureonGameAdapterRegistry.test.js`. The registry does not prove that an adapter is economically correct, independently audited, non-proxy by construction, or safe for real-value play. This is not production game integration, an audit, legal opinion, or authorization to accept real-value play.
 ```
 
 ## 13. Related specifications
