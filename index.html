@@ -986,7 +986,7 @@ async function connectAureonWallet(){
      rpcMap:{1:'https://cloudflare-eth.com',11155111:'https://ethereum-sepolia-rpc.publicnode.com'},
      methods:['eth_requestAccounts','personal_sign','eth_sendTransaction','eth_chainId','wallet_switchEthereumChain','wallet_addEthereumChain'],
      events:['chainChanged','accountsChanged'],
-     metadata:{name:'AUREON',description:'AUREON wallet connection demo',url:'https://zviad-hub.github.io/aureon-demo/',icons:['https://zviad-hub.github.io/aureon-demo/favicon.ico']}
+     metadata:{name:'AUREON',description:'AUREON wallet connection demo'}
     });
     // Open the complete wallet directory first instead of the QR-first connection screen.
     const walletModal=walletConnectProvider.modal;
@@ -1115,7 +1115,7 @@ async function restoreSavedWalletConnection(){
       rpcMap:{1:'https://cloudflare-eth.com',11155111:'https://ethereum-sepolia-rpc.publicnode.com'},
       methods:['eth_requestAccounts','personal_sign','eth_sendTransaction','eth_chainId','wallet_switchEthereumChain','wallet_addEthereumChain'],
       events:['chainChanged','accountsChanged'],
-      metadata:{name:'AUREON',description:'AUREON wallet connection demo',url:'https://zviad-hub.github.io/aureon-demo/',icons:['https://zviad-hub.github.io/aureon-demo/favicon.ico']}
+      metadata:{name:'AUREON',description:'AUREON wallet connection demo'}
      });
     }
     const wcAccounts=[...(walletConnectProvider.accounts||[]),...caipAccounts(walletConnectProvider.session)];
