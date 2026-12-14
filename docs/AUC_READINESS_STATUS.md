@@ -36,6 +36,7 @@ Last verified: 14 December 2026. This document separates implemented foundations
 - Isolated OKX connection-only console. It requests only EVM Sepolia and does not sign or send transactions.
 
 Latest verified contract-foundation CI: [Run #85](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49245224345) — completed successfully on 14 December 2026; the allowance-based transferFrom bypass regression test passed along with the full contract suite, verifier checks and OKX console build.
+- A separate locked-shell ABI regression test was committed after run #85; it verifies that Player Protection exposes no claim, sweep or outbound entrypoint. That newer test has not yet been covered by a reported CI run.
 - Contract compilation and the complete Hardhat test suite passed.
 - Read-only verifier syntax and fail-closed checks passed.
 - Isolated OKX connection-console production build completed and its artifact was uploaded.
