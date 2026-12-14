@@ -64,17 +64,14 @@ function renderSession(session) {
     "wrong-network": "Wrong network connected. Switch to Ethereum Sepolia and reconnect.",
     "invalid-address": "The wallet returned an invalid EVM address. No deployment actions are available.",
     "wrong-wallet": "Wrong wallet connected. Expected founder address does not match. Disconnect and choose the correct OKX account.",
+    "address-read-only": "OKX address and Sepolia network detected. Founder wallet is not configured yet; this is read-only connection testing only.",
+    "founder-wallet-not-configured": "Founder wallet configuration is invalid. No deployment actions are available.",
     "verified": "Wallet address matches. Sepolia connection verified. No transaction has been sent."
   };
   setStatus(messages[result.status] || "Wallet session could not be verified.", result.status === "verified" ? "success" : "warning");
 }
 
 async function init() {
-  if (!/^0x[a-fA-F0-9]{40}$/.test(FOUNDER_ADDRESS)) {
-    setStatus("Founder personal wallet is not configured. The old demo treasury address is deliberately not reused.", "warning");
-    connectBtn.disabled = true;
-    return;
-  }
   try {
     walletUi = await OKXUniversalConnectUI.init({
       DAppMetaData: { name: "AUREON Deployment Console" },
