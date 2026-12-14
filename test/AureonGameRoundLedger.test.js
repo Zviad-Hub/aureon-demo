@@ -23,16 +23,17 @@ describe("AUREON Game Round Ledger library", function () {
 
   it("reserves exposure and prevents concurrent overbooking", async function () {
     const {h, owner}=await setup();
-    await h.open(id(1), player, owner.address, rules, snapshot, 600);
+    await h.open(id(1), player, owner.address, 100, rules, snapshot, 600);
     expect(await h.availableBalance()).to.equal(325);
-    await expect(h.open(id(2), player, owner.address, rules, snapshot, 326))
+    await expect(h.open(id(2), player, owner.address, 100, rules, snapshot, 326))
       .to.be.revertedWithCustomError(h, "ExposureUnavailable").withArgs(326,325);
   });
 
   it("pins exact game, adapter, code, rules and configuration identity to every opened round", async function () {
     const {h, owner}=await setup();
-    await h.open(id(77), player, owner.address, rules, snapshot, 600);
+    await h.open(id(77), player, owner.address, 100, rules, snapshot, 600);
     const round=await h.getRound(id(77));
+    expect(round.stakeAmount).to.equal(100);
     expect(round.adapterSnapshot.gameId).to.equal(snapshot.gameId);
     expect(round.adapterSnapshot.gameVersion).to.equal(1);
     expect(round.adapterSnapshot.adapter).to.equal(snapshot.adapter);
@@ -44,28 +45,28 @@ describe("AUREON Game Round Ledger library", function () {
   it("rejects incomplete adapter snapshots before reserving exposure", async function () {
     const {h, owner}=await setup();
     const incomplete={...snapshot, configurationHash: ethers.ZeroHash};
-    await expect(h.open(id(78), player, owner.address, rules, incomplete, 100))
+    await expect(h.open(id(78), player, owner.address, 100, rules, incomplete, 100))
       .to.be.revertedWithCustomError(h, "InvalidTerms");
     expect((await h.totals())[0]).to.equal(0);
   });
-  it("moves maximum exposure to the exact obligation on finalization", async function () {
+  it("pins the exact stake amount and rejects a mismatched custody confirmation", async function () {\n    const {h, owner}=await setup();\n    await h.open(id(500),player,owner.address,100,rules,snapshot,600);\n    expect((await h.getRound(id(500))).stakeAmount).to.equal(100);\n    await expect(h.confirmStake(id(500),99)).to.be.revertedWithCustomError(h,"StakeAmountMismatch").withArgs(99,100);\n    expect((await h.getRound(id(500))).status).to.equal(1);\n    await h.confirmStake(id(500),100);\n    expect((await h.getRound(id(500))).status).to.equal(2);\n  });\n  it("moves maximum exposure to the exact obligation on finalization", async function () {
     const {h, owner}=await setup();
-    await h.open(id(1),player,owner.address,rules,snapshot,600); await h.confirmStake(id(1)); await h.finalize(id(1),425);
+    await h.open(id(1),player,owner.address,100,rules,snapshot,600); await h.confirmStake(id(1),100); await h.finalize(id(1),425);
     const [r,o]=await h.totals(); expect(r).to.equal(0); expect(o).to.equal(425);
     const round=await h.getRound(id(1)); expect(round.payableAmount).to.equal(425); expect(round.status).to.equal(3);
   });
   it("releases exposure for a zero-payable loss without creating obligation", async function () {
     const {h, owner}=await setup();
-    await h.open(id(1),player,owner.address,rules,snapshot,600); await h.confirmStake(id(1)); await h.finalize(id(1),0);
+    await h.open(id(1),player,owner.address,100,rules,snapshot,600); await h.confirmStake(id(1),100); await h.finalize(id(1),0);
     const [r,o]=await h.totals(); expect(r).to.equal(0); expect(o).to.equal(0);
     expect((await h.getRound(id(1))).status).to.equal(4);
   });
   it("cancels only an unstaked round and releases reservation once", async function () {
     const {h, owner}=await setup();
-    await h.open(id(1),player,owner.address,rules,snapshot,600); await h.cancelUnstaked(id(1));
+    await h.open(id(1),player,owner.address,100,rules,snapshot,600); await h.cancelUnstaked(id(1));
     expect((await h.totals())[0]).to.equal(0);
     await expect(h.cancelUnstaked(id(1))).to.be.revertedWithCustomError(h,"InvalidRoundState");
-    await h.open(id(2),player,owner.address,rules,snapshot,600); await h.confirmStake(id(2));
+    await h.open(id(2),player,owner.address,100,rules,snapshot,600); await h.confirmStake(id(2),100);
     await expect(h.cancelUnstaked(id(2))).to.be.revertedWithCustomError(h,"InvalidRoundState");
   });
   it("requires exact funding amount and blocks replay", async function () {
@@ -79,7 +80,7 @@ describe("AUREON Game Round Ledger library", function () {
   });
   it("rejects duplicate ids, invalid terms, unknown ids and excessive payable", async function () {
     const {h, owner}=await setup();
-    await expect(h.open(id(1),ethers.ZeroHash,owner.address,rules,snapshot,1)).to.be.revertedWithCustomError(h,"InvalidTerms");
+    await expect(h.open(id(1),ethers.ZeroHash,owner.address,100,rules,snapshot,1)).to.be.revertedWithCustomError(h,"InvalidTerms");
     await h.open(id(1),player,owner.address,rules,snapshot,600);
     await expect(h.open(id(1),player,owner.address,rules,snapshot,1)).to.be.revertedWithCustomError(h,"DuplicateRound");
     await expect(h.confirmStake(id(999))).to.be.revertedWithCustomError(h,"InvalidRoundState");
@@ -99,7 +100,7 @@ describe("AUREON Game Round Ledger library", function () {
     for (let n=1;n<=20;n++) {
       const maximum=BigInt(10+(n*17)%31);
       const rid=id(100+n);
-      await h.open(rid,player,owner.address,rules,snapshot,maximum);
+      await h.open(rid,player,owner.address,100,rules,snapshot,maximum);
       rounds.push({id:rid,maximum,status:"OPEN",payable:0n});
       expectedExposure+=maximum;
       let [exposure,obligations]=await h.totals();
@@ -110,7 +111,7 @@ describe("AUREON Game Round Ledger library", function () {
       if (n%5===0) {
         await h.cancelUnstaked(r.id); expectedExposure-=r.maximum; r.status="CANCELLED";
       } else {
-        await h.confirmStake(r.id);
+        await h.confirmStake(r.id,100);
         const payable=BigInt((n*13)%(Number(r.maximum)+1));
         await h.finalize(r.id,payable); expectedExposure-=r.maximum;
         if (payable===0n) r.status="LOSS_FINALIZED";
