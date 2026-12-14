@@ -264,3 +264,27 @@ The repository's current browser game and Supabase Edge Function were inspected 
 5. Add cross-implementation test vectors proving that the browser display, trusted backend/reference evaluator and contract-side result verifier agree exactly for every frozen rules version.
 
 This audit is based on repository source inspection only. It is not a live Supabase audit, independent security audit, probability certification or approval of game economics.
+
+## 14. Exact finite-outcome analysis of the legacy demo evaluator
+
+A standard-library Python enumerator has been added at `scripts/analyze_aureon_demo_game_math.py`. It exhaustively evaluates all (7^5 = 16,807) five-cell row patterns, groups them into 19 payout-multiplier outcomes, and then exhaustively combines one, two or three selected rows. It uses exact rational arithmetic and models the current modulo mapping assuming each `crypto.getRandomValues` Uint32 value is uniform.
+
+### Results for the observed demo rules
+
+- The exact modeled Joker probability is approximately **5.5000034627%**, rather than exactly 5.5%, because `Uint32 % 10,000` is not perfectly uniform.
+- Before whole-credit flooring, the exact expected gross return is approximately **80.73957652%** of the stake under the current symbol and payout model.
+- After the evaluator's final `Math.floor`, the expected return depends on stake and number of selected rows. Across the currently accepted Edge Function stake values and one to three selected rows, it ranges from approximately **77.71668791%** to **80.73957652%**.
+- The maximum row multiplier is exactly **31.2×** the line stake: five consecutive Joker-or-Diamond-compatible cells can produce a five-cell Diamond/Joker run, with the Joker doubling applied. Since selected-row stakes sum to the total stake, the maximum whole-credit award is (lfloor 31.2 	imes stake floor), independent of whether one, two or three rows are selected.
+- For stakes 5, 10, 20, 25, 50, 100, 250, 500 and 1,000, the corresponding maximum awards are 156, 312, 624, 780, 1,560, 3,120, 7,800, 15,600 and 31,200 demo credits.
+
+These are mathematical results for the **current legacy DEMO_AUC algorithm only**. They are not a recommended AUC RTP, not a fairness certification, not a prediction of live outcomes, and not an approved player return or business margin. The analysis assumes ideal uniform Uint32 source values; it quantifies the subsequent modulo mapping but does not audit the browser/runtime entropy source or server operations.
+
+### Newly confirmed integration mismatch — do not silently patch live demo
+
+The Edge Function currently accepts stakes `5, 10, 20, 25, 50, 100, 250, 500, 1000`, but the existing database round table and settlement RPC accept only `5, 10, 20, 25`. Therefore, the Edge Function can accept a request that the database then rejects. The SQL constraint allows a maximum win of (32 	imes stake), while the audited evaluator's exact maximum is (31.2 	imes stake). The 32× bound is conservative but does not resolve the accepted-stake mismatch.
+
+The live demo is intentionally left unchanged in this AUC foundation task. Before changing it, reproduce the behavior in a dedicated demo regression test, decide whether the higher stakes are intended, then update the Edge Function allowlist and SQL constraint/RPC together in a separately reviewed change.
+
+### AUC decision gate remains closed
+
+The calculations above do not choose AUC's reel strips, paytable, RTP target, paylines, feature rules, jackpot, stake range, principal custody, or maximum liability. AUC requires its own frozen integer-base-unit configuration, independent probability reproduction, and worst-case exposure proof. Do not copy the legacy demo values into the AUC contracts by default.
