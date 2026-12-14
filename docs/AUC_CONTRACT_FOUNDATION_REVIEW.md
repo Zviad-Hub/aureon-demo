@@ -38,9 +38,9 @@ The segment contracts independently retain their own expected-slot and reciproca
 
 `resumeAfterReview()` is protected by `onlyOwner`, but the contract does not require a recorded incident ID, independent reviewer approval, reconciliation proof or separate recovery authorization. The name documents the intended process; it does not enforce that process.
 
-A detailed [Vault pause and recovery gate specification](./AUC_VAULT_RECOVERY_GATE_SPEC.md) now defines separate pause/recovery roles, incident/evidence/reconciliation hashes, a proposed 24-hour recovery delay, domain separation and required solvency checks. This is design documentation only; the current immediate owner-only resume function remains unchanged.
+A detailed [Vault pause and recovery gate specification](./AUC_VAULT_RECOVERY_GATE_SPEC.md) now defines incident/evidence/reconciliation hashes, a proposed 24-hour recovery delay, domain separation and required solvency checks. Independent technical reviewers may assess the evidence off-chain, but they do not receive owner or signer privileges. The founder's single OKX wallet remains the only wallet that can authorize an on-chain recovery action. This is design documentation only; the current immediate owner-only resume function remains unchanged.
 
-**Required before real-value use:** implement and test the independent recovery authority under the founder-approved single-wallet model. Do not describe the current function as enforcing a completed review.
+**Required before real-value use:** implement and test a founder-authorized, time-delayed recovery gate that binds the exact incident and reconciliation evidence. Independent reviewers provide off-chain findings only; they do not co-sign or control the contracts. Do not describe the current function as enforcing a completed review.
 
 ### F-03 — Single-owner custody concentrates control and key risk
 
@@ -140,7 +140,7 @@ These controls reduce risk but do not replace a complete audit or missing busine
 ## 5. Recommended engineering sequence
 
 1. Address F-01 in the deployment/configuration layer before any segment funding.
-2. Finalize the governance model for pause/resume and owner controls; document F-02/F-03.
+2. Implement and test the founder-only pause/resume governance and evidence-bound recovery process; preserve the single-OKX-owner decision documented in F-03.
 3. Keep current segment shells locked while implementing and testing each segment ledger in isolation.
 4. Implement a read-only chain indexer and financial reconciliation before any payout signer.
 5. Implement cross-segment reallocation only after all four segment eligibility formulas are live on-chain.
