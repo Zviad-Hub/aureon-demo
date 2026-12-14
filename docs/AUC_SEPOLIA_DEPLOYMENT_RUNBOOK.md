@@ -9,7 +9,8 @@ This runbook defines the exact deployment order and verification checklist for t
 **Founder-wallet connection check:** the intended founder-controlled OKX EVM address is `0x0ddb3f8f38c4313e87bdf18df2dd65b69e1336fc`. On 14 December 2026, the read-only AUREON console reported this address in an OKX session on Ethereum Sepolia (chain ID 11155111). This completes the harmless address/network connection test. It does not constitute a cryptographic signature, prove exclusive key custody, or authorize deployment. Reconfirm the same account and network inside OKX immediately before any separately approved deployment.
 
 - Target chain: Ethereum Sepolia only (chain ID 11155111).
-- Intended Vault owner and personal allocation recipient: the same founder-controlled address above. The four segment contracts and Treasury Vault are intended to use this address as `initialOwner`; the AUC token constructor's `personalWallet` argument is intended to use the same address.
+- Intended Vault and four segment owners: the connected founder-controlled address above, subject to fresh reconfirmation at deployment. The founder selected direct personal management without multisig.
+- The AUC token constructor's `personalWallet` argument is a separate decision: do not assume it is the owner address. Confirm the 100,000 AUC recipient explicitly before deployment; the `personalWallet` constructor argument must remain unset in any deployment template until then.
 - The 99,900,000 AUC reserve is held by the separate Treasury Vault contract, not by the founder EOA.
 - Do not export the OKX wallet, reveal a recovery phrase, paste a private key into GitHub, Supabase, browser source, a deployment website, or this chat.
 - Do not use Mainnet. Do not send real ETH or other real-value assets.
@@ -65,7 +66,7 @@ Deploy:
 
 `AureonToken(personalWallet, treasuryVault)`
 
-Use the same independently reconfirmed founder OKX address for `personalWallet` and `initialOwner` in the five owner-controlled contracts. The Vault argument must be the address from Step B. The token constructor also checks that this treasury recipient has deployed contract bytecode, reads and freezes all four segment recipients from that Vault, and rejects invalid or duplicate segment destinations. It blocks direct AUC transfers to those four segments unless the Vault is the sender. Passing an ordinary EOA or a contract without the Vault segment-recipient interface reverts. These checks are not a substitute for independently verifying that the address is the exact Vault deployed in Step B.
+Use the independently reconfirmed founder OKX address as `personalWallet` only after the founder explicitly confirms that the personal allocation recipient is the same address as the Vault owner. Otherwise use the separately confirmed recipient. The Vault argument must be the address from Step B. The token constructor also checks that this treasury recipient has deployed contract bytecode, reads and freezes all four segment recipients from that Vault, and rejects invalid or duplicate segment destinations. It blocks direct AUC transfers to those four segments unless the Vault is the sender. Passing an ordinary EOA or a contract without the Vault segment-recipient interface reverts. These checks are not a substitute for independently verifying that the address is the exact Vault deployed in Step B.
 
 Immediately verify:
 - `name() == "AUREON"`;
