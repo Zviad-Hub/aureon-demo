@@ -91,12 +91,12 @@ describe("AureonGameRoundController", function () {
     expect((await controller.totals())[0]).to.equal(200);
   });
 
-  it("requires the custody verifier to confirm stake or cancel an unstaked round", async function () {
+  it("pins the stake amount and requires exact custody-verifier confirmation", async function () {\n    const p = await openParams();\n    await controller.connect(operator).openRound(p);\n    const opened = await controller.getRound(p.roundId);\n    expect(opened.stakeAmount).to.equal(p.stakeAmount);\n    await expect(controller.connect(custody).confirmStake(p.roundId, p.stakeAmount - 1))\n      .to.be.revertedWithCustomError(controller, "StakeAmountMismatch").withArgs(p.stakeAmount - 1, p.stakeAmount);\n    expect((await controller.getRound(p.roundId)).status).to.equal(1);\n    await controller.connect(custody).confirmStake(p.roundId, p.stakeAmount);\n    expect((await controller.getRound(p.roundId)).status).to.equal(2);\n  });\n\n  it("requires the custody verifier to confirm stake or cancel an unstaked round", async function () {
     const p = await openParams();
     await controller.connect(operator).openRound(p);
     await expect(controller.connect(outsider).confirmStake(p.roundId))
       .to.be.revertedWithCustomError(controller, "UnauthorizedCustodyVerifier");
-    await controller.connect(custody).confirmStake(p.roundId);
+    await controller.connect(custody).confirmStake(p.roundId, p.stakeAmount);
     expect((await controller.getRound(p.roundId)).status).to.equal(2);
 
     const p2 = await openParams({ roundId: ethers.id("controller-round-cancel") });
