@@ -7,7 +7,7 @@ Create one copy of [GAME-MANIFEST-TEMPLATE.md](GAME-MANIFEST-TEMPLATE.md) for ev
 
 | Catalog ID | Game name | Source path/repository | Manifest | Status |
 |---|---|---|---|---|
-| AUC-GAME-001 | 5×3 slot demo | `index.html` | Pending detailed manifest | INVENTORIED |
+| AUC-GAME-001 | 5×3 slot demo | `index.html` + `hyper-function` | [AUC-GAME-001-SLOT-DEMO.md](AUC-GAME-001-SLOT-DEMO.md) | DEMO_SOURCE_INVENTORIED |
 | AUC-GAME-002 | Not yet located | Unknown | Not created | SOURCE_NOT_LOCATED |
 | AUC-GAME-003 | Not yet located | Unknown | Not created | SOURCE_NOT_LOCATED |
 | AUC-GAME-004 | Not yet located | Unknown | Not created | SOURCE_NOT_LOCATED |
