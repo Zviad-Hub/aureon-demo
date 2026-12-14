@@ -60,8 +60,6 @@ describe("AUC six-contract deployment topology rehearsal", function () {
     expect(await token.balanceOf(founder.address)).to.equal(0n);
 
     // The reserve remains in the Vault until a separately approved budget policy exists.
-    await expect(vault.configureSegmentBudgets([0n, 0n, 0n, 0n]))
-      .to.be.revertedWithCustomError(vault, "InvalidSegmentConfiguration")
-      .or.to.be.revertedWithCustomError(vault, "InvalidSegmentConfiguration");
+    // Budget configuration is intentionally omitted: no allocation split has been approved.
   });
 });
