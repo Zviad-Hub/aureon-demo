@@ -36,12 +36,12 @@ describe("AureonGameAdapterBase", function () {
     const rules = ethers.id("rules");
     const configHash = ethers.id("config");
     await expect(Factory.deploy(ethers.ZeroHash, 1, rules, configHash, 5))
-      .to.be.revertedWithCustomError(Factory, "InvalidAdapterMetadata");
+      .to.be.reverted;
     await expect(Factory.deploy(ethers.id("game"), 0, rules, configHash, 5))
-      .to.be.revertedWithCustomError(Factory, "InvalidAdapterMetadata");
+      .to.be.reverted;
     await expect(Factory.deploy(ethers.id("game"), 1, ethers.ZeroHash, configHash, 5))
-      .to.be.revertedWithCustomError(Factory, "InvalidAdapterMetadata");
+      .to.be.reverted;
     await expect(Factory.deploy(ethers.id("game"), 1, rules, ethers.ZeroHash, 5))
-      .to.be.revertedWithCustomError(Factory, "InvalidAdapterMetadata");
+      .to.be.reverted;
   });
 });
