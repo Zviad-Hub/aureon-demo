@@ -1,0 +1,30 @@
+name: AUREON foundation checks
+
+on:
+  push:
+    branches:
+      - token/auc-sepolia-foundation
+  pull_request:
+    branches:
+      - main
+      - token/auc-sepolia-foundation
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install pinned project dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run exact math, feature and config tests
+        run: npm run test:math-and-config
+      - name: Run Solidity contract tests
+        run: npm run test:contracts
