@@ -82,3 +82,17 @@ This is not yet a claim that all five game experiences are integrated. The curre
 ## Definition of done for each game
 
 A game is “integrated” only when its immutable adapter is registered, all common and game-specific tests pass, the maximum-outflow proof is independently checked, its full shared settlement path is rehearsed, and the release evidence is recorded. A frontend screen or a successful local spin alone does not count as financial integration.
+
+
+## 7. One-command shared integration regression suite
+
+Run `npm run test:game-integration` before registering or releasing any new game adapter. This command executes the same shared contract-level suite for every game integration:
+
+1. `AureonGameAdapterBase.test.js` — immutable game metadata and canonical config validation.
+2. `AureonGameAdapterRegistry.test.js` — append-only version registration, identity pinning and proxy-upgrade negative test.
+3. `AureonGameRoundController.test.js` — authorization, exposure reservation, emergency pause and round-state rules.
+4. `AureonVrfRandomnessConsumer.test.js` — request binding, callback restrictions, replay protection and retry behavior.
+5. `AureonGameTreasuryPrincipal.test.js` — exact stake custody, protected principal backing and no-sweep guarantees.
+6. `AureonSettlementEndToEnd.test.js` — real shared Controller/Vault/Treasury/Player Protection path, concurrent rounds, player claims and zero-payable outcome.
+
+The suite is shared infrastructure, not a replacement for each game's own math tests. Every game must additionally supply deterministic test vectors for its paytable, probability model, maximum-outflow calculation, boundary cases and malformed configuration. A green shared suite does not certify game fairness, RTP, legal compliance or live VRF operation.
