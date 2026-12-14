@@ -103,6 +103,36 @@ describe("AureonGameRoundController", function () {
     expect((await controller.getRound(p.roundId)).status).to.equal(2);
   });
 
+
+  it("exposes frozen stake terms and accepts confirmation only from its one-time Vault", async function () {
+    const p = await openParams();
+    await controller.connect(operator).openRound(p);
+    const terms = await controller.getStakeTerms(p.roundId);
+    expect(terms.playerRef).to.equal(playerRef);
+    expect(terms.playerWallet).to.equal(player.address);
+    expect(terms.stakeAmount).to.equal(p.stakeAmount);
+    expect(terms.status).to.equal(1);
+
+    const VaultCaller = await ethers.getContractFactory("MockAureonStakeVaultCaller");
+    const vaultCaller = await VaultCaller.deploy();
+    await vaultCaller.waitForDeployment();
+
+    await expect(controller.connect(outsider).confirmStakeFromVault(p.roundId, p.stakeAmount))
+      .to.be.revertedWithCustomError(controller, "UnauthorizedStakeVault");
+
+    await controller.configureStakeVault(await vaultCaller.getAddress());
+    await expect(controller.configureStakeVault(await vaultCaller.getAddress()))
+      .to.be.revertedWithCustomError(controller, "StakeVaultAlreadyConfigured");
+
+    await expect(vaultCaller.confirm(await controller.getAddress(), p.roundId, p.stakeAmount - 1))
+      .to.be.revertedWithCustomError(controller, "StakeAmountMismatch")
+      .withArgs(p.stakeAmount - 1, p.stakeAmount);
+    expect((await controller.getRound(p.roundId)).status).to.equal(1);
+
+    await vaultCaller.confirm(await controller.getAddress(), p.roundId, p.stakeAmount);
+    expect((await controller.getRound(p.roundId)).status).to.equal(2);
+  });
+
   it("requires the custody verifier to confirm stake or cancel an unstaked round", async function () {
     const p = await openParams();
     await controller.connect(operator).openRound(p);
