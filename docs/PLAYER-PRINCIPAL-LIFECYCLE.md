@@ -7,6 +7,7 @@ Status: deliberately not implemented. The current contracts protect player stake
 - The Vault forwards the exact stake to Game Treasury and the controller confirms the stake atomically.
 - `AureonGameTreasury.recordStakePrincipal` records the player reference, frozen wallet, amount and `HELD` state.
 - `availableGameLiquidity` subtracts `HELD + ALLOCATED + REFUNDABLE` principal from the Game Treasury token balance. It fails closed if those protected amounts are not fully backed.
+- The end-to-end settlement test now checks the custody partition at funded-win and zero-payable-loss checkpoints: `Game Treasury token balance = protected principal liability + free game liquidity`. It also checks the Player Protection liability identity: `totalFunded = totalClaimed + totalUnpaidLiability`, including after claims are paid.
 - The same aggregate `protectedPrincipalLiability()` calculation is now reused when accepting another stake and when releasing a finalized payout, so future `ALLOCATED` or `REFUNDABLE` liabilities cannot be accidentally omitted from those backing checks.
 - The positive winnings route uses free Game Treasury liquidity and leaves every principal subledger balance untouched.
 - A zero-payable result changes the Controller round to `LOSS_FINALIZED`, but it does not change the principal record. The end-to-end regression test now also verifies that a zero-payable VRF-finalized round cannot enter the winnings funding route, create a Player Protection claim, or move tokens; its stake remains `HELD` and excluded from free liquidity.
