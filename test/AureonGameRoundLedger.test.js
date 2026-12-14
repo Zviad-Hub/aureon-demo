@@ -12,37 +12,65 @@ describe("AUREON Game Round Ledger library", function () {
   const id = n => ethers.id("round-" + n);
   const player = ethers.id("player-1");
   const rules = ethers.id("rules-v1");
+  const snapshot = {
+    gameId: ethers.id("AUREON_TEST_GAME"),
+    gameVersion: 1,
+    adapter: "0x0000000000000000000000000000000000000001",
+    adapterCodeHash: ethers.id("adapter-runtime-code"),
+    rulesHash: rules,
+    configurationHash: ethers.id("config-v1")
+  };
 
   it("reserves exposure and prevents concurrent overbooking", async function () {
     const {h, owner}=await setup();
-    await h.open(id(1), player, owner.address, rules, 600);
+    await h.open(id(1), player, owner.address, rules, snapshot, 600);
     expect(await h.availableBalance()).to.equal(325);
     await expect(h.open(id(2), player, owner.address, rules, 326))
       .to.be.revertedWithCustomError(h, "ExposureUnavailable").withArgs(326,325);
   });
+
+  it("pins exact game, adapter, code, rules and configuration identity to every opened round", async function () {
+    const {h, owner}=await setup();
+    await h.open(id(77), player, owner.address, rules, snapshot, 600);
+    const round=await h.getRound(id(77));
+    expect(round.adapterSnapshot.gameId).to.equal(snapshot.gameId);
+    expect(round.adapterSnapshot.gameVersion).to.equal(1);
+    expect(round.adapterSnapshot.adapter).to.equal(snapshot.adapter);
+    expect(round.adapterSnapshot.adapterCodeHash).to.equal(snapshot.adapterCodeHash);
+    expect(round.adapterSnapshot.rulesHash).to.equal(snapshot.rulesHash);
+    expect(round.adapterSnapshot.configurationHash).to.equal(snapshot.configurationHash);
+  });
+
+  it("rejects incomplete adapter snapshots before reserving exposure", async function () {
+    const {h, owner}=await setup();
+    const incomplete={...snapshot, configurationHash: ethers.ZeroHash};
+    await expect(h.open(id(78), player, owner.address, rules, incomplete, 100))
+      .to.be.revertedWithCustomError(h, "InvalidTerms");
+    expect((await h.totals())[0]).to.equal(0);
+  });
   it("moves maximum exposure to the exact obligation on finalization", async function () {
     const {h, owner}=await setup();
-    await h.open(id(1),player,owner.address,rules,600); await h.confirmStake(id(1)); await h.finalize(id(1),425);
+    await h.open(id(1),player,owner.address,rules,snapshot,600); await h.confirmStake(id(1)); await h.finalize(id(1),425);
     const [r,o]=await h.totals(); expect(r).to.equal(0); expect(o).to.equal(425);
     const round=await h.getRound(id(1)); expect(round.payableAmount).to.equal(425); expect(round.status).to.equal(3);
   });
   it("releases exposure for a zero-payable loss without creating obligation", async function () {
     const {h, owner}=await setup();
-    await h.open(id(1),player,owner.address,rules,600); await h.confirmStake(id(1)); await h.finalize(id(1),0);
+    await h.open(id(1),player,owner.address,rules,snapshot,600); await h.confirmStake(id(1)); await h.finalize(id(1),0);
     const [r,o]=await h.totals(); expect(r).to.equal(0); expect(o).to.equal(0);
     expect((await h.getRound(id(1))).status).to.equal(4);
   });
   it("cancels only an unstaked round and releases reservation once", async function () {
     const {h, owner}=await setup();
-    await h.open(id(1),player,owner.address,rules,600); await h.cancelUnstaked(id(1));
+    await h.open(id(1),player,owner.address,rules,snapshot,600); await h.cancelUnstaked(id(1));
     expect((await h.totals())[0]).to.equal(0);
     await expect(h.cancelUnstaked(id(1))).to.be.revertedWithCustomError(h,"InvalidRoundState");
-    await h.open(id(2),player,owner.address,rules,600); await h.confirmStake(id(2));
+    await h.open(id(2),player,owner.address,rules,snapshot,600); await h.confirmStake(id(2));
     await expect(h.cancelUnstaked(id(2))).to.be.revertedWithCustomError(h,"InvalidRoundState");
   });
   it("requires exact funding amount and blocks replay", async function () {
     const {h, owner}=await setup();
-    await h.open(id(1),player,owner.address,rules,600); await h.confirmStake(id(1)); await h.finalize(id(1),425);
+    await h.open(id(1),player,owner.address,rules,snapshot,600); await h.confirmStake(id(1)); await h.finalize(id(1),425);
     await expect(h.markFunded(id(1),424)).to.be.revertedWithCustomError(h,"FundingAmountMismatch").withArgs(424,425);
     expect((await h.totals())[1]).to.equal(425);
     await h.markFunded(id(1),425); expect((await h.totals())[1]).to.equal(0);
@@ -51,18 +79,18 @@ describe("AUREON Game Round Ledger library", function () {
   });
   it("rejects duplicate ids, invalid terms, unknown ids and excessive payable", async function () {
     const {h, owner}=await setup();
-    await expect(h.open(id(1),ethers.ZeroHash,owner.address,rules,1)).to.be.revertedWithCustomError(h,"InvalidTerms");
-    await h.open(id(1),player,owner.address,rules,600);
-    await expect(h.open(id(1),player,owner.address,rules,1)).to.be.revertedWithCustomError(h,"DuplicateRound");
+    await expect(h.open(id(1),ethers.ZeroHash,owner.address,rules,snapshot,1)).to.be.revertedWithCustomError(h,"InvalidTerms");
+    await h.open(id(1),player,owner.address,rules,snapshot,600);
+    await expect(h.open(id(1),player,owner.address,rules,snapshot,1)).to.be.revertedWithCustomError(h,"DuplicateRound");
     await expect(h.confirmStake(id(999))).to.be.revertedWithCustomError(h,"InvalidRoundState");
     await h.confirmStake(id(1));
     await expect(h.finalize(id(1),601)).to.be.revertedWithCustomError(h,"PayableExceedsExposure").withArgs(601,600);
   });
   it("requires nonzero exposure and respects current protected commitments", async function () {
     const {h, owner}=await setup();
-    await expect(h.open(id(1),player,owner.address,rules,0)).to.be.revertedWithCustomError(h,"ZeroExposure");
+    await expect(h.open(id(1),player,owner.address,rules,snapshot,0)).to.be.revertedWithCustomError(h,"ZeroExposure");
     await h.setFundingContext(100,50,25);
-    await expect(h.open(id(2),player,owner.address,rules,26)).to.be.revertedWithCustomError(h,"ExposureUnavailable").withArgs(26,25);
+    await expect(h.open(id(2),player,owner.address,rules,snapshot,26)).to.be.revertedWithCustomError(h,"ExposureUnavailable").withArgs(26,25);
   });
   it("preserves aggregate exposure and obligation invariants across a deterministic mixed lifecycle", async function () {
     const {h, owner}=await setup();
@@ -71,7 +99,7 @@ describe("AUREON Game Round Ledger library", function () {
     for (let n=1;n<=20;n++) {
       const maximum=BigInt(10+(n*17)%31);
       const rid=id(100+n);
-      await h.open(rid,player,owner.address,rules,maximum);
+      await h.open(rid,player,owner.address,rules,snapshot,maximum);
       rounds.push({id:rid,maximum,status:"OPEN",payable:0n});
       expectedExposure+=maximum;
       let [exposure,obligations]=await h.totals();
