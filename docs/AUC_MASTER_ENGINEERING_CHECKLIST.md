@@ -166,3 +166,21 @@ Verified against commit `de16fe48514037ff36fcd9086c9f1203e75ee586` on branch `to
 - [ ] Add adversarial coverage for pause interactions, token behavior, interleaved round ingress, and principal-liability conservation before considering the ingress production-ready.
 
 This update supersedes earlier statements in this checklist and the ingress design draft that said no player stake-ingress route existed. The implementation is still a test foundation only: no AUC contract deployment, mint, live-value transfer, randomness proof verification, normal-loss allocation, refund, or winnings payout has been performed.
+
+## H. Verified implementation delta — 2026-12-14
+
+This section supersedes older checklist bullets above that describe player stake ingress as merely proposed or say that no player deposit path exists.
+
+- [x] Controller now has a one-time configured stake Vault; the legacy custody-verifier `confirmStake` entry point is disabled and reverts.
+- [x] Controller exposes immutable round stake terms for the Vault to validate.
+- [x] Game Treasury records exact per-round principal on Vault-only receipt and tracks HELD / ALLOCATED / REFUNDABLE / REFUNDED aggregate counters. Only HELD receipt is implemented; the other state transitions are not.
+- [x] Vault `depositRoundStake` checks the frozen player wallet, exact amount, OPEN state and exact allowance; it verifies exact balance deltas, forwards funds to Game Treasury, records principal and confirms the round atomically.
+- [x] Game Treasury `availableGameLiquidity` subtracts HELD, ALLOCATED and REFUNDABLE principal from its token balance and fails closed if those protected liabilities are under-backed.
+- [x] Round controller now reserves new maximum player exposure only against `availableGameLiquidity`, not the gross Game Treasury token balance.
+- [x] Added ingress test coverage asserting held player principal is excluded from free game liquidity and cannot be reused to back another round's exposure.
+- [ ] Re-run and verify the complete contract and foundation workflows on the latest commit after correcting the test assertion to distinguish free Game liquidity from free liquidity after round exposure reservation.
+- [ ] Implement a controller-authorized terminal `VOID_REFUNDABLE` state and a one-time full-principal refund to the frozen wallet. No refund transfer function exists.
+- [ ] Define and implement normal-loss principal allocation/consumption and the exact 7% / 93% fee bases, order and rounding.
+- [ ] Add adversarial/fuzz coverage for pause interactions, unusual ERC-20 behavior, multiple interleaved rounds, principal-liability conservation and refund races.
+
+Implementation remains a test foundation only. No deployment, mint, live-value transfer, randomness proof verification, normal-loss allocation, refund or winnings payout has been performed.
