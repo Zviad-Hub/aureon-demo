@@ -36,3 +36,9 @@ test("founder wallet configuration is rendered as text, not interpolated HTML", 
   assert.match(source, /expectedWalletEl\.textContent = FOUNDER_ADDRESS/);
   assert.doesNotMatch(source, /<code>\$\{FOUNDER_ADDRESS/);
 });
+
+
+test("read-only OKX connection can be tested before a founder address is configured", () => {
+  assert.match(source, /address-read-only/);
+  assert.doesNotMatch(source, /if \(!\/^0x\[a-fA-F0-9\]\{40\}\$\/.test\(FOUNDER_ADDRESS\)\)/);
+});
