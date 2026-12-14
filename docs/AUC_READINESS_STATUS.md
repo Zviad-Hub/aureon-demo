@@ -34,7 +34,7 @@ Last verified: 14 December 2026. This document separates implemented foundations
 - Read-only Sepolia deployment verifier checks chain ID, bytecode, ownership, token supply/allocations, reciprocal wiring, segment budgets and initial clean baseline.
 - Isolated OKX connection-only console. It requests only EVM Sepolia and does not sign or send transactions.
 
-Latest verified contract-foundation CI: [Run #84](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49239020452) — completed successfully on 14 December 2026; runs #82, #83 and #84 all passed. A new regression test is pending in CI #85.
+Latest verified contract-foundation CI: [Run #85](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49245224345) — completed successfully on 14 December 2026; the allowance-based transferFrom bypass regression test passed along with the full contract suite, verifier checks and OKX console build.
 - Contract compilation and the complete Hardhat test suite passed.
 - Read-only verifier syntax and fail-closed checks passed.
 - Isolated OKX connection-console production build completed and its artifact was uploaded.
@@ -52,7 +52,7 @@ Latest verified contract-foundation CI: [Run #84](https://github.com/Zviad-Hub/a
 - Any bridge between DEMO_AUC and AUC.
 - Any Sepolia or Mainnet contract deployment.
 
-The four segment contracts are locked-balance shells. Do not send other ERC-20 tokens or native ETH to them; they have no recovery function. The new allowance-based transferFrom regression test is awaiting CI #85.
+The four segment contracts are locked-balance shells. Do not send other ERC-20 tokens or native ETH to them; they have no recovery function. The allowance-based transferFrom bypass regression test passed in CI #85.
 
 ## Open founder/business decisions — do not guess or hardcode
 
