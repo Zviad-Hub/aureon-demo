@@ -17,7 +17,8 @@ A versioned configuration must contain:
 - gameVersion: monotonically increasing positive integer for that game.
 - currency: symbol AUC and decimals 18.
 - stake: minBaseUnits, maxBaseUnits and an explicit non-empty allowlist of allowedBaseUnits. All amounts are canonical decimal strings, not JSON floating-point numbers.
-- reels: exactly five ordered, non-empty strips of declared symbol IDs for a five-reel game. The array order and each strip's symbol order are significant.
+- symbols: a non-empty, unique symbol-ID registry.
+- reels: exactly five ordered, non-empty strips; every symbol ID must resolve to the declared registry. The array order and each strip's symbol order are significant.
 - evaluator: model identifier, evaluator identifier and positive evaluator version.
 - randomness: protocol identifier, protocol version and stop-mapping version. UNSELECTED is a planning placeholder only and MUST fail the production-release gate.
 - paytable: paytable version and ordered entries. Entries must encode every award and qualifying condition without ambiguous shorthand.
@@ -28,11 +29,13 @@ The complete config must be valid canonical JSON. Monetary values, probability w
 
 ## Canonical identity
 
-1. Validate the schema and reject unknown schema versions, duplicate stake tiers, invalid bounds, empty strips, undeclared/empty symbol IDs, non-finite feature paths, and unsafe numeric values.
+1. Validate the schema and reject unknown fields, unknown schema versions, duplicate stake tiers, invalid bounds, empty strips, undeclared/empty symbol IDs, non-finite feature paths, and unsafe numeric values.
 2. Serialize the complete configuration as UTF-8 canonical JSON: recursively sort object keys lexicographically, preserve array order, use JSON string escaping, and reject undefined, NaN, Infinity, functions, BigInt JSON values and prototype-bearing objects.
 3. Compute configHash = keccak256(canonicalJsonBytes) for the EVM-facing protocol. An off-chain SHA-256 digest may be used as a supplementary artifact checksum, but it is not a substitute for the EVM config hash.
 4. Store gameId, gameVersion, configHash, evaluator version and the exact stake with every round before accepting the stake.
 5. A config change creates a new gameVersion and hash. Never mutate a version already referenced by a round.
+
+The current JavaScript validator performs structural checks and can report whether separately supplied release-evidence fields are complete. That evidence object is not part of the canonical config hash and is not cryptographically authenticated by the validator. Structural validation or evidence completeness MUST NOT be treated as an approval, independent audit, or deployment authorization.
 
 Implementation note: a JavaScript implementation must use a reviewed canonical-JSON encoder and an Ethereum-compatible Keccak-256 implementation. Node's built-in SHA3-256 is not Keccak-256 and must not be substituted.
 
