@@ -30,7 +30,6 @@ const connectBtn = document.querySelector("#connect");
 const disconnectBtn = document.querySelector("#disconnect");
 const expectedWalletEl = document.querySelector("#expected-wallet");
 expectedWalletEl.textContent = FOUNDER_ADDRESS || "Not configured — separate personal wallet required";
-// Keep the button disabled until the SDK has initialized successfully.
 connectBtn.disabled = true;
 
 function setStatus(message, kind = "") {
@@ -74,7 +73,9 @@ function renderSession(session) {
 async function init() {
   try {
     walletUi = await OKXUniversalConnectUI.init({
-      DAppMetaData: { name: "AUREON Deployment Console" },
+      dappMetaData: {
+        name: "AUREON Deployment Console"
+      },
       actionsConfiguration: { modals: ["before", "error"] },
       language: "en_US",
       restoreConnection: true
