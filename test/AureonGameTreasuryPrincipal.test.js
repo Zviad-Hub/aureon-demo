@@ -55,6 +55,11 @@ describe("AureonGameTreasury principal ledger", function () {
     const amount = parse("25");
     await controller.setTerms(roundId, playerRef, player.address, amount, 1);
 
+    const vaultAddress = await game.vault();
+    await token.connect(player).approve(vaultAddress, amount);
+    await vaultSigner.transferFrom(player.address, vaultAddress, amount);
+    await vaultSigner.transfer(await game.getAddress(), amount);
+
     await expect(game.connect(outsider).recordStakePrincipal(roundId))
       .to.be.revertedWithCustomError(game, "OnlyStakeVault");
 
