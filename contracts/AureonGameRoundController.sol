@@ -174,6 +174,25 @@ contract AureonGameRoundController is Ownable {
         return (round.playerRef, round.playerWallet, round.stakeAmount, round.status);
     }
 
+    /// @notice Read-only frozen settlement terms for the fixed Vault settlement route.
+    /// @dev Exposes no mutation or authorization; consumers must still require RESULT_FINALIZED.
+    function getSettlementTerms(bytes32 roundId) external view returns (
+        bytes32 playerRef,
+        address playerWallet,
+        uint256 exactPayableAmount,
+        bytes32 rulesVersion,
+        AureonGameRoundLedger.Status status
+    ) {
+        AureonGameRoundLedger.Round memory round = ledger.getRound(roundId);
+        return (
+            round.playerRef,
+            round.playerWallet,
+            round.payableAmount,
+            round.adapterSnapshot.rulesHash,
+            round.status
+        );
+    }
+
     /// @notice Uses the pinned adapter/config after the configured randomness verifier authorizes finality.
     /// @dev This contract does not verify VRF proofs itself; the verifier role is a trusted boundary.
     function finalizeRound(bytes32 roundId, bytes32 verifiedRandomness) external onlyRandomnessVerifier {
