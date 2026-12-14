@@ -4,9 +4,12 @@ pragma solidity ^0.8.24;
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {IAureonGameAdapter} from "./interfaces/IAureonGameAdapter.sol";
 
-/// @notice Append-only registry of immutable, versioned game evaluators.
-/// @dev Registration is not an audit or approval of game economics. Adapters must be
-///      non-proxy contracts with immutable rules; code-hash and identity checks fail closed.
+/// @notice Append-only registry of version-pinned game evaluators.
+/// @dev Registration is not an audit or approval of game economics. The registry pins the
+///      adapter address, runtime code hash and declared identity, but DOES NOT prove that an
+///      adapter is not a proxy. A proxy can keep the same runtime code hash while its delegated
+///      implementation changes. Non-proxy status and immutable dependencies are release-gate
+///      requirements that must be independently verified before any production registration.
 contract AureonGameAdapterRegistry is Ownable {
     struct VersionRecord {
         address adapter;
