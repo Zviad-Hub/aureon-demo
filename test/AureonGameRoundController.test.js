@@ -160,7 +160,7 @@ describe("AureonGameRoundController", function () {
   it("rejects zero randomness and preserves the exposure reservation", async function () {
     const p = await openParams();
     await controller.connect(operator).openRound(p);
-    await controller.connect(custody).confirmStake(p.roundId, p.stakeAmount);
+    await vaultCaller.confirm(await controller.getAddress(), p.roundId, p.stakeAmount);
     await expect(controller.connect(randomness).finalizeRound(p.roundId, ethers.ZeroHash))
       .to.be.revertedWithCustomError(controller, "InvalidRandomness");
     expect((await controller.totals())[0]).to.equal(200);
