@@ -87,6 +87,23 @@ describe("AureonPlayerProtectionReserve", function () {
     expect(await reserve.totalUnpaidLiability()).to.equal(0);
   });
 
+  it("reverts a fee-on-transfer claim and preserves the full unpaid liability", async function () {
+    await token.mint(await reserve.getAddress(), amount);
+    await fundClaim();
+    await token.setFeeBps(100);
+
+    await expect(reserve.connect(player).claim(claimId))
+      .to.be.revertedWithCustomError(reserve, "UnexpectedTokenDelta");
+
+    const c = await reserve.claims(claimId);
+    expect(c.claimed).to.equal(false);
+    expect(c.paid).to.equal(0);
+    expect(await reserve.totalClaimed()).to.equal(0);
+    expect(await reserve.totalUnpaidLiability()).to.equal(amount);
+    expect(await token.balanceOf(await reserve.getAddress())).to.equal(amount);
+    expect(await token.balanceOf(player.address)).to.equal(0);
+  });
+
   it("prevents replay and does not allow an owner to redirect or sweep a claim", async function () {
     await token.mint(await reserve.getAddress(), amount);
     await fundClaim();
