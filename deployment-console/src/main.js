@@ -28,7 +28,8 @@ const statusEl = document.querySelector("#status");
 const walletEl = document.querySelector("#wallet");
 const connectBtn = document.querySelector("#connect");
 const disconnectBtn = document.querySelector("#disconnect");
-connectBtn.disabled = !/^0x[a-fA-F0-9]{40}$/.test(FOUNDER_ADDRESS);
+// Keep the button disabled until the SDK has initialized successfully.
+connectBtn.disabled = true;
 
 function setStatus(message, kind = "") {
   statusEl.textContent = message;
