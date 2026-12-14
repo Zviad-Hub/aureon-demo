@@ -25,7 +25,7 @@ describe("AUREON Game Round Ledger library", function () {
     const {h, owner}=await setup();
     await h.open(id(1), player, owner.address, rules, snapshot, 600);
     expect(await h.availableBalance()).to.equal(325);
-    await expect(h.open(id(2), player, owner.address, rules, 326))
+    await expect(h.open(id(2), player, owner.address, rules, snapshot, 326))
       .to.be.revertedWithCustomError(h, "ExposureUnavailable").withArgs(326,325);
   });
 
