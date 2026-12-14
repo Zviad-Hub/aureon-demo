@@ -74,7 +74,7 @@ function renderSession(session) {
 async function init() {
   try {
     walletUi = await OKXUniversalConnectUI.init({
-      DAppMetaData: { name: "AUREON Deployment Console" },
+      dappMetaData: { name: "AUREON Deployment Console" },
       actionsConfiguration: { modals: ["before", "error"] },
       language: "en_US",
       restoreConnection: true
