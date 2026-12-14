@@ -39,7 +39,7 @@
 - Server floors the aggregate win to an integer demo-credit amount.
 - No certified RTP, probability statement or approved AUC paytable exists.
 
-## Maximum demo round exposure
+## Exact RTP and exposure audit\n\nA reproducible exact finite-outcome analysis is recorded in [AUC-GAME-001-SLOT-RTP-AUDIT.md](AUC-GAME-001-SLOT-RTP-AUDIT.md). Under the current demo distribution and paytable, the unrounded expected gross return is approximately 80.7395%; whole-credit rounding across allowed stakes and one to three selected rows gives approximately 77.7166%–80.7395%. This is a demo-only result and is not an approved AUC RTP or the separate 93% player-pool policy.\n\n## Maximum demo round exposure
 - Maximum base multiplier is diamond 5.2×.
 - A five-symbol run with at least one Joker has a maximum row multiplier of 5.2 × (5 − 2) × 2 = 31.2×.
 - Because the total stake is divided across selected rows and each selected row can pay at most its line stake ×31.2, the aggregate game-win bound is at most 31.2× the total stake (before the server's final floor).
