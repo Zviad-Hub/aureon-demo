@@ -13,21 +13,24 @@ async function main() {
     throw new Error("Local rehearsal is locked to Hardhat chain 31337; refusing any remote network.");
   }
 
-  // Model the selected governance: one founder wallet owns the segments and Vault,
-  // and receives the 100,000 AUC personal allocation.
-  const [founder] = await hre.ethers.getSigners();
-  if (!founder) throw new Error("A local founder test signer is required.");
+  // Deliberately model owner and personal-allocation recipient as separate roles.
+  // The founder has chosen single-wallet ownership; the allocation recipient is still
+  // a separate founder decision and must not be silently inferred from the owner address.
+  const [founderOwner, personalAllocationRecipient] = await hre.ethers.getSigners();
+  if (!founderOwner || !personalAllocationRecipient) {
+    throw new Error("Two local test signers are required for role-separation rehearsal.");
+  }
 
-  const game = await deploy("AureonGameTreasury", [founder.address]);
-  const protection = await deploy("AureonPlayerProtectionReserve", [founder.address]);
-  const jackpot = await deploy("AureonJackpotTreasury", [founder.address]);
-  const company = await deploy("AureonCompanyTreasury", [founder.address]);
+  const game = await deploy("AureonGameTreasury", [founderOwner.address]);
+  const protection = await deploy("AureonPlayerProtectionReserve", [founderOwner.address]);
+  const jackpot = await deploy("AureonJackpotTreasury", [founderOwner.address]);
+  const company = await deploy("AureonCompanyTreasury", [founderOwner.address]);
   const segments = [game, protection, jackpot, company];
   const segmentAddresses = await Promise.all(segments.map((segment) => segment.getAddress()));
 
-  const vault = await deploy("AureonTreasuryVault", [founder.address, ...segmentAddresses]);
+  const vault = await deploy("AureonTreasuryVault", [founderOwner.address, ...segmentAddresses]);
   const vaultAddress = await vault.getAddress();
-  const token = await deploy("AureonToken", [founder.address, vaultAddress]);
+  const token = await deploy("AureonToken", [personalAllocationRecipient.address, vaultAddress]);
   const tokenAddress = await token.getAddress();
 
   await (await vault.configureToken(tokenAddress)).wait();
@@ -37,12 +40,13 @@ async function main() {
   }
 
   const expectedSupply = hre.ethers.parseEther("100000000");
-  const expectedFounder = hre.ethers.parseEther("100000");
+  const expectedFounderAllocation = hre.ethers.parseEther("100000");
   const expectedVault = hre.ethers.parseEther("99900000");
   const checks = [
-    [(await vault.owner()).toLowerCase() === founder.address.toLowerCase(), "founder owns Treasury Vault"],
+    [(await vault.owner()).toLowerCase() === founderOwner.address.toLowerCase(), "founder owner controls Treasury Vault"],
     [(await token.totalSupply()) === expectedSupply, "fixed 100,000,000 AUC supply"],
-    [(await token.balanceOf(founder.address)) === expectedFounder, "founder receives 100,000 AUC allocation"],
+    [(await token.balanceOf(personalAllocationRecipient.address)) === expectedFounderAllocation, "100,000 AUC goes to explicit personal allocation recipient"],
+    [(await token.balanceOf(founderOwner.address)) === 0n, "owner receives no implicit allocation when roles differ"],
     [(await token.balanceOf(vaultAddress)) === expectedVault, "locked 99,900,000 AUC Vault reserve"],
     [(await token.treasuryVault()).toLowerCase() === vaultAddress.toLowerCase(), "token-to-Vault binding"],
     [await vault.tokenConfigured(), "Vault token configuration"],
@@ -51,7 +55,7 @@ async function main() {
 
   for (let i = 0; i < segments.length; i++) {
     checks.push(
-      [(await segments[i].owner()).toLowerCase() === founder.address.toLowerCase(), `founder owns segment ${i}`],
+      [(await segments[i].owner()).toLowerCase() === founderOwner.address.toLowerCase(), `founder owns segment ${i}`],
       [(await vault.segmentRecipient(i)).toLowerCase() === segmentAddresses[i].toLowerCase(), `Vault segment slot ${i}`],
       [(await segments[i].expectedSegment()) === BigInt(i), `segment ${i} identity`],
       [(await segments[i].vault()).toLowerCase() === vaultAddress.toLowerCase(), `segment ${i} Vault link`],
@@ -68,10 +72,9 @@ async function main() {
   const manifest = {
     mode: "LOCAL_ONLY_REHEARSAL",
     chainId: network.chainId.toString(),
-    warning: "Ephemeral Hardhat test signer only. No Sepolia transaction was sent.",
-    founder: founder.address,
-    owner: founder.address,
-    personalAllocationRecipient: founder.address,
+    warning: "Ephemeral Hardhat test signers only. No Sepolia transaction was sent.",
+    owner: founderOwner.address,
+    personalAllocationRecipient: personalAllocationRecipient.address,
     contracts: {
       gameTreasury: segmentAddresses[0],
       playerProtectionReserve: segmentAddresses[1],
@@ -82,7 +85,7 @@ async function main() {
     },
     allocation: {
       totalSupply: "100000000",
-      founder: "100000",
+      personalAllocation: "100000",
       lockedVaultReserve: "99900000",
       segmentBudgetsConfigured: false
     },
