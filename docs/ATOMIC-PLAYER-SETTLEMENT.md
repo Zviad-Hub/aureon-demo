@@ -40,6 +40,14 @@ A zero-payable loss is not a Player Protection claim and must not enter the posi
 - Injected failure at each step reverts token balances, claim state, round status and aggregate liabilities to their pre-call values.
 - Two independent finalized rounds can be funded without one consuming the other's reserved obligation or protected principal.
 
+
+## Current automated coverage (2026-12-14)
+
+- `test/AureonSettlementEndToEnd.test.js` exercises the real `AureonGameRoundController`, adapter registry, Game Treasury, Treasury Vault and Player Protection Reserve. It opens a round, funds stake through the Vault, finalizes a positive payable, atomically funds the claim, clears the controller obligation, and lets only the frozen player wallet claim.
+- `test/AureonTreasuryVault.test.js` separately covers insufficient free liquidity when Game Treasury balance consists only of protected principal, duplicate settlement attempts, and full rollback when the final controller funding transition fails.
+- The real-controller positive path and the full contract suite passed in GitHub Actions: 115 passing tests.
+- Remaining test gaps: failure injection at each intermediate external-call boundary, explicit insufficient Player Protection backing, concurrent independent real-controller settlements, and adversarial/nonstandard ERC-20 behavior. These remain release blockers, not assumed guarantees.
+
 ## Separate production gates
 
 This specification does not supply verified VRF proof/finality, principal allocation/refund policy, dispute and outage policy, audited token behavior, deployment configuration, or legal/compliance review. The current randomness-verifier role remains a trusted integration boundary, not an on-chain VRF proof verifier. This foundation is not production wagering infrastructure and must not be deployed for real-value play.
