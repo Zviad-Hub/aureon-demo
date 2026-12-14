@@ -193,6 +193,13 @@ contract AureonGameRoundController is Ownable {
         );
     }
 
+    /// @notice Clears the frozen payout obligation only after the configured Vault funds Player Protection.
+    /// @dev The Vault must call this in the same transaction as the exact token transfer and claim record.
+    function markSettlementFunded(bytes32 roundId, uint256 exactFundingAmount) external {
+        if (msg.sender != stakeVault || stakeVault == address(0)) revert UnauthorizedStakeVault();
+        ledger.markFunded(roundId, exactFundingAmount);
+    }
+
     /// @notice Uses the pinned adapter/config after the configured randomness verifier authorizes finality.
     /// @dev This contract does not verify VRF proofs itself; the verifier role is a trusted boundary.
     function finalizeRound(bytes32 roundId, bytes32 verifiedRandomness) external onlyRandomnessVerifier {
