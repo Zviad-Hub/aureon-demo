@@ -101,16 +101,24 @@ def main():
     print(f"maximum row multiplier: {maximum_multiplier} ({float(maximum_multiplier):.4f}x)")
     print()
     print("stake,selected_rows,expected_whole_credit_return,expected_RTP,max_win")
+    all_rtps = []
     for stake in (5, 10, 20, 25, 50, 100, 250, 500, 1000):
         for selected_lines in (1, 2, 3):
             expected = expected_whole_credit_payout(stake, selected_lines, distribution)
             max_win = (maximum_multiplier * stake).numerator // (
                 maximum_multiplier * stake
             ).denominator
+            all_rtps.append(expected / stake)
             print(
                 f"{stake},{selected_lines},{float(expected):.10f},"
                 f"{float(expected / stake):.10%},{max_win}"
             )
+
+    minimum_rtp = min(all_rtps)
+    maximum_rtp = max(all_rtps)
+    assert minimum_rtp == Fraction(2086190406485728707427950065266522141179, 2684354560000000000000000000000000000000)
+    assert maximum_rtp == Fraction(2583665170437, 3200000000000)
+    print(f"whole-credit RTP range: {float(minimum_rtp):.10%} to {float(maximum_rtp):.10%}")
 
 
 if __name__ == "__main__":
