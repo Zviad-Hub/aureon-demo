@@ -64,4 +64,42 @@ describe("AUREON Game Round Ledger library", function () {
     await h.setFundingContext(100,50,25);
     await expect(h.open(id(2),player,owner.address,rules,26)).to.be.revertedWithCustomError(h,"ExposureUnavailable").withArgs(26,25);
   });
+  it("preserves aggregate exposure and obligation invariants across a deterministic mixed lifecycle", async function () {
+    const {h, owner}=await setup();
+    const rounds=[];
+    let expectedExposure=0n, expectedObligations=0n;
+    for (let n=1;n<=20;n++) {
+      const maximum=BigInt(10+(n*17)%31);
+      const rid=id(100+n);
+      await h.open(rid,player,owner.address,rules,maximum);
+      rounds.push({id:rid,maximum,status:"OPEN",payable:0n});
+      expectedExposure+=maximum;
+      let [exposure,obligations]=await h.totals();
+      expect(exposure).to.equal(expectedExposure); expect(obligations).to.equal(expectedObligations);
+    }
+    for (let n=0;n<rounds.length;n++) {
+      const r=rounds[n];
+      if (n%5===0) {
+        await h.cancelUnstaked(r.id); expectedExposure-=r.maximum; r.status="CANCELLED";
+      } else {
+        await h.confirmStake(r.id);
+        const payable=BigInt((n*13)%(Number(r.maximum)+1));
+        await h.finalize(r.id,payable); expectedExposure-=r.maximum;
+        if (payable===0n) r.status="LOSS_FINALIZED";
+        else { r.status="RESULT_FINALIZED"; r.payable=payable; expectedObligations+=payable; }
+      }
+      let [exposure,obligations]=await h.totals();
+      expect(exposure).to.equal(expectedExposure); expect(obligations).to.equal(expectedObligations);
+    }
+    for (const r of rounds) {
+      if (r.status==="RESULT_FINALIZED") {
+        await h.markFunded(r.id,r.payable); expectedObligations-=r.payable; r.status="SETTLEMENT_FUNDED";
+        const [exposure,obligations]=await h.totals();
+        expect(exposure).to.equal(expectedExposure); expect(obligations).to.equal(expectedObligations);
+      }
+    }
+    expect(expectedExposure).to.equal(0n); expect(expectedObligations).to.equal(0n);
+    expect(await h.availableBalance()).to.equal(925n);
+  });
+
 });
