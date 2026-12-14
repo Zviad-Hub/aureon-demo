@@ -93,7 +93,22 @@ describe("AUREON atomic player stake ingress", function () {
     expect(principal.amount).to.equal(stakeAmount);
     expect(principal.state).to.equal(1);
     expect(await game.totalHeldPrincipal()).to.equal(stakeAmount);
+    expect(await game.availableGameLiquidity()).to.equal(parse("1000"));
+    expect(await controller.availableBalance()).to.equal(parse("1000"));
     expect((await controller.getRound(roundId)).status).to.equal(2);
+
+    // The 10 AUC player principal is held, not free liquidity. A second
+    // round requiring 1,002 AUC must not borrow against the 1,010 AUC balance.
+    await expect(controller.openRound({
+      roundId: ethers.id("ingress-round-2"),
+      gameId,
+      gameVersion: 1,
+      playerRef: ethers.id("ingress-player-ref-2"),
+      playerWallet: player.address,
+      protocolHash,
+      stakeAmount: parse("501"),
+      config
+    })).to.be.reverted;
   });
 
   it("rejects wrong caller, wrong amount and non-exact allowance without moving tokens", async function () {
