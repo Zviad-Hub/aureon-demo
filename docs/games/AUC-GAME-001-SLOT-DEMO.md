@@ -17,7 +17,7 @@
 - The trusted Edge Function creates the 3×5 result server-side using `crypto.getRandomValues`.
 - Current implementation intends a 5.5% Joker chance; remaining selections are distributed across the six base symbols.
 - The browser `randomGrid()` is presentation/fallback animation code; accepted round result comes from `play_game_round` in the Edge Function.
-- Random selection currently uses modulo reduction (`value % max`), which introduces a small modulo bias. This must be replaced with rejection sampling or a reviewed unbiased mapping before any AUC/real-value adaptation.
+- The demo Edge Function now uses rejection sampling before modulo reduction, removing range-mapping modulo bias for its bounded integer selections. A regression test checks this implementation. This remains server-side demo CSPRNG, not VRF or an on-chain proof.
 - This is server-side CSPRNG demo randomness, not Chainlink VRF and not a cryptographic on-chain proof.
 
 ## Paytable and evaluation observed in both client display code and Edge Function
@@ -55,7 +55,7 @@
 - These are demo-credit/Supabase mechanisms. They are not the shared AUC contract adapter, VRF consumer, Treasury Vault or on-chain Player Protection path.
 
 ## Required before a future AUC adapter
-1. Replace modulo-based random mapping with an approved unbiased mapping or verified VRF mapping.
+1. For an AUC adapter, replace the demo CSPRNG with the shared, audited VRF pipeline and publish deterministic mapping/test vectors.
 2. Freeze a canonical immutable configuration with exact symbol weights, stake tiers, row selection semantics, payout base units and evaluator version.
 3. Replace floating-point multipliers and line-stake arithmetic with exact integer/rational arithmetic and explicit rounding.
 4. Independently reproduce the full outcome distribution and theoretical RTP; do not infer RTP from simulation.
