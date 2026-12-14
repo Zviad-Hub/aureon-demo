@@ -74,6 +74,38 @@ describe("AureonGameRoundController", function () {
       .to.be.revertedWithCustomError(controller, "UnauthorizedOperator");
   });
 
+  it("pauses new rounds but preserves resolution of already-opened rounds", async function () {
+    const existing = await openParams({ roundId: ethers.id("controller-round-before-pause") });
+    await controller.connect(operator).openRound(existing);
+
+    await expect(controller.connect(outsider).emergencyPause())
+      .to.be.revertedWithCustomError(controller, "OwnableUnauthorizedAccount");
+    await expect(controller.emergencyPause())
+      .to.emit(controller, "EmergencyPauseChanged")
+      .withArgs(true);
+    expect(await controller.paused()).to.equal(true);
+
+    const blocked = await openParams({ roundId: ethers.id("controller-round-during-pause") });
+    await expect(controller.connect(operator).openRound(blocked))
+      .to.be.revertedWithCustomError(controller, "SystemPaused");
+
+    // The pre-existing round can still accept its exact stake and reach a final result.
+    await vaultCaller.confirm(await controller.getAddress(), existing.roundId, existing.stakeAmount);
+    await controller.connect(randomness).finalizeRound(existing.roundId, ethers.id("pause-safe-randomness"));
+    expect((await controller.getRound(existing.roundId)).status).to.equal(4); // LOSS_FINALIZED
+
+    await expect(controller.connect(outsider).resumeAfterReview())
+      .to.be.revertedWithCustomError(controller, "OwnableUnauthorizedAccount");
+    await expect(controller.resumeAfterReview())
+      .to.emit(controller, "EmergencyPauseChanged")
+      .withArgs(false);
+    expect(await controller.paused()).to.equal(false);
+
+    await controller.connect(operator).openRound(await openParams({
+      roundId: ethers.id("controller-round-after-resume")
+    }));
+  });
+
   it("rejects an unregistered game version and a non-canonical configuration", async function () {
     await expect(controller.connect(operator).openRound(await openParams({ gameVersion: 2 })))
       .to.be.revertedWithCustomError(registry, "VersionNotRegistered");
