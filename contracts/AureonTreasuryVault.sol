@@ -19,6 +19,20 @@ interface IAureonSegmentVaultBinding {
     function tokenConfigured() external view returns (bool);
 }
 
+interface IAureonStakeIngressController {
+    function gameTreasury() external view returns (address);
+    function stakeVault() external view returns (address);
+    function getStakeTerms(bytes32 roundId)
+        external
+        view
+        returns (bytes32 playerRef, address playerWallet, uint256 stakeAmount, uint8 status);
+    function confirmStakeFromVault(bytes32 roundId, uint256 exactStakeAmount) external;
+}
+
+interface IAureonGamePrincipalRecorder {
+    function recordStakePrincipal(bytes32 roundId) external;
+}
+
 /// @notice Holds the AUREON reserve and releases it only to fixed segment contracts.
 /// @dev Sepolia-stage draft. Destination contracts need their own audited liability and payout rules.
 /// @dev Compilation and tests are required before any deployment; this contract is not production-ready.
@@ -55,6 +69,7 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
     /// @notice AUC already committed to live requests; prevents pending requests from overbooking the Vault.
     uint256 public pendingReserved;
     bool public segmentBudgetsConfigured;
+    IAureonStakeIngressController public stakeController;
     mapping(Segment => uint256) public segmentBudget;
     mapping(Segment => uint256) public segmentReleased;
     mapping(Segment => uint256) public segmentPending;
@@ -78,6 +93,12 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
     error SegmentBudgetsAlreadyConfigured();
     error SegmentBudgetExceeded();
     error InvalidSegmentConfiguration();
+    error StakeIngressAlreadyConfigured();
+    error InvalidStakeIngressConfiguration();
+    error StakeIngressPaused();
+    error InvalidStakeTerms();
+    error ExactAllowanceRequired(uint256 allowance, uint256 required);
+    error UnexpectedStakeTokenDelta();
 
     event TokenConfigured(address indexed token);
     event SegmentBudgetsConfigured(uint256 game, uint256 playerProtection, uint256 jackpot, uint256 company);
@@ -92,6 +113,8 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
     event TransferExecuted(uint256 indexed requestId, Segment indexed segment, address indexed recipient, uint256 amount);
     event TransferCancelled(uint256 indexed requestId);
     event EmergencyPauseChanged(bool paused);
+    event StakeIngressConfigured(address indexed controller);
+    event PlayerStakeDeposited(bytes32 indexed roundId, address indexed playerWallet, uint256 amount);
 
     constructor(
         address initialOwner,
@@ -191,6 +214,84 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
         segmentBudgetsConfigured = true;
 
         emit SegmentBudgetsConfigured(budgets[0], budgets[1], budgets[2], budgets[3]);
+    }
+
+    /// @notice One-time binding to the controller and Game Treasury used for player stake ingress.
+    function configureStakeIngress(address controller) external onlyOwner {
+        if (address(stakeController) != address(0)) revert StakeIngressAlreadyConfigured();
+        if (!tokenConfigured || controller == address(0) || controller.code.length == 0) {
+            revert InvalidStakeIngressConfiguration();
+        }
+
+        address game = segmentRecipient[Segment.GAME];
+        try IAureonStakeIngressController(controller).gameTreasury() returns (address configuredGame) {
+            if (configuredGame != game) revert InvalidStakeIngressConfiguration();
+        } catch {
+            revert InvalidStakeIngressConfiguration();
+        }
+        try IAureonStakeIngressController(controller).stakeVault() returns (address configuredVault) {
+            if (configuredVault != address(this)) revert InvalidStakeIngressConfiguration();
+        } catch {
+            revert InvalidStakeIngressConfiguration();
+        }
+        try IAureonSegmentVaultBinding(game).vault() returns (address gameVault) {
+            if (gameVault != address(this)) revert InvalidStakeIngressConfiguration();
+        } catch {
+            revert InvalidStakeIngressConfiguration();
+        }
+        try IAureonSegmentVaultBinding(game).token() returns (address gameToken) {
+            if (gameToken != address(token)) revert InvalidStakeIngressConfiguration();
+        } catch {
+            revert InvalidStakeIngressConfiguration();
+        }
+
+        stakeController = IAureonStakeIngressController(controller);
+        emit StakeIngressConfigured(controller);
+    }
+
+    /// @notice Receives the exact player stake and forwards it to Game Treasury atomically.
+    /// @dev Exact allowance, frozen player/amount, exact balance deltas and both ledgers are checked.
+    function depositRoundStake(bytes32 roundId, uint256 exactAmount) external nonReentrant {
+        if (paused) revert StakeIngressPaused();
+        if (!tokenConfigured || address(stakeController) == address(0)) {
+            revert InvalidStakeIngressConfiguration();
+        }
+        if (roundId == bytes32(0) || exactAmount == 0) revert InvalidAmount();
+
+        (bytes32 playerRef, address playerWallet, uint256 recordedAmount, uint8 status) =
+            stakeController.getStakeTerms(roundId);
+        // Controller status OPEN is enum value 1.
+        if (
+            playerRef == bytes32(0) || playerWallet != msg.sender ||
+            recordedAmount != exactAmount || status != 1
+        ) revert InvalidStakeTerms();
+
+        uint256 currentAllowance = token.allowance(msg.sender, address(this));
+        if (currentAllowance != exactAmount) revert ExactAllowanceRequired(currentAllowance, exactAmount);
+
+        address game = segmentRecipient[Segment.GAME];
+        uint256 vaultBefore = token.balanceOf(address(this));
+        uint256 gameBefore = token.balanceOf(game);
+
+        token.safeTransferFrom(msg.sender, address(this), exactAmount);
+        uint256 vaultAfterIngress = token.balanceOf(address(this));
+        if (vaultAfterIngress < vaultBefore || vaultAfterIngress - vaultBefore != exactAmount) {
+            revert UnexpectedStakeTokenDelta();
+        }
+
+        token.safeTransfer(game, exactAmount);
+        uint256 vaultAfterForward = token.balanceOf(address(this));
+        uint256 gameAfter = token.balanceOf(game);
+        if (
+            vaultAfterForward != vaultBefore ||
+            gameAfter < gameBefore ||
+            gameAfter - gameBefore != exactAmount
+        ) revert UnexpectedStakeTokenDelta();
+
+        IAureonGamePrincipalRecorder(game).recordStakePrincipal(roundId);
+        stakeController.confirmStakeFromVault(roundId, exactAmount);
+
+        emit PlayerStakeDeposited(roundId, msg.sender, exactAmount);
     }
 
     /// @notice Remaining amount that may still be requested for a single segment.
