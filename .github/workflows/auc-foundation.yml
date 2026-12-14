@@ -28,6 +28,8 @@ jobs:
         run: npm run test:game-math
       - name: Verify demo slot client and server rules
         run: npm run test:demo-slot
+      - name: Verify demo treasure reward safety
+        run: npm run test:treasure
       - name: Run finite-feature outcome tests
         run: node --test test/aureon-finite-outcomes.test.js
       - name: Run canonical config tests
