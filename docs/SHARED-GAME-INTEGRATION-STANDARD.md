@@ -26,7 +26,7 @@ A game adapter must never custody AUC, transfer tokens, create player claims, se
 
 ## What each new game supplies
 
-Each game contributes only a versioned, game-specific package:
+Each game contributes only a versioned, game-specific package. New adapters should inherit `contracts/AureonGameAdapterBase.sol`, which supplies immutable identity metadata and exact canonical-configuration validation; the adapter then implements only its game-specific exposure and outcome functions:
 
 1. Stable `gameId` and increasing `gameVersion`.
 2. Immutable rules/paytable and `rulesHash`.
@@ -44,7 +44,7 @@ The adapter conforms to `contracts/interfaces/IAureonGameAdapter.sol`. The share
 Every game follows the same checklist:
 
 1. **Rules freeze:** document paylines/combinations, symbol weights, bonus/retrigger rules, jackpot conditions, max win, integer arithmetic and edge cases.
-2. **Canonical config:** define a deterministic encoding; reject malformed, ambiguous, oversized or unsupported configurations. Hash the exact frozen bytes.
+2. **Canonical config:** define a deterministic encoding; reject malformed, ambiguous, oversized or unsupported configurations. Hash the exact frozen bytes. Inherit the shared base's `_isCanonicalConfig` guard rather than duplicating metadata/config-hash checks.
 3. **Adapter implementation:** implement the shared interface only. No token calls, custody, external evaluator calls, mutable rules, proxy/delegatecall routing or privileged outcome override.
 4. **Exposure proof:** independently derive a conservative maximum outflow for every supported configuration and stake. Prove `exactPlayerPayable <= maximumPlayerOutflow` for every possible result; reject overflow and under-reserved cases.
 5. **Determinism proof:** identical round ID, verified randomness and frozen configuration must always produce identical output. No block timestamp, caller identity, mutable storage, external price feed or other mutable external state may affect the result.
@@ -75,7 +75,7 @@ A shared-core change is justified only when the platform itself needs a reviewed
 
 ## Current implementation boundary
 
-The repository already contains the shared interface `IAureonGameAdapter`, append-only `AureonGameAdapterRegistry`, and a Controller scaffold that resolves versioned adapters and reserves declared maximum player outflow. Regression tests also demonstrate why proxy adapters are rejected.
+The repository already contains the shared interface `IAureonGameAdapter`, reusable `AureonGameAdapterBase`, append-only `AureonGameAdapterRegistry`, and a Controller scaffold that resolves versioned adapters and reserves declared maximum player outflow. Regression tests also demonstrate why proxy adapters are rejected.
 
 This is not yet a claim that all five game experiences are integrated. The current Controller explicitly remains a scaffold; custody/VRF/settlement integrations and policy gates must be completed and reviewed before any real-value play. No game-specific adapter is approved for production by this standard.
 
