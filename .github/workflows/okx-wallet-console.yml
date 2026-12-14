@@ -1,0 +1,37 @@
+name: OKX Read-only Wallet Console Checks
+
+on:
+  pull_request:
+    paths:
+      - "deployment-console/**"
+      - ".github/workflows/okx-wallet-console.yml"
+  push:
+    branches: ["feature/auc-readonly-wallet-console"]
+    paths:
+      - "deployment-console/**"
+      - ".github/workflows/okx-wallet-console.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: deployment-console
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: deployment-console/package-lock.json
+      - name: Install reproducibly
+        run: npm ci --no-audit --no-fund
+      - name: Run safety and session tests
+        run: npm test
+      - name: Build static console
+        run: npm run build
