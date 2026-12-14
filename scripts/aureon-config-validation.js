@@ -166,20 +166,50 @@ function validateGameConfig(config, releaseEvidence = null) {
   text(config.paytable.version, "paytable.version");
   if (!Array.isArray(config.paytable.entries) || config.paytable.entries.length === 0) invalid("paytable.entries must be a non-empty array");
   config.paytable.entries.forEach((entry, i) => {
-    object(entry, "paytable.entries[" + i + "]");
-    exactKeys(entry, KEYS.paytableEntry, "paytable.entries[" + i + "]");
-    if (entry.awardBaseUnits !== undefined) baseUnits(entry.awardBaseUnits, "paytable.entries[" + i + "].awardBaseUnits", true);
-    if (entry.multiplierNumerator !== undefined) baseUnits(entry.multiplierNumerator, "paytable.entries[" + i + "].multiplierNumerator", true);
-    if (entry.multiplierDenominator !== undefined) baseUnits(entry.multiplierDenominator, "paytable.entries[" + i + "].multiplierDenominator");
-    if (entry.minMatch !== undefined) positiveInteger(entry.minMatch, "paytable.entries[" + i + "].minMatch");
-    if (entry.maxMatch !== undefined) positiveInteger(entry.maxMatch, "paytable.entries[" + i + "].maxMatch");
-    if (entry.source !== undefined) text(entry.source, "paytable.entries[" + i + "].source");
+    const name = "paytable.entries[" + i + "]";
+    object(entry, name);
+    exactKeys(entry, KEYS.paytableEntry, name);
+
+    const triggerCount = ["symbol", "symbols", "trigger"].filter(key => Object.prototype.hasOwnProperty.call(entry, key)).length;
+    if (triggerCount !== 1) invalid(name + " must define exactly one of symbol, symbols or trigger");
+    if (entry.trigger !== undefined) text(entry.trigger, name + ".trigger");
+
+    const hasFixedAward = Object.prototype.hasOwnProperty.call(entry, "awardBaseUnits");
+    const hasMultiplierNumerator = Object.prototype.hasOwnProperty.call(entry, "multiplierNumerator");
+    const hasMultiplierDenominator = Object.prototype.hasOwnProperty.call(entry, "multiplierDenominator");
+    if (hasFixedAward === (hasMultiplierNumerator || hasMultiplierDenominator)) {
+      invalid(name + " must define either one fixed award or a complete multiplier pair");
+    }
+    if (hasMultiplierNumerator !== hasMultiplierDenominator) {
+      invalid(name + " multiplier numerator and denominator must be supplied together");
+    }
+    if (hasFixedAward) baseUnits(entry.awardBaseUnits, name + ".awardBaseUnits", true);
+    if (hasMultiplierNumerator) {
+      baseUnits(entry.multiplierNumerator, name + ".multiplierNumerator", true);
+      baseUnits(entry.multiplierDenominator, name + ".multiplierDenominator");
+    }
+
+    if ((entry.minMatch === undefined) !== (entry.maxMatch === undefined)) {
+      invalid(name + " minMatch and maxMatch must be supplied together");
+    }
+    if (entry.minMatch !== undefined) {
+      positiveInteger(entry.minMatch, name + ".minMatch");
+      positiveInteger(entry.maxMatch, name + ".maxMatch");
+      if (entry.minMatch > entry.maxMatch) invalid(name + " minMatch must not exceed maxMatch");
+    }
+    if (entry.source === undefined) invalid(name + ".source is required");
+    text(entry.source, name + ".source");
   });
 
   object(config.features, "features"); exactKeys(config.features, KEYS.features, "features");
   if (!Array.isArray(config.features.rules)) invalid("features.rules must be an array");
   positiveInteger(config.features.maxTotalSteps, "features.maxTotalSteps");
-  validateSymbolReferences({ paytable: config.paytable.entries, features: config.features.rules }, registry);
+  // Schema v1 deliberately supports no feature-rule objects until their exact
+  // canonical shape and finite transition semantics are specified.
+  if (config.features.rules.length !== 0) {
+    invalid("features.rules must be empty in schema v1; feature rules require a separately versioned schema");
+  }
+  validateSymbolReferences({ paytable: config.paytable.entries }, registry);
 
   object(config.payout, "payout"); exactKeys(config.payout, KEYS.payout, "payout");
   text(config.payout.denomination, "payout.denomination");
