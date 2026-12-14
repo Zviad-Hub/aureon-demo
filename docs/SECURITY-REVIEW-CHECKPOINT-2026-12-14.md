@@ -45,3 +45,13 @@ Status: internal code review of the current Sepolia foundation branch. This is n
 4. Add explicit operational pause/incident behavior across Controller, VRF consumer, Vault and payout routes.
 5. Prepare (but do not execute) a Sepolia deployment and VRF subscription checklist; verify current official Chainlink network parameters at execution time.
 6. Require independent audit and informed approval before any deployment, subscription funding, minting, signing or live-chain transaction.
+
+
+## Emergency pause scope update
+
+- The Round Controller now has an owner-controlled emergency pause that blocks only creation of new rounds.
+- Already-opened rounds can still receive their exact stake confirmation, VRF fulfillment, and finalization while paused. This avoids trapping already-committed players solely because new play has been halted.
+- The Controller pause does not replace the Treasury Vault pause. The Vault separately blocks new stake ingress, segment release requests/execution, and payout funding while paused.
+- Player Protection claims remain independently callable; the Vault pause does not freeze an already-funded player claim.
+- This is a deliberately split incident-control model, not a single global circuit breaker. Operational procedures must pause both Controller and Vault when an incident requires both new rounds and new stake ingress to stop. Existing-round resolution and funded player claims remain enabled.
+- A regression test covers pause authorization, rejection of new rounds, successful finalization of a pre-existing round, and resumption after review.
