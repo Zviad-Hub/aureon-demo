@@ -30,6 +30,7 @@ Overall status: **FOUNDATION / DESIGN AND TEST PREPARATION — NOT DEPLOYMENT-RE
 - [x] Candidate custody paths and principal-liability accounting implications documented.
 - [x] Player-called Vault-mediated atomic stake-ingress flow drafted, including exact transfer checks, frozen-round matching, rollback, transient-balance isolation, and adversarial test requirements.
 - [x] Post-round allocation/refund/fee accounting policy draft written, with principal, exposure, prize, refund, company, jackpot, player-liability and withdrawal-fee buckets kept separate.
+- [x] Randomness proof and round-finality architecture draft written, including Chainlink VRF v2.5 candidate review, request/round binding, anti-reroll rules, callback isolation, finality, timeout and adversarial test requirements.
 
 ## B. Immediate engineering work — before any real-value behavior
 
@@ -41,18 +42,19 @@ Overall status: **FOUNDATION / DESIGN AND TEST PREPARATION — NOT DEPLOYMENT-RE
 6. [x] Inspect existing token/Vault routing and identify missing player stake-ingress/refund path.
 7. [x] Draft a Vault-mediated player stake-ingress interface and required atomicity/security tests.
 8. [ ] Freeze custody architecture together with refund and post-round stake allocation policy.
-9. [ ] Define round-opening authorization and proof/finality protocol sufficiently to specify safe state-transition inputs.
-10. [ ] Extend accounting model/tests for player-principal liabilities if principal is held in Game Treasury.
-11. [ ] Implement transfer-free Game Treasury round ledger only after the above inputs are fixed.
-12. [ ] Add adversarial round-state tests for duplicate transitions, unauthorized callers, dispute/void/refund boundaries and replay.
-13. [ ] Run and verify complete Hardhat suite on ledger candidate commit.
-14. [ ] Review gas costs, storage layout, event coverage and failure/retry behavior.
+9. [ ] Select and specify randomness provider/funding mode, round binding, callback failure, timeout, reorg and finality policy.
+10. [ ] Define round-opening authorization and proof/finality protocol sufficiently to specify safe state-transition inputs.
+11. [ ] Extend accounting model/tests for player-principal liabilities if principal is held in Game Treasury.
+12. [ ] Implement transfer-free Game Treasury round ledger only after the above inputs are fixed.
+13. [ ] Add adversarial round-state tests for duplicate transitions, unauthorized callers, dispute/void/refund boundaries and replay.
+14. [ ] Run and verify complete Hardhat suite on ledger candidate commit.
+15. [ ] Review gas costs, storage layout, event coverage and failure/retry behavior.
 
 ## C. Decisions still needed — do not invent defaults
 
 - [ ] **Stake custody and refund:** where principal is held, when it becomes final, whether it is returned, and the source/conditions for refunds. Current token/Vault has no player deposit path.
 - [ ] **Post-round stake allocation:** exact path for principal, company share, player allocation, jackpot carve-out and any refund without bypassing fixed segment restrictions.
-- [ ] **Randomness:** selected proof system/provider, request lifecycle, proof verification, finality depth, timeout and reorg handling.
+- [ ] **Randomness:** provider/funding mode, subscription owner and consumer permissions, request confirmations, callback gas, timeout, pause behavior, proof verification and finality/reorg handling. Chainlink VRF v2.5 is a candidate only, not yet selected.
 - [ ] **Game math:** final paytable, RTP, symbol odds, maximum award, immutable game versions and maximum total player outflow.
 - [ ] **Fee arithmetic:** exact bases/order for 7% company share, 93% player allocation, jackpot carve-out and separate withdrawal/network fee; rounding and dust examples.
 - [ ] **Buffers:** exact Game Treasury operating buffer and Player Protection solvency buffer, with safe change rules.
@@ -88,6 +90,7 @@ Overall status: **FOUNDATION / DESIGN AND TEST PREPARATION — NOT DEPLOYMENT-RE
 
 - No AUC contract is represented as deployed or audited.
 - No AUC has been minted or transferred on-chain by this work.
+- No VRF subscription has been created or funded; no VRF request has been sent.
 - No Mainnet or Uniswap/liquidity action has been performed.
 - No production game, Supabase project, player balance or live DEMO_AUC logic has been changed.
 - The live demo remains separate from this contract foundation.
@@ -96,4 +99,4 @@ Overall status: **FOUNDATION / DESIGN AND TEST PREPARATION — NOT DEPLOYMENT-RE
 
 ## G. Current next step
 
-The pure arithmetic foundation and deterministic invariant tests are green, but they are not integrated into AureonGameTreasury; that contract remains a locked shell. Round authority boundaries, a candidate stake-ingress flow, and a post-round allocation/refund/fee policy draft are documented. The draft intentionally leaves the exact fee bases, 93% scope, principal treatment, refund conditions and rounding policy unresolved. Freeze those choices together with round-opening authorization and proof/finality before implementing the transfer-free Game Treasury round ledger. Keep real wagering, randomness acceptance, payouts and token transfers disabled until all gates pass.
+The pure arithmetic foundation and deterministic invariant tests are green, but they are not integrated into AureonGameTreasury; that contract remains a locked shell. Round authority boundaries, a candidate stake-ingress flow, post-round allocation/refund/fee policy, and randomness proof/finality architecture are documented. Chainlink VRF v2.5 is a candidate only. Freeze custody/refund/allocation, game math, round-opening authorization, provider/funding mode, timeout and finality before implementing the transfer-free Game Treasury round ledger and VRF adapter. Keep real wagering, randomness acceptance, payouts and token transfers disabled until all gates pass.
