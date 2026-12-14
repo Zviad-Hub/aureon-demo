@@ -2,6 +2,11 @@
 pragma solidity ^0.8.24;
 
 import {AureonSegmentBase} from "./AureonSegmentBase.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+
+interface IAureonSettlementVaultLookup {
+    function segmentRecipient(uint8 segment) external view returns (address);
+}
 
 interface IAureonStakeTermsController {
     function getStakeTerms(bytes32 roundId)
@@ -11,11 +16,23 @@ interface IAureonStakeTermsController {
 
     function gameTreasury() external view returns (address);
     function stakeVault() external view returns (address);
+
+    function getSettlementTerms(bytes32 roundId)
+        external
+        view
+        returns (
+            bytes32 playerRef,
+            address playerWallet,
+            uint256 exactPayableAmount,
+            bytes32 rulesVersion,
+            uint8 status
+        );
 }
 
 /// @notice Isolated per-round record of player principal received by the Game Treasury.
 /// @dev Does not decide whether principal is consumed, returned or allocated after a normal game result.
 contract AureonGameTreasury is AureonSegmentBase {
+    using SafeERC20 for IERC20;
     enum PrincipalState {
         NONE,
         HELD,
@@ -44,6 +61,10 @@ contract AureonGameTreasury is AureonSegmentBase {
     error InvalidRoundTerms();
     error PrincipalAlreadyRecorded();
     error InsufficientPrincipalBacking(uint256 balance, uint256 required);
+    error InvalidSettlementTerms();
+    error OnlyConfiguredVault();
+    error InsufficientFreeLiquidity(uint256 available, uint256 required);
+    error UnexpectedSettlementTokenDelta();
 
     event StakeControllerConfigured(address indexed controller);
     /// @notice Game liquidity excluding principal still held, allocated or refundable to players.
@@ -89,6 +110,54 @@ contract AureonGameTreasury is AureonSegmentBase {
 
         stakeController = IAureonStakeTermsController(controller);
         emit StakeControllerConfigured(controller);
+    }
+
+
+    /// @notice Sends one finalized round's exact payable amount to the fixed Player Protection segment.
+    /// @dev Only the configured Vault may call; principal remains fully protected and untouched.
+    function releaseFinalizedPayout(bytes32 roundId, uint256 exactAmount) external {
+        if (!vaultConfigured || msg.sender != vault) revert OnlyConfiguredVault();
+        if (!tokenConfigured || address(stakeController) == address(0) || exactAmount == 0) {
+            revert InvalidSettlementTerms();
+        }
+
+        (
+            bytes32 playerRef,
+            address playerWallet,
+            uint256 frozenPayable,
+            bytes32 rulesVersion,
+            uint8 status
+        ) = stakeController.getSettlementTerms(roundId);
+        // Controller RESULT_FINALIZED is enum value 3.
+        if (
+            roundId == bytes32(0) || playerRef == bytes32(0) || playerWallet == address(0) ||
+            rulesVersion == bytes32(0) || status != 3 || frozenPayable != exactAmount
+        ) revert InvalidSettlementTerms();
+
+        address protection = IAureonSettlementVaultLookup(vault).segmentRecipient(1);
+        if (protection == address(0) || protection.code.length == 0 || protection == address(this)) {
+            revert InvalidSettlementTerms();
+        }
+
+        uint256 protectedPrincipal =
+            totalHeldPrincipal + totalAllocatedPrincipal + totalRefundablePrincipal;
+        uint256 treasuryBefore = token.balanceOf(address(this));
+        if (treasuryBefore < protectedPrincipal) {
+            revert InsufficientPrincipalBacking(treasuryBefore, protectedPrincipal);
+        }
+        uint256 freeLiquidity = treasuryBefore - protectedPrincipal;
+        if (exactAmount > freeLiquidity) {
+            revert InsufficientFreeLiquidity(freeLiquidity, exactAmount);
+        }
+
+        uint256 protectionBefore = token.balanceOf(protection);
+        token.safeTransfer(protection, exactAmount);
+        uint256 treasuryAfter = token.balanceOf(address(this));
+        uint256 protectionAfter = token.balanceOf(protection);
+        if (
+            treasuryAfter > treasuryBefore || treasuryBefore - treasuryAfter != exactAmount ||
+            protectionAfter < protectionBefore || protectionAfter - protectionBefore != exactAmount
+        ) revert UnexpectedSettlementTokenDelta();
     }
 
     /// @notice Records exact principal after the Vault has forwarded the matching AUC in this transaction.
