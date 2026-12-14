@@ -157,7 +157,7 @@ Emit events for liability creation, claim reservation, authorization/revocation,
 
 This specification deliberately does not choose:
 - the numerical buffer amount or formula;
-- the backend signer custody model (single isolated signer with strict limits versus two independent approvals);
+- the detailed custody, key-rotation and operational limits for one isolated automatic claim-authorization signer; ordinary player withdrawals must not require founder or routine admin approval;
 - the final claim authorization/revocation and signer rotation procedure for automatic player claims, with no founder approval in the ordinary withdrawal path;
 - the final 7%/7%, 93%, jackpot carve-out, withdrawal-fee and 24-hour accounting formulas;
 - the game randomness/paytable and legal eligibility rules.
