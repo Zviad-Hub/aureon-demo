@@ -46,6 +46,7 @@ A zero-payable loss is not a Player Protection claim and must not enter the posi
 - `test/AureonSettlementEndToEnd.test.js` exercises the real `AureonGameRoundController`, adapter registry, Game Treasury, Treasury Vault and Player Protection Reserve. It opens a round, funds stake through the Vault, finalizes a positive payable, atomically funds the claim, clears the controller obligation, and lets only the frozen player wallet claim.
 - `test/AureonTreasuryVault.test.js` separately covers insufficient free liquidity when Game Treasury balance consists only of protected principal, duplicate settlement attempts, and full rollback when the final controller funding transition fails.
 - The real-controller positive path and the full contract suite passed in GitHub Actions: 115 passing tests.
+- The end-to-end test now opens and stakes two separate player rounds before finalizing either; it finalizes and funds both obligations, verifies two independently bound claims, and pays each frozen wallet. This exercises concurrent outstanding rounds and out-of-order settlement at the real-controller level.
 - Remaining test gaps: failure injection at each intermediate external-call boundary, explicit insufficient Player Protection backing, concurrent independent real-controller settlements, and adversarial/nonstandard ERC-20 behavior. These remain release blockers, not assumed guarantees.
 
 ## Separate production gates
