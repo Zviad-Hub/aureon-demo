@@ -80,6 +80,24 @@ describe("AUREON game config validator", () => {
     assert.throws(() => validateGameConfig(missingSymbol), /undeclared symbol/);
   });
 
+  it("fails closed on incomplete paytable entries and undefined feature-rule schemas", () => {
+    const emptyEntry = config();
+    emptyEntry.paytable.entries[0] = {};
+    assert.throws(() => validateGameConfig(emptyEntry), /exactly one of symbol, symbols or trigger/);
+
+    const incompleteMultiplier = config();
+    incompleteMultiplier.paytable.entries[0] = {
+      symbol: "A",
+      multiplierNumerator: "2",
+      source: "GAME"
+    };
+    assert.throws(() => validateGameConfig(incompleteMultiplier), /numerator and denominator must be supplied together/);
+
+    const unversionedFeature = config();
+    unversionedFeature.features.rules = [{ trigger: "BONUS", payout: "unbounded" }];
+    assert.throws(() => validateGameConfig(unversionedFeature), /must be empty in schema v1/);
+  });
+
   it("requires matching independent release evidence and no draft placeholders", () => {
     const input = config();
     input.randomness = { protocolId: "vrf-candidate", protocolVersion: "2.5", stopMappingVersion: "v1" };
