@@ -21,13 +21,14 @@ contract AureonGameRoundLedgerHarness {
         bytes32 id,
         bytes32 playerRef,
         address wallet,
+        uint256 stakeAmount,
         bytes32 protocolHash,
         AureonGameRoundLedger.AdapterSnapshot calldata snapshot,
         uint256 maxOutflow
     ) external {
-        ledger.open(id, playerRef, wallet, protocolHash, snapshot, maxOutflow, gameBalance, operatingBuffer, pendingReallocation);
+        ledger.open(id, playerRef, wallet, stakeAmount, protocolHash, snapshot, maxOutflow, gameBalance, operatingBuffer, pendingReallocation);
     }
-    function confirmStake(bytes32 id) external { ledger.confirmStake(id); }
+    function confirmStake(bytes32 id, uint256 amount) external { ledger.confirmStake(id, amount); }
     function finalize(bytes32 id, uint256 payableAmount) external { ledger.finalize(id, payableAmount); }
     function cancelUnstaked(bytes32 id) external { ledger.cancelUnstaked(id); }
     function markFunded(bytes32 id, uint256 amount) external { ledger.markFunded(id, amount); }
