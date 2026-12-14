@@ -24,7 +24,13 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
-      - name: Build isolated OKX connection console
+      - name: Set up Node.js for isolated wallet console
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: deployment-console/package-lock.json
+      - name: Test and build isolated OKX connection console
         working-directory: deployment-console
         run: |
           npm ci --no-audit --no-fund
