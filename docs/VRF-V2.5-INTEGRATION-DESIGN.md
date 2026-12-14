@@ -1,6 +1,6 @@
 # AUREON randomness verification — VRF v2.5 integration design
 
-Status: design decision and implementation checklist. No VRF package, coordinator, subscription, or production randomness authority is configured yet.
+Status: VRF v2.5 consumer foundation implemented and locally tested. No live subscription, deployed consumer, or production randomness authority is configured.
 
 ## Decision
 
@@ -20,7 +20,7 @@ The VRF coordinator verifies the proof. The AUREON consumer must then bind the v
 ## Request lifecycle
 
 1. A round is opened and the exact stake is received through the configured Vault. The Controller status must be `STAKE_CONFIRMED` (enum value 2).
-2. The VRF consumer reads the frozen round terms and adapter snapshot from the Controller. It rejects unknown rounds, any status other than 2, zero player/wallet/stake terms, and any round that already has a VRF request.
+2. The VRF consumer reads the round terms and adapter snapshot from the Controller. It rejects a round unless its status is `STAKE_CONFIRMED` (2), and rejects any round that already has a VRF request. The Controller remains responsible for validating the round's required player, wallet and stake fields.
 3. The consumer calculates a commitment over chain ID, consumer address, round ID, player reference, frozen wallet, stake, game ID/version, adapter address/code hash, rules hash and configuration hash. It records the commitment and round-to-request mapping before returning from the request transaction.
 4. The consumer requests exactly one random word from the configured VRF v2.5 subscription. Coordinator, key hash, subscription ID, callback gas limit and confirmation count must be network-specific deployment configuration, checked against Chainlink's supported-network page. Sepolia's documented minimum request confirmation is 3; AUREON's initial test profile should use at least 12 unless current coordinator limits or a reviewed operational decision require otherwise.
 5. `fulfillRandomWords` accepts callbacks only through `VRFConsumerBaseV2Plus`. It verifies the request ID is known, not already fulfilled, and still bound to the same round commitment. It stores the word and emits an event. It should do minimal work and must not call the game adapter or Controller inside the oracle callback.
@@ -52,14 +52,14 @@ Implemented behavior:
 - Unknown, malformed-length and duplicate callbacks are ignored and logged.
 - Anyone may trigger finalization, but the consumer derives the seed from the stored word and frozen commitment before calling Controller.
 - If Controller finalization reverts, the word remains stored and the same request can be retried; another request for that round is not allowed.
-- Tests cover request gating, spoofed callback rejection, unknown/duplicate callback handling, two concurrent rounds fulfilled/finalized out of order, and same-word retry after a Controller rejection.
+- Tests cover request gating, spoofed callback rejection, unknown/duplicate callback handling, two concurrent rounds fulfilled/finalized out of order, same-word retry after a Controller rejection, and the inherited coordinator migration authority.
 - The full Controller + Game Treasury + real Vault + Player Protection end-to-end settlement test now routes both concurrent round results through the VRF consumer (using the local mock coordinator), then funds and pays both independently bound claims.
 
 Automated verification: GitHub Actions contract checks and foundation checks both passed; the Hardhat suite reports 119 passing tests.
 
 ## Important owner trust boundary
 
-The inherited Chainlink `VRFConsumerBaseV2Plus` exposes `setCoordinator`, callable by the consumer owner or the current coordinator. This is a deliberate migration mechanism. It also means the consumer owner is trusted not to replace the coordinator with a malicious contract: doing so could permit fabricated callback data. The consumer must not be treated as trustless while this owner authority exists. Before real-value use, decide and document who controls this authority, how the key is protected, and whether an independently reviewed delayed/multisig governance arrangement is required. No coordinator migration has been performed.
+The inherited Chainlink `VRFConsumerBaseV2Plus` exposes `setCoordinator`, callable by the consumer owner or the current coordinator. This is a deliberate migration mechanism. The new regression test confirms that an unrelated account is rejected and the owner can change the coordinator. Because callback authorization follows the currently configured coordinator, a compromised or malicious owner could point it at a contract that fabricates callback words. This is a critical trust boundary, not a minor admin setting. Before real-value use, the owner key must be protected and the coordinator-migration policy independently reviewed. The user's current preference is a single founder wallet; this does not remove the risk of that key being compromised. No coordinator migration has been performed.
 
 ## What the tests do not prove
 
@@ -71,4 +71,4 @@ VRF does not decide what happens when a request never fulfills, a chain reorgani
 
 ## Not yet done
 
-This document does not mean the VRF consumer has been implemented, the Chainlink dependency pinned, a subscription created/funded, a consumer deployed/approved, or any randomness proof tested on Sepolia. Those are separate implementation and user-authorized network steps.
+The consumer foundation and pinned Chainlink dependency are implemented and locally tested. This document does not mean a subscription was created/funded, a consumer deployed/approved, or any randomness proof tested on Sepolia. Those are separate implementation and user-authorized network steps.
