@@ -18,11 +18,42 @@ library AureonGameTreasuryAccounting {
         uint256 operatingBuffer,
         uint256 pendingReallocation
     ) internal pure returns (uint256 remaining) {
+        return _subtractCommitments(
+            gameBalance, openExposure, outstandingObligations, 0, operatingBuffer, pendingReallocation
+        );
+    }
+
+    /// @notice Principal-aware variant for architectures holding player stake principal in Game Treasury.
+    /// @dev Principal is a separate protected liability and is never treated as free house liquidity.
+    ///      Do not use this variant if the same principal is already excluded from gameBalance or escrowed elsewhere.
+    function availableBalanceWithPrincipal(
+        uint256 gameBalance,
+        uint256 openExposure,
+        uint256 outstandingObligations,
+        uint256 principalLiability,
+        uint256 operatingBuffer,
+        uint256 pendingReallocation
+    ) internal pure returns (uint256 remaining) {
+        return _subtractCommitments(
+            gameBalance, openExposure, outstandingObligations, principalLiability, operatingBuffer, pendingReallocation
+        );
+    }
+
+    function _subtractCommitments(
+        uint256 gameBalance,
+        uint256 openExposure,
+        uint256 outstandingObligations,
+        uint256 principalLiability,
+        uint256 operatingBuffer,
+        uint256 pendingReallocation
+    ) private pure returns (uint256 remaining) {
         remaining = gameBalance;
         if (openExposure >= remaining) return 0;
         remaining -= openExposure;
         if (outstandingObligations >= remaining) return 0;
         remaining -= outstandingObligations;
+        if (principalLiability >= remaining) return 0;
+        remaining -= principalLiability;
         if (operatingBuffer >= remaining) return 0;
         remaining -= operatingBuffer;
         if (pendingReallocation >= remaining) return 0;
@@ -38,14 +69,32 @@ library AureonGameTreasuryAccounting {
         uint256 operatingBuffer,
         uint256 pendingReallocation
     ) internal pure {
-        if (maximumPlayerOutflow == 0) revert ZeroExposure();
-        uint256 available = availableBalance(
-            gameBalance,
-            openExposure,
-            outstandingObligations,
-            operatingBuffer,
-            pendingReallocation
+        _validateExposure(
+            maximumPlayerOutflow,
+            availableBalance(gameBalance, openExposure, outstandingObligations, operatingBuffer, pendingReallocation)
         );
+    }
+
+    /// @notice Principal-aware exposure validation for Game Treasury custody architectures.
+    function validateExposureWithPrincipal(
+        uint256 maximumPlayerOutflow,
+        uint256 gameBalance,
+        uint256 openExposure,
+        uint256 outstandingObligations,
+        uint256 principalLiability,
+        uint256 operatingBuffer,
+        uint256 pendingReallocation
+    ) internal pure {
+        _validateExposure(
+            maximumPlayerOutflow,
+            availableBalanceWithPrincipal(
+                gameBalance, openExposure, outstandingObligations, principalLiability, operatingBuffer, pendingReallocation
+            )
+        );
+    }
+
+    function _validateExposure(uint256 maximumPlayerOutflow, uint256 available) private pure {
+        if (maximumPlayerOutflow == 0) revert ZeroExposure();
         if (maximumPlayerOutflow > available) {
             revert ExposureExceedsAvailable(maximumPlayerOutflow, available);
         }
