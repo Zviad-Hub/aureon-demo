@@ -202,6 +202,22 @@ describe("AUREON atomic player stake ingress", function () {
     expect((await game.roundPrincipal(roundId)).state).to.equal(1);
   });
 
+  it("keeps player principal protected after a zero-payable finalized result", async function () {
+    const { owner, player, game, vault, token, controller, roundId, stakeAmount } = await setup();
+    await token.connect(player).approve(await vault.getAddress(), stakeAmount);
+    await vault.connect(player).depositRoundStake(roundId, stakeAmount);
+
+    await controller.setRandomnessVerifier(owner.address, true);
+    await controller.finalizeRound(roundId, ethers.id("verified-randomness-zero-payable"));
+
+    // A zero-payable result is not, by itself, authority to consume or refund principal.
+    // Until an explicit allocation/refund transition exists, the full stake remains protected.
+    expect((await controller.getRound(roundId)).status).to.equal(4);
+    expect((await game.roundPrincipal(roundId)).state).to.equal(1);
+    expect(await game.totalHeldPrincipal()).to.equal(stakeAmount);
+    expect(await game.availableGameLiquidity()).to.equal(parse("1000"));
+  });
+
   it("rejects replayed deposits after the round is confirmed", async function () {
     const { player, vault, token, controller, roundId, stakeAmount } = await setup();
     await token.connect(player).approve(await vault.getAddress(), stakeAmount);
