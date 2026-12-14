@@ -177,8 +177,17 @@ describe("AUREON real-controller settlement end-to-end", function () {
     expect((await controller.totals())[1]).to.equal(0);
     expect(await token.balanceOf(await game.getAddress())).to.equal(parse("85"));
     expect(await game.totalHeldPrincipal()).to.equal(stake * 2n);
+    expect(await game.protectedPrincipalLiability()).to.equal(stake * 2n);
+    expect(await game.availableGameLiquidity()).to.equal(parse("65"));
+    // Game Treasury custody is fully partitioned: protected principal + free liquidity.
+    expect(await token.balanceOf(await game.getAddress())).to.equal(
+      (await game.protectedPrincipalLiability()) + (await game.availableGameLiquidity())
+    );
     expect(await token.balanceOf(await protection.getAddress())).to.equal(payout + secondPayout);
     expect(await protection.totalUnpaidLiability()).to.equal(payout + secondPayout);
+    expect(await protection.totalFunded()).to.equal(
+      (await protection.totalClaimed()) + (await protection.totalUnpaidLiability())
+    );
 
     const claimId = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(
       ["address", "bytes32"],
@@ -211,6 +220,10 @@ describe("AUREON real-controller settlement end-to-end", function () {
     expect(await token.balanceOf(secondPlayer.address)).to.equal(secondPlayerBeforeClaim + secondPayout);
     expect(await protection.totalUnpaidLiability()).to.equal(0);
     expect(await protection.totalClaimed()).to.equal(payout + secondPayout);
+    expect(await protection.totalFunded()).to.equal(
+      (await protection.totalClaimed()) + (await protection.totalUnpaidLiability())
+    );
+    expect(await token.balanceOf(await protection.getAddress())).to.equal(0);
     expect((await protection.claims(claimId)).claimed).to.equal(true);
     expect((await protection.claims(secondClaimId)).claimed).to.equal(true);
 
@@ -245,7 +258,11 @@ describe("AUREON real-controller settlement end-to-end", function () {
     expect(lossRound.payableAmount).to.equal(0);
     expect((await game.roundPrincipal(lossRoundId)).state).to.equal(1); // HELD
     expect(await game.totalHeldPrincipal()).to.equal(stake * 3n);
+    expect(await game.protectedPrincipalLiability()).to.equal(stake * 3n);
     expect(await game.availableGameLiquidity()).to.equal(parse("65"));
+    expect(await token.balanceOf(await game.getAddress())).to.equal(
+      (await game.protectedPrincipalLiability()) + (await game.availableGameLiquidity())
+    );
     const gameBalanceBeforeLossSettlement = await token.balanceOf(await game.getAddress());
     const protectionBalanceBeforeLossSettlement = await token.balanceOf(await protection.getAddress());
     await expect(vault.connect(outsider).fundPlayerSettlement(lossRoundId))
