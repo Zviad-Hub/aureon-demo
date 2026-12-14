@@ -14,11 +14,20 @@ contract AureonGameTreasuryAccountingHarness {
         uint256 pendingReallocation
     ) external pure returns (uint256) {
         return AureonGameTreasuryAccounting.availableBalance(
-            gameBalance,
-            openExposure,
-            outstandingObligations,
-            operatingBuffer,
-            pendingReallocation
+            gameBalance, openExposure, outstandingObligations, operatingBuffer, pendingReallocation
+        );
+    }
+
+    function availableBalanceWithPrincipal(
+        uint256 gameBalance,
+        uint256 openExposure,
+        uint256 outstandingObligations,
+        uint256 principalLiability,
+        uint256 operatingBuffer,
+        uint256 pendingReallocation
+    ) external pure returns (uint256) {
+        return AureonGameTreasuryAccounting.availableBalanceWithPrincipal(
+            gameBalance, openExposure, outstandingObligations, principalLiability, operatingBuffer, pendingReallocation
         );
     }
 
@@ -31,12 +40,22 @@ contract AureonGameTreasuryAccountingHarness {
         uint256 pendingReallocation
     ) external pure {
         AureonGameTreasuryAccounting.validateExposure(
-            maximumPlayerOutflow,
-            gameBalance,
-            openExposure,
-            outstandingObligations,
-            operatingBuffer,
-            pendingReallocation
+            maximumPlayerOutflow, gameBalance, openExposure, outstandingObligations, operatingBuffer, pendingReallocation
+        );
+    }
+
+    function validateExposureWithPrincipal(
+        uint256 maximumPlayerOutflow,
+        uint256 gameBalance,
+        uint256 openExposure,
+        uint256 outstandingObligations,
+        uint256 principalLiability,
+        uint256 operatingBuffer,
+        uint256 pendingReallocation
+    ) external pure {
+        AureonGameTreasuryAccounting.validateExposureWithPrincipal(
+            maximumPlayerOutflow, gameBalance, openExposure, outstandingObligations, principalLiability,
+            operatingBuffer, pendingReallocation
         );
     }
 
@@ -47,10 +66,7 @@ contract AureonGameTreasuryAccountingHarness {
         uint256 exactPayableAmount
     ) external pure returns (uint256, uint256) {
         return AureonGameTreasuryAccounting.moveToObligation(
-            openExposure,
-            outstandingObligations,
-            maximumPlayerOutflow,
-            exactPayableAmount
+            openExposure, outstandingObligations, maximumPlayerOutflow, exactPayableAmount
         );
     }
 }
