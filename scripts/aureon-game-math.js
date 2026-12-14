@@ -65,6 +65,8 @@ function analyzeFixedReelGame({ reels, stake, evaluate }) {
   let totalPlayerReturn = 0n;
   let maximumPlayerOutflow = 0n;
   let maximumPlayerReturn = 0n;
+  const totalPlayerOutflowBySource = new Map();
+  const maximumPlayerOutflowBySource = new Map();
   const stops = Array(5).fill(0);
 
   function visit(reelIndex) {
@@ -72,12 +74,28 @@ function analyzeFixedReelGame({ reels, stake, evaluate }) {
       const window = buildWindow(reels, stops);
       const result = evaluate(window, stops.slice());
       if (!result || typeof result !== "object") {
-        throw new TypeError("evaluate must return { playerReturn, playerOutflow }");
+        throw new TypeError("evaluate must return { playerReturn, playerOutflow, playerOutflowBySource }");
       }
       const playerReturn = asNonNegativeBigInt(result.playerReturn, "playerReturn");
       const playerOutflow = asNonNegativeBigInt(result.playerOutflow, "playerOutflow");
       if (playerOutflow < playerReturn) {
         throw new RangeError("playerOutflow cannot be less than playerReturn");
+      }
+      if (!result.playerOutflowBySource || typeof result.playerOutflowBySource !== "object" || Array.isArray(result.playerOutflowBySource)) {
+        throw new TypeError("evaluate must return playerOutflowBySource as a source-to-bigint object");
+      }
+      const sourceEntries = Object.entries(result.playerOutflowBySource);
+      let sourceTotal = 0n;
+      for (const [source, amount] of sourceEntries) {
+        if (!source.trim()) throw new TypeError("outflow source names must be non-empty");
+        sourceTotal += asNonNegativeBigInt(amount, "playerOutflowBySource[" + source + "]");
+        const prior = totalPlayerOutflowBySource.get(source) || 0n;
+        totalPlayerOutflowBySource.set(source, prior + amount);
+        const priorMax = maximumPlayerOutflowBySource.get(source) || 0n;
+        if (amount > priorMax) maximumPlayerOutflowBySource.set(source, amount);
+      }
+      if (sourceTotal !== playerOutflow) {
+        throw new RangeError("playerOutflowBySource amounts must sum exactly to playerOutflow");
       }
       outcomeCount += 1n;
       totalPlayerReturn += playerReturn;
@@ -101,12 +119,16 @@ function analyzeFixedReelGame({ reels, stake, evaluate }) {
     totalPlayerReturn,
     maximumPlayerReturn,
     maximumPlayerOutflow,
+    totalPlayerOutflowBySource: Object.freeze(Object.fromEntries(totalPlayerOutflowBySource)),
+    maximumPlayerOutflowBySource: Object.freeze(Object.fromEntries(maximumPlayerOutflowBySource)),
     rtpNumerator: totalPlayerReturn / divisor,
     rtpDenominator: denominator / divisor,
     rtpDefinition: "sum of evaluator playerReturn over equally likely stop tuples / (stake × outcome count)",
     limitations: Object.freeze([
       "Assumes independent, uniformly selected stop positions on each reel.",
-      "Evaluator must include every deterministic base-game rule and return exact integer base units.",
+      "Evaluator must include every deterministic rule represented in the enumerated outcome space and return exact integer base units.",
+      "Source breakdown is mandatory and must sum exactly to total player outflow; per-source maxima are reported independently.",
+      "Random feature branches require a separately enumerated finite outcome space with explicit probabilities; they are not implied by base-reel enumeration.",
       "Does not model additional random feature steps, progressive jackpots, stake custody, refunds, or Treasury funding unless the evaluator explicitly represents their finite outcomes.",
       "Exhaustive enumeration may be computationally infeasible for production-length strips; any optimized equivalent needs independent proof and tests.",
       "This is an analysis utility, not a production payout engine or randomness verifier."
