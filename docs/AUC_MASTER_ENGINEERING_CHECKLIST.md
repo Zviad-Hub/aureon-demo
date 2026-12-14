@@ -82,4 +82,4 @@ This is the working engineering checklist. “Completed” means the repository 
 
 ## G. Current next step
 
-Implement and test the isolated Game Treasury accounting core, while keeping stake custody, randomness, payout and all token transfers disabled. Once this is tested, resolve the blockers in section C before connecting external custody or proof systems.
+Implement and test the isolated Game Treasury accounting core only after the stake-custody and proof-verifier authority boundaries are concretely specified. Until then, preserve the locked shell and keep stake custody, randomness, payout and all token transfers disabled. Once this is tested, resolve the blockers in section C before connecting external custody or proof systems.
