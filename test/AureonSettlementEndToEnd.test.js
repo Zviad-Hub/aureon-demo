@@ -9,7 +9,7 @@ describe("AUREON real-controller settlement end-to-end", function () {
   const protocolHash = ethers.id("AUREON_E2E_PROTOCOL_V1");
 
   it("opens, funds, finalizes and pays a round through the real Controller, Game Treasury, Vault and Protection Reserve", async function () {
-    const [owner, player, outsider] = await ethers.getSigners();
+    const [owner, player, secondPlayer, outsider] = await ethers.getSigners();
 
     const Segment = async (name) => {
       const Factory = await ethers.getContractFactory(name);
@@ -103,52 +103,95 @@ describe("AUREON real-controller settlement end-to-end", function () {
     expect((await controller.getRound(roundId)).status).to.equal(1);
     expect(await game.availableGameLiquidity()).to.equal(parse("100"));
 
+    // A second player's round is opened and staked before either payout is finalized.
+    // This keeps both rounds outstanding at the same time and proves their reservations do not collide.
+    const secondRoundId = ethers.id("AUREON_E2E_ROUND_2");
+    const secondPlayerRef = ethers.id("AUREON_E2E_PLAYER_2");
+    await controller.openRound({
+      roundId: secondRoundId,
+      gameId,
+      gameVersion: 1,
+      playerRef: secondPlayerRef,
+      playerWallet: secondPlayer.address,
+      protocolHash,
+      stakeAmount: stake,
+      config
+    });
+
     await token.connect(player).approve(await vault.getAddress(), stake);
     await vault.connect(player).depositRoundStake(roundId, stake);
+    await token.connect(secondPlayer).approve(await vault.getAddress(), stake);
+    await vault.connect(secondPlayer).depositRoundStake(secondRoundId, stake);
 
     expect((await controller.getRound(roundId)).status).to.equal(2);
+    expect((await controller.getRound(secondRoundId)).status).to.equal(2);
     expect((await game.roundPrincipal(roundId)).amount).to.equal(stake);
-    expect(await game.totalHeldPrincipal()).to.equal(stake);
+    expect((await game.roundPrincipal(secondRoundId)).amount).to.equal(stake);
+    expect(await game.totalHeldPrincipal()).to.equal(stake * 2n);
     expect(await game.availableGameLiquidity()).to.equal(parse("100"));
 
     await adapter.setPayableAmount(payout);
     await controller.finalizeRound(roundId, ethers.id("AUREON_E2E_VERIFIED_RANDOMNESS"));
+    const secondPayout = parse("20");
+    await adapter.setPayableAmount(secondPayout);
+    await controller.finalizeRound(secondRoundId, ethers.id("AUREON_E2E_VERIFIED_RANDOMNESS_2"));
 
     const finalized = await controller.getRound(roundId);
+    const secondFinalized = await controller.getRound(secondRoundId);
     expect(finalized.status).to.equal(3);
     expect(finalized.payableAmount).to.equal(payout);
-    expect((await controller.totals())[1]).to.equal(payout);
+    expect(secondFinalized.status).to.equal(3);
+    expect(secondFinalized.payableAmount).to.equal(secondPayout);
+    expect((await controller.totals())[1]).to.equal(payout + secondPayout);
 
+    // Any caller may trigger either fixed-destination payout; each round funds its own claim.
     await vault.connect(outsider).fundPlayerSettlement(roundId);
+    await vault.connect(outsider).fundPlayerSettlement(secondRoundId);
 
     expect((await controller.getRound(roundId)).status).to.equal(6);
+    expect((await controller.getRound(secondRoundId)).status).to.equal(6);
     expect((await controller.totals())[1]).to.equal(0);
-    expect(await token.balanceOf(await game.getAddress())).to.equal(parse("95"));
-    expect(await game.totalHeldPrincipal()).to.equal(stake);
-    expect(await token.balanceOf(await protection.getAddress())).to.equal(payout);
-    expect(await protection.totalUnpaidLiability()).to.equal(payout);
+    expect(await token.balanceOf(await game.getAddress())).to.equal(parse("85"));
+    expect(await game.totalHeldPrincipal()).to.equal(stake * 2n);
+    expect(await token.balanceOf(await protection.getAddress())).to.equal(payout + secondPayout);
+    expect(await protection.totalUnpaidLiability()).to.equal(payout + secondPayout);
 
     const claimId = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(
       ["address", "bytes32"],
       [await vault.getAddress(), roundId]
     ));
+    const secondClaimId = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(
+      ["address", "bytes32"],
+      [await vault.getAddress(), secondRoundId]
+    ));
     const claim = await protection.claims(claimId);
+    const secondClaim = await protection.claims(secondClaimId);
     expect(claim.playerRef).to.equal(playerRef);
     expect(claim.boundWallet).to.equal(player.address);
     expect(claim.roundId).to.equal(roundId);
     expect(claim.rulesVersion).to.equal(rulesHash);
     expect(claim.grossFunded).to.equal(payout);
     expect(claim.claimed).to.equal(false);
+    expect(secondClaim.playerRef).to.equal(secondPlayerRef);
+    expect(secondClaim.boundWallet).to.equal(secondPlayer.address);
+    expect(secondClaim.roundId).to.equal(secondRoundId);
+    expect(secondClaim.rulesVersion).to.equal(rulesHash);
+    expect(secondClaim.grossFunded).to.equal(secondPayout);
+    expect(secondClaim.claimed).to.equal(false);
 
     const playerBeforeClaim = await token.balanceOf(player.address);
+    const secondPlayerBeforeClaim = await token.balanceOf(secondPlayer.address);
     await protection.connect(player).claim(claimId);
+    await protection.connect(secondPlayer).claim(secondClaimId);
     expect(await token.balanceOf(player.address)).to.equal(playerBeforeClaim + payout);
+    expect(await token.balanceOf(secondPlayer.address)).to.equal(secondPlayerBeforeClaim + secondPayout);
     expect(await protection.totalUnpaidLiability()).to.equal(0);
-    expect(await protection.totalClaimed()).to.equal(payout);
+    expect(await protection.totalClaimed()).to.equal(payout + secondPayout);
     expect((await protection.claims(claimId)).claimed).to.equal(true);
+    expect((await protection.claims(secondClaimId)).claimed).to.equal(true);
 
     await expect(protection.connect(outsider).claim(claimId))
       .to.be.revertedWithCustomError(protection, "AlreadyClaimed");
-    expect(await game.totalHeldPrincipal()).to.equal(stake);
+    expect(await game.totalHeldPrincipal()).to.equal(stake * 2n);
   });
 });
