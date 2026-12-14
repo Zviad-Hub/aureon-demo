@@ -7,6 +7,7 @@ Status: deliberately not implemented. The current contracts protect player stake
 - The Vault forwards the exact stake to Game Treasury and the controller confirms the stake atomically.
 - `AureonGameTreasury.recordStakePrincipal` records the player reference, frozen wallet, amount and `HELD` state.
 - `availableGameLiquidity` subtracts `HELD + ALLOCATED + REFUNDABLE` principal from the Game Treasury token balance. It fails closed if those protected amounts are not fully backed.
+- The same aggregate `protectedPrincipalLiability()` calculation is now reused when accepting another stake and when releasing a finalized payout, so future `ALLOCATED` or `REFUNDABLE` liabilities cannot be accidentally omitted from those backing checks.
 - The positive winnings route uses free Game Treasury liquidity and leaves every principal subledger balance untouched.
 - A zero-payable result changes the Controller round to `LOSS_FINALIZED`, but it does not change the principal record.
 - There is no current Game Treasury function that moves a `HELD` principal record to `ALLOCATED`, `REFUNDABLE` or `REFUNDED`. No normal-loss principal is currently counted as free liquidity or company revenue.
