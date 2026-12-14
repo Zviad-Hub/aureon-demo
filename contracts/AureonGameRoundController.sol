@@ -40,6 +40,7 @@ contract AureonGameRoundController is Ownable {
 
     uint256 public operatingBuffer;
     uint256 public pendingReallocation;
+    address public stakeVault;
 
     error InvalidDependency();
     error UnauthorizedOperator();
@@ -47,11 +48,14 @@ contract AureonGameRoundController is Ownable {
     error UnauthorizedRandomnessVerifier();
     error InvalidConfiguration();
     error InvalidRandomness();
+    error StakeVaultAlreadyConfigured();
+    error UnauthorizedStakeVault();
 
     event OperatorSet(address indexed account, bool enabled);
     event CustodyVerifierSet(address indexed account, bool enabled);
     event RandomnessVerifierSet(address indexed account, bool enabled);
     event RiskPolicySet(uint256 operatingBuffer, uint256 pendingReallocation);
+    event StakeVaultConfigured(address indexed vault);
     event ControllerRoundOpened(bytes32 indexed roundId, bytes32 indexed gameId, uint32 indexed gameVersion, address adapter, uint256 stakeAmount, uint256 maximumPlayerOutflow);
     event ControllerRoundResult(bytes32 indexed roundId, bytes32 resultDigest, uint256 exactPlayerPayable);
 
@@ -94,6 +98,14 @@ contract AureonGameRoundController is Ownable {
         if (account == address(0)) revert InvalidDependency();
         randomnessVerifiers[account] = enabled;
         emit RandomnessVerifierSet(account, enabled);
+    }
+
+    /// @notice One-time binding to the Vault that will atomically receive and forward player stakes.
+    function configureStakeVault(address vault) external onlyOwner {
+        if (stakeVault != address(0)) revert StakeVaultAlreadyConfigured();
+        if (vault == address(0) || vault.code.length == 0) revert InvalidDependency();
+        stakeVault = vault;
+        emit StakeVaultConfigured(vault);
     }
 
     function setRiskPolicy(uint256 buffer, uint256 pending) external onlyOwner {
@@ -141,6 +153,24 @@ contract AureonGameRoundController is Ownable {
     /// @dev This role must not be an ordinary game client or an untrusted backend.
     function confirmStake(bytes32 roundId, uint256 exactStakeAmount) external onlyCustodyVerifier {
         ledger.confirmStake(roundId, exactStakeAmount);
+    }
+
+    /// @notice Called only by the one-time configured Vault after exact token ingress and treasury principal receipt.
+    /// @dev The Vault must call this in the same transaction as both token transfers and principal recording.
+    function confirmStakeFromVault(bytes32 roundId, uint256 exactStakeAmount) external {
+        if (msg.sender != stakeVault || stakeVault == address(0)) revert UnauthorizedStakeVault();
+        ledger.confirmStake(roundId, exactStakeAmount);
+    }
+
+    /// @notice Returns the immutable player and stake terms the Vault must verify before accepting a deposit.
+    function getStakeTerms(bytes32 roundId) external view returns (
+        bytes32 playerRef,
+        address playerWallet,
+        uint256 stakeAmount,
+        AureonGameRoundLedger.Status status
+    ) {
+        AureonGameRoundLedger.Round memory round = ledger.getRound(roundId);
+        return (round.playerRef, round.playerWallet, round.stakeAmount, round.status);
     }
 
     /// @notice Uses the pinned adapter/config after the configured randomness verifier authorizes finality.
