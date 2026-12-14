@@ -1,0 +1,49 @@
+# AUREON randomness verification — VRF v2.5 integration design
+
+Status: design decision and implementation checklist. No VRF package, coordinator, subscription, or production randomness authority is configured yet.
+
+## Decision
+
+Use Chainlink VRF v2.5 subscription mode for the first Sepolia integration. Do not build on VRF v1 or v2. Chainlink documents v2.5 as the current path and states that v1/v2 shut down in November 2026. The v2.5 coordinator verifies the cryptographic proof on-chain before it calls the consumer callback.
+
+Official references:
+- Getting started: https://docs.chain.link/vrf/v2-5/getting-started
+- Subscription flow: https://docs.chain.link/vrf/v2-5/overview/subscription
+- Supported networks: https://docs.chain.link/vrf/v2-5/supported-networks
+
+## Intended trust boundary
+
+The existing `AureonGameRoundController.randomnessVerifiers` role is only an authorization gate. It does not verify a VRF proof. The production integration must grant this role only to one dedicated VRF consumer contract, never to a human EOA or game operator.
+
+The VRF coordinator verifies the proof. The AUREON consumer must then bind the verified random word to exactly one previously requested, stake-confirmed round and call the Controller with the derived seed. No admin-set seed, alternate randomness source, retry with a new seed, or caller-supplied outcome is permitted.
+
+## Request lifecycle
+
+1. A round is opened and the exact stake is received through the configured Vault. The Controller status must be `STAKE_CONFIRMED` (enum value 2).
+2. The VRF consumer reads the frozen round terms and adapter snapshot from the Controller. It rejects unknown rounds, any status other than 2, zero player/wallet/stake terms, and any round that already has a VRF request.
+3. The consumer calculates a commitment over chain ID, consumer address, round ID, player reference, frozen wallet, stake, game ID/version, adapter address/code hash, rules hash and configuration hash. It records the commitment and round-to-request mapping before returning from the request transaction.
+4. The consumer requests exactly one random word from the configured VRF v2.5 subscription. Coordinator, key hash, subscription ID, callback gas limit and confirmation count must be network-specific deployment configuration, checked against Chainlink's supported-network page. Sepolia's documented minimum request confirmation is 3; AUREON's initial test profile should use at least 12 unless current coordinator limits or a reviewed operational decision require otherwise.
+5. `fulfillRandomWords` accepts callbacks only through `VRFConsumerBaseV2Plus`. It verifies the request ID is known, not already fulfilled, and still bound to the same round commitment. It stores the word and emits an event. It should do minimal work and must not call the game adapter or Controller inside the oracle callback.
+6. A permissionless `finalizeFromVrf(requestId)` reads the stored word, derives a nonzero seed bound to the request ID, round ID and commitment, and calls `Controller.finalizeRound(roundId, seed)`. The consumer is the only Controller randomness verifier. The seed is marked consumed only after the Controller call succeeds; a failed finalization can be retried with the same stored word, never a replacement word.
+7. The Controller resolves the same pinned adapter/configuration and freezes the deterministic outcome and exact payable amount. Existing atomic settlement funding then handles a positive payable.
+
+## Required invariants and tests
+
+- Only a stake-confirmed round can request randomness.
+- At most one request exists per round; a request ID maps to exactly one round.
+- Unknown, duplicate, mismatched, replayed or late callbacks cannot alter another round.
+- Only the configured VRF coordinator can reach the callback (enforced by Chainlink base contract).
+- Callback stores the word only; it cannot move funds, choose a recipient, set a payout, or bypass the Controller.
+- Anyone may trigger finalization after fulfillment, but only the consumer can call the Controller verifier-only method.
+- Failed adapter/controller finalization preserves the same word and allows only an idempotent retry; no new randomness request is possible for that round.
+- A request that never fulfills remains unresolved. Do not silently substitute blockhash, owner-provided randomness, a new VRF request, or a manual result.
+- Pausing new requests must not erase or mutate pending requests or fulfilled words.
+- Tests must cover callback spoofing, unknown request IDs, duplicate callback, request replay, round/request cross-wiring, changed round terms, failed finalization retry, and two concurrent requests fulfilled/finalized out of order.
+
+## Outstanding policy gate
+
+VRF does not decide what happens when a request never fulfills, a chain reorganization affects the request transaction, or a round remains unresolved for an extended period. A separately reviewed timeout/dispute/refund policy is required before real-value play. The user's earlier 12-confirmation preference for Sepolia deposits is not itself a complete game randomness or dispute policy.
+
+## Not yet done
+
+This document does not mean the VRF consumer has been implemented, the Chainlink dependency pinned, a subscription created/funded, a consumer deployed/approved, or any randomness proof tested on Sepolia. Those are separate implementation and user-authorized network steps.
