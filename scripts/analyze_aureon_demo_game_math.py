@@ -48,10 +48,10 @@ def row_multiplier(row):
 
 def exact_row_distribution():
     # Mirrors secureRandomIndex(10_000) < 550, then secureRandomIndex(6).
-    # It models the exact modulo mapping assuming a uniform Uint32 source.
-    threshold_probabilities = modulo_index_probabilities(10_000)
+    # Both bounded draws use rejection sampling and are exactly uniform.
+    threshold_probabilities = uniform_index_probabilities(10_000)
     joker_probability = sum(threshold_probabilities[:550])
-    six_way_probabilities = modulo_index_probabilities(6)
+    six_way_probabilities = uniform_index_probabilities(6)
 
     symbol_probabilities = {"joker": joker_probability}
     for i, symbol in enumerate(SYMBOLS[:-1]):
@@ -91,8 +91,11 @@ def main():
         multiplier * probability for multiplier, probability in distribution.items()
     )
     maximum_multiplier = max(distribution)
+    assert joker_probability == Fraction(11, 200)
+    assert expected_multiplier == Fraction(2583665170437, 3200000000000)
+    assert maximum_multiplier == Fraction(156, 5)
 
-    print("Legacy DEMO_AUC exact finite-outcome audit (not AUC-approved)")
+    print("AUREON 5x3 DEMO slot exact finite-outcome audit (not AUC-approved)")
     print(f"five-cell row states: {len(SYMBOLS) ** 5}")
     print(f"distinct row payout multipliers: {len(distribution)}")
     print(f"exact Joker probability: {joker_probability} ({float(joker_probability):.12%})")
