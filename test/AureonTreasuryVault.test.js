@@ -141,8 +141,14 @@ describe("AureonTreasuryVault", function () {
     await ethers.provider.send("evm_increaseTime", [48 * 60 * 60]);
     await ethers.provider.send("evm_mine", []);
 
+    const vaultBefore = await token.balanceOf(await vault.getAddress());
+    const gameBefore = await token.balanceOf(await game.getAddress());
     await vault.executeRequest(1);
-    expect(await token.balanceOf(await game.getAddress())).to.equal(parse("1000"));
+    const vaultAfter = await token.balanceOf(await vault.getAddress());
+    const gameAfter = await token.balanceOf(await game.getAddress());
+
+    expect(vaultBefore - vaultAfter).to.equal(parse("1000"));
+    expect(gameAfter - gameBefore).to.equal(parse("1000"));
     expect(await vault.segmentReleased(0)).to.equal(parse("1000"));
     expect(await vault.segmentBudgetRemaining(0)).to.equal(parse("59999000"));
   });
