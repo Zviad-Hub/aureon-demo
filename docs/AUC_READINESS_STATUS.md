@@ -18,6 +18,7 @@ Last verified: 14 December 2026. This document separates implemented foundations
 - OKX console reproducible dependency lockfile is now committed at `deployment-console/package-lock.json`; GitHub Actions generated it from the pinned manifest, then verified `npm ci`, console tests and production build in [lockfile workflow run #1](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49159822117).
 - The OKX console dependency tree pins `@stablelib/ed25519@2.1.0` to address the reported signature-malleability advisory; [lockfile/security workflow run](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49160075983) verified `npm ci`, all 8 console tests, production build and an npm audit with **0 known advisories**.
 
+- [Automatic player withdrawal implementation plan](./AUC_AUTOMATIC_PLAYER_WITHDRAWAL_IMPLEMENTATION_PLAN.md) defines the no-founder-approval policy, the dedicated atomic Game Treasury → Vault → Player Protection funding dependency, liability invariants and claim tests. Design only; no payout path is implemented.
 - [Automatic player withdrawal authorization policy](./AUC_PLAYER_CLAIM_AUTHORIZATION.md) records that ordinary finalized and funded player claims must not require founder OKX approval or routine admin approval. The bounded claim signer and payout contract remain design-only and are not implemented.
 
 ## Implemented and automatically verified
