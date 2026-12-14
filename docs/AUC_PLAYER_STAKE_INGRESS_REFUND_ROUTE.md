@@ -103,3 +103,16 @@ These values and transitions must be frozen before writing settlement code. In p
 ## Hard stop
 
 Until ingress, principal allocation, refunds, randomness proof/finality, settlement and fee arithmetic are implemented and independently reviewed, this remains a Sepolia test foundation only. Do not enable real-value wagering.
+
+## Implementation status update — 2026-12-14
+
+The ingress portions described above are now implemented on `token/auc-sepolia-foundation`:
+
+- Controller has one-time Vault binding, frozen stake-term reads and Vault-only confirmation; legacy verifier-only confirmation is disabled.
+- Game Treasury records one immutable principal receipt per round, only from the configured Vault.
+- Vault performs exact-allowance, exact-balance-delta player ingress and forwards the stake to Game Treasury in the same transaction as principal recording and round confirmation.
+- Game Treasury exposes `availableGameLiquidity()`, which conservatively excludes HELD, ALLOCATED and REFUNDABLE principal and fails closed if the protected principal amount is not backed.
+- Round opening uses this free-liquidity value before reserving maximum player outflow.
+- The contract and foundation GitHub Actions workflows both passed for code commit `1d19ebddd160cf120999fff61a1877a0a25770dd`. The checklist documentation was then updated in a docs-only commit.
+
+Still NOT implemented: any principal allocation transition, terminal `VOID_REFUNDABLE` transition, player principal refund transfer, normal-loss accounting, randomness proof verification, or winnings payout. The unresolved policy gates above remain hard stops; this update does not authorize deployment or real-value play.
