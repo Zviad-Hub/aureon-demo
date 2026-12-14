@@ -95,8 +95,11 @@ describe("AUREON game config validator", () => {
       maximumExposureArtifactHash: "0x" + "a".repeat(64),
       independentReproduction: true
     };
-    assert.equal(validateGameConfig(input, evidence).releaseReady, true);
+    const approvedShape = validateGameConfig(input, evidence);
+    assert.equal(approvedShape.releaseEvidenceComplete, true);
+    assert.equal(approvedShape.releaseReady, false);
     evidence.configHash = "0x" + "b".repeat(64);
+    assert.equal(validateGameConfig(input, evidence).releaseEvidenceComplete, false);
     assert.equal(validateGameConfig(input, evidence).releaseReady, false);
   });
 
