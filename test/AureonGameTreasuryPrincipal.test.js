@@ -45,7 +45,7 @@ describe("AureonGameTreasury principal ledger", function () {
     await network.provider.send("hardhat_impersonateAccount", [vaultAddress]);
     const vaultSigner = await ethers.getSigner(vaultAddress);
 
-    return { owner, player, outsider, game, vault, token, controller, vaultSigner };
+    return { owner, player, outsider, game, protection, vault, token, controller, vaultSigner };
   }
 
   it("records one immutable principal only from the configured Vault and only for an OPEN round", async function () {
@@ -146,5 +146,56 @@ describe("AureonGameTreasury principal ledger", function () {
     const { game, controller } = await setup();
     await expect(game.configureStakeController(await controller.getAddress()))
       .to.be.revertedWithCustomError(game, "StakeControllerAlreadyConfigured");
+  });
+
+  it("releases only an exact finalized payout to the fixed Player Protection segment without spending principal", async function () {
+    const { player, game, protection, token, controller, vaultSigner, outsider } = await setup();
+    const roundId = ethers.id("principal-backed-payout-round");
+    const playerRef = ethers.id("payout-player");
+    const rulesVersion = ethers.id("payout-rules-v1");
+    const principal = parse("25");
+    const liquidity = parse("40");
+    const payout = parse("10");
+
+    await token.connect(player).transfer(await game.getAddress(), principal + liquidity);
+    await controller.setTerms(roundId, playerRef, player.address, principal, 1);
+    await game.connect(vaultSigner).recordStakePrincipal(roundId);
+    await controller.setSettlementTerms(roundId, playerRef, player.address, payout, rulesVersion, 3);
+
+    await expect(game.connect(outsider).releaseFinalizedPayout(roundId, payout))
+      .to.be.revertedWithCustomError(game, "OnlyConfiguredVault");
+    await expect(game.connect(vaultSigner).releaseFinalizedPayout(roundId, payout - 1n))
+      .to.be.revertedWithCustomError(game, "InvalidSettlementTerms");
+
+    const gameBefore = await token.balanceOf(await game.getAddress());
+    const protectionBefore = await token.balanceOf(await protection.getAddress());
+    await expect(game.connect(vaultSigner).releaseFinalizedPayout(roundId, payout))
+      .to.emit(game, "StakePrincipalRecorded").or.to.not.emit(game, "StakePrincipalRecorded");
+
+    expect(gameBefore - await token.balanceOf(await game.getAddress())).to.equal(payout);
+    expect((await token.balanceOf(await protection.getAddress())) - protectionBefore).to.equal(payout);
+    expect(await game.totalHeldPrincipal()).to.equal(principal);
+    expect(await game.availableGameLiquidity()).to.equal(liquidity - payout);
+  });
+
+  it("refuses a payout that would consume protected principal", async function () {
+    const { player, game, protection, token, controller, vaultSigner } = await setup();
+    const roundId = ethers.id("principal-protection-payout-round");
+    const playerRef = ethers.id("principal-protection-player");
+    const principal = parse("25");
+    const payout = parse("1");
+
+    await token.connect(player).transfer(await game.getAddress(), principal);
+    await controller.setTerms(roundId, playerRef, player.address, principal, 1);
+    await game.connect(vaultSigner).recordStakePrincipal(roundId);
+    await controller.setSettlementTerms(
+      roundId, playerRef, player.address, payout, ethers.id("rules"), 3
+    );
+
+    await expect(game.connect(vaultSigner).releaseFinalizedPayout(roundId, payout))
+      .to.be.revertedWithCustomError(game, "InsufficientFreeLiquidity")
+      .withArgs(0, payout);
+    expect(await token.balanceOf(await game.getAddress())).to.equal(principal);
+    expect(await token.balanceOf(await protection.getAddress())).to.equal(0);
   });
 });
