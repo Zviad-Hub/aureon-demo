@@ -35,6 +35,12 @@ The additive migration:
 
 The migration does not rewrite existing account balances or existing claim rows.
 
+## Deployed Edge Function is a separate release
+
+The live `hyper-function` is currently version 23. Its deployed source still uses modulo-based bounded random selection and floating-point slot payout calculation. The branch contains the newer rejection-sampling and integer-payout fixes, but those changes have **not** been deployed to the live Edge Function.
+
+The treasure SQL migration keeps the same RPC names and argument signatures, so the SQL migration and Edge Function release can be staged separately. Applying this SQL migration alone will not update the live slot RNG or payout arithmetic. Treat the Edge Function update as a separate, tested deployment with its own explicit release approval.
+
 ## Migration-history drift — do not blanket-push yet
 
 The live `supabase_migrations.schema_migrations` table currently contains 11 entries. The repository currently contains 29 SQL migration files. Several existing schema objects are present in the live database without a corresponding entry in that history table.
