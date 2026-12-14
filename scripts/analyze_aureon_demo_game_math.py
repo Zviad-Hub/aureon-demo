@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exact finite-outcome audit of the legacy DEMO_AUC server game.
+"""Exact finite-outcome audit of the current AUREON 5x3 demo slot server game.
 
 Uses only the Python standard library. This is an analysis tool, not production
 randomness, payout, contract, or AUC game code.
@@ -16,8 +16,6 @@ PAYOUTS = {
     "coin": Fraction(195, 100),
     "star": Fraction(13, 10),
 }
-UINT32 = 1 << 32
-
 
 def uniform_index_probabilities(maximum: int):
     if not isinstance(maximum, int) or maximum <= 0:
