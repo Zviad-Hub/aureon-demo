@@ -10,6 +10,7 @@ This document consolidates the boundary between Game Treasury and Player Protect
 - `AUC_PLAYER_PROTECTION_LIABILITY_ACCOUNTING.md`
 - `AUC_PLAYER_LIABILITY_STATE_MACHINE.md`
 - `AUC_PLAYER_CLAIM_AUTHORIZATION.md`
+- `AUC_SOLIDITY_ATOMIC_FUNDING_INTERFACE_DRAFT.md`
 
 ## 1. One-sentence responsibility split
 
