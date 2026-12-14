@@ -9,7 +9,9 @@
     "verify:sepolia": "node scripts/verify-sepolia.js",
     "test:game-math": "node --test test/aureon-game-math.test.js",
     "test:math": "node --test test/aureon-game-math.test.js test/aureon-finite-outcomes.test.js",
-    "test:round-model": "node --test test/aureon-round-ledger-model.test.js"
+    "test:round-model": "node --test test/aureon-round-ledger-model.test.js",
+    "test:config": "node --test test/aureon-config-validation.test.js",
+    "test:math-and-config": "node --test test/aureon-game-math.test.js test/aureon-finite-outcomes.test.js test/aureon-config-validation.test.js"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-chai-matchers": "2.0.8",
