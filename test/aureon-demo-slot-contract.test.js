@@ -63,12 +63,12 @@ describe("AUREON demo slot source contract", () => {
   });
 
   it("keeps the exact RTP audit probability model aligned with server randomness", () => {
-    assert.match(edge, /secureRandomIndex\\(10_000\\) < 550/);
-    assert.match(edge, /GAME_SYMBOLS\\[secureRandomIndex\\(6\\)\\]/);
-    assert.match(mathAudit, /uniform_index_probabilities\\(10_000\\)/);
-    assert.match(mathAudit, /uniform_index_probabilities\\(6\\)/);
-    assert.match(mathAudit, /Fraction\\(11, 200\\)/);
-    assert.match(mathAudit, /Fraction\\(2583665170437, 3200000000000\\)/);
+    assert.match(edge, /secureRandomIndex\(10_000\) < 550/);
+    assert.match(edge, /GAME_SYMBOLS\[secureRandomIndex\(6\)\]/);
+    assert.match(mathAudit, /uniform_index_probabilities\(10_000\)/);
+    assert.match(mathAudit, /uniform_index_probabilities\(6\)/);
+    assert.match(mathAudit, /Fraction\(11, 200\)/);
+    assert.match(mathAudit, /Fraction\(2583665170437, 3200000000000\)/);
     assert.doesNotMatch(mathAudit, /modulo_index_probabilities/);
   });
 
