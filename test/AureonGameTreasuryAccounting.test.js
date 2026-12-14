@@ -1,0 +1,67 @@
+const { expect } = require("chai");
+const { ethers } = require("hardhat");
+
+describe("AUREON Game Treasury accounting primitives", function () {
+  async function deployHarness() {
+    const Factory = await ethers.getContractFactory("AureonGameTreasuryAccountingHarness");
+    const harness = await Factory.deploy();
+    await harness.waitForDeployment();
+    return harness;
+  }
+
+  it("subtracts every protected commitment from the actual Game Treasury balance", async function () {
+    const h = await deployHarness();
+    expect(await h.availableBalance(1000, 100, 200, 50, 25)).to.equal(625);
+  });
+
+  it("saturates at zero when commitments exhaust or exceed the balance", async function () {
+    const h = await deployHarness();
+    expect(await h.availableBalance(100, 40, 30, 20, 10)).to.equal(0);
+    expect(await h.availableBalance(100, 101, 0, 0, 0)).to.equal(0);
+    expect(await h.availableBalance(100, 20, 200, 0, 0)).to.equal(0);
+  });
+
+  it("validates a positive exposure that fits the available balance", async function () {
+    const h = await deployHarness();
+    await expect(h.validateExposure(625, 1000, 100, 200, 50, 25)).to.not.be.reverted;
+  });
+
+  it("rejects zero exposure and any amount above available balance", async function () {
+    const h = await deployHarness();
+    await expect(h.validateExposure(0, 1000, 0, 0, 0, 0))
+      .to.be.revertedWithCustomError(h, "ZeroExposure");
+    await expect(h.validateExposure(626, 1000, 100, 200, 50, 25))
+      .to.be.revertedWithCustomError(h, "ExposureExceedsAvailable")
+      .withArgs(626, 625);
+  });
+
+  it("moves the exact finalized payable from open exposure into outstanding obligations", async function () {
+    const h = await deployHarness();
+    const [newExposure, newObligations] = await h.moveToObligation(900, 70, 300, 225);
+    expect(newExposure).to.equal(600);
+    expect(newObligations).to.equal(295);
+  });
+
+  it("releases unused exposure on a zero-payable result without creating an obligation", async function () {
+    const h = await deployHarness();
+    const [newExposure, newObligations] = await h.moveToObligation(900, 70, 300, 0);
+    expect(newExposure).to.equal(600);
+    expect(newObligations).to.equal(70);
+  });
+
+  it("rejects missing reservation and payable amounts above the reserved maximum", async function () {
+    const h = await deployHarness();
+    await expect(h.moveToObligation(299, 70, 300, 1))
+      .to.be.revertedWithCustomError(h, "ReservedExposureTooSmall")
+      .withArgs(299, 300);
+    await expect(h.moveToObligation(900, 70, 300, 301))
+      .to.be.revertedWithCustomError(h, "PayableExceedsExposure")
+      .withArgs(301, 300);
+  });
+
+  it("uses checked arithmetic when adding a new outstanding obligation", async function () {
+    const h = await deployHarness();
+    const max = ethers.MaxUint256;
+    await expect(h.moveToObligation(10, max, 10, 1)).to.be.reverted;
+  });
+});
