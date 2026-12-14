@@ -96,3 +96,37 @@ This remains a test foundation only. No deployment, mint, live-value transfer or
 - The ledger test suite now explicitly rejects attempts to mark OPEN, STAKE_CONFIRMED, and LOSS_FINALIZED rounds as funded. It verifies that a zero-payable loss leaves both open exposure and outstanding obligations at zero. Both CI workflows passed on commit `895e5f02a194ad9d8128efd95516c10841e28a1a`.
 - The test-only adapter can now produce a controlled positive payable. Controller coverage verifies that a positive finalized payable moves from open exposure into the exact outstanding obligation and that free liquidity is reduced by that obligation, operating buffer and pending reallocation. Both CI workflows passed on commit `168244fd0ce862491948168fdf151b3ebe8b1a25`.
 - The configurable adapter is strictly a test fixture; it is not a production game adapter and is not evidence of VRF security or a funded player claim.
+
+
+## Atomic Game Treasury → Player Protection route: implementation boundary review — 2026-12-14
+
+### Verified current contract boundary
+
+- `AureonGameTreasury` currently accepts stake principal only through the configured Vault and records each round as `HELD`. It has no outbound token-transfer method. Its `availableGameLiquidity()` excludes `HELD`, `ALLOCATED`, and `REFUNDABLE` principal and fails closed if those principal balances are under-backed.
+- `AureonPlayerProtectionReserve` accepts claim records only from its fixed Vault. It checks that the reserve token balance backs all unpaid claims, then pays the full gross amount once to the wallet frozen in the claim. Both reserve and claimant token deltas must be exact.
+- `AureonGameRoundController` currently exposes round terms and records a finalized payable as an outstanding obligation, but it has no externally callable settlement-funding transition. The ledger's `markFunded` is an internal library transition and only accepts `RESULT_FINALIZED`.
+- `AureonTreasuryVault` currently has atomic stake ingress, but its ordinary segment-release requests are timelocked. Those requests are not suitable for round settlement and must not be repurposed as a payout route.
+
+### Required single-transaction sequence
+
+The future settlement entry point must be callable only by the configured trusted settlement executor (the Vault) and must perform, in this order, within one EVM transaction:
+
+1. Read the controller's frozen round terms and require status `RESULT_FINALIZED`, nonzero payable, and the exact player reference, wallet, round ID, rules version and payable amount.
+2. Derive a deterministic unique claim ID from the Vault address and round ID (or enforce an equally strong one-claim-per-round invariant); do not accept an arbitrary recipient or caller-selected amount.
+3. Ask the fixed Game Treasury to transfer exactly the finalized payable to the fixed Player Protection Reserve. Game Treasury must independently check the controller's finalized terms and that the round's principal remains separately protected. Verify exact source decrease and reserve increase.
+4. Have the fixed Player Protection Reserve record the claim for the frozen player wallet and exact gross amount. Its existing backing check must pass.
+5. Have the controller transition the same round from `RESULT_FINALIZED` to `SETTLEMENT_FUNDED`, removing exactly that payable from outstanding obligations. This transition must be callable only by the configured Vault and reject replay, mismatched amount, wrong round, and any non-finalized state.
+6. Emit one settlement event containing round ID, claim ID, player reference, wallet and exact amount.
+
+Any failure at any step must revert the token transfer, claim creation, and controller accounting update together. The player later claims from Player Protection; the claim path must continue to use the frozen wallet and exact full amount.
+
+### Non-negotiable safeguards for implementation and tests
+
+- No unlimited ERC-20 approval; prefer direct exact transfer from Game Treasury to the fixed reserve, or a one-transaction exact allowance that is reset to zero.
+- No user-supplied destination, no owner sweep, no arbitrary amount, no partial payout, no alternate route around Player Protection.
+- Verify exact token deltas at both ends. Fee-on-transfer, rebasing, or otherwise non-exact token behavior must revert.
+- Verify reserve backing after funding and before claim; a funded claim must never be recorded without actual token backing.
+- Verify replay protection and atomic rollback by deliberately forcing the reserve-record step and controller-finalization step to revert after the transfer is attempted.
+- Keep normal stake principal accounting separate. The current principal state is `HELD`; whether and when it becomes `ALLOCATED`, `REFUNDABLE`, or `REFUNDED` remains a separate policy decision. Do not treat a normal loss as permission to consume principal.
+- The controller's randomness-verifier role remains a trusted boundary, not proof verification. The settlement route must not be described as VRF-secure until independent proof and finality verification is implemented.
+- The current contracts do not yet satisfy this route. This section is a reviewed implementation specification, not a claim that payouts are operational.
