@@ -49,6 +49,7 @@ The token preparation work is being developed on the separate branch `token/auc-
 - [Vault pause and recovery gate specification](./docs/AUC_VAULT_RECOVERY_GATE_SPEC.md)
 - [Single-wallet Treasury ownership decision](./docs/AUC_SINGLE_WALLET_GOVERNANCE.md)
 - [Founder-controlled Treasury reallocation policy (48-hour / 10-minute Emergency)](./docs/AUC_FOUNDER_TREASURY_REALLOCATION_POLICY.md)
+- [Atomic Game Treasury → Vault → Player Protection funding interface](./docs/AUC_ATOMIC_GAME_TO_PLAYER_PROTECTION_FUNDING.md)
 - [Automatic player withdrawal implementation plan](./docs/AUC_AUTOMATIC_PLAYER_WITHDRAWAL_IMPLEMENTATION_PLAN.md)
 - [Player Protection claim authorization threat model](./docs/AUC_PLAYER_CLAIM_AUTHORIZATION.md)
 - [Player liability state machine and reconciliation specification](./docs/AUC_PLAYER_LIABILITY_STATE_MACHINE.md)
