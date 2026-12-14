@@ -36,7 +36,7 @@
 - If the winning run contains at least one Joker, the run multiplier is doubled.
 - At most one best run is paid per selected row.
 - Total stake is divided by the number of selected rows; row awards are summed.
-- Server floors the aggregate win to an integer demo-credit amount.
+- Server uses integer payout units (multiplier × 100) and floors the aggregate win with integer arithmetic to whole demo credits; it does not rely on floating-point line-stake multiplication.
 - No certified RTP, probability statement or approved AUC paytable exists.
 
 ## Exact RTP and exposure audit\n\nA reproducible exact finite-outcome analysis is recorded in [AUC-GAME-001-SLOT-RTP-AUDIT.md](AUC-GAME-001-SLOT-RTP-AUDIT.md). Under the current demo distribution and paytable, the unrounded expected gross return is approximately 80.7395%; whole-credit rounding across allowed stakes and one to three selected rows gives approximately 77.7166%–80.7395%. This is a demo-only result and is not an approved AUC RTP or the separate 93% player-pool policy.\n\n## Maximum demo round exposure
