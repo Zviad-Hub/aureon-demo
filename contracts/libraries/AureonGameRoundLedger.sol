@@ -21,6 +21,7 @@ library AureonGameRoundLedger {
     struct Round {
         bytes32 playerRef;
         address playerWallet;
+        uint256 stakeAmount;
         bytes32 protocolHash;
         AdapterSnapshot adapterSnapshot;
         uint256 maximumPlayerOutflow;
@@ -42,9 +43,10 @@ library AureonGameRoundLedger {
     error ExposureUnavailable(uint256 requested, uint256 available);
     error PayableExceedsExposure(uint256 payableAmount, uint256 maximumExposure);
     error FundingAmountMismatch(uint256 supplied, uint256 recorded);
+    error StakeAmountMismatch(uint256 supplied, uint256 expected);
 
     event RoundOpened(bytes32 indexed roundId, bytes32 indexed playerRef, address indexed playerWallet, uint256 maximumPlayerOutflow, bytes32 protocolHash);
-    event StakeConfirmed(bytes32 indexed roundId);
+    event StakeConfirmed(bytes32 indexed roundId, uint256 exactStakeAmount);
     event RoundFinalized(bytes32 indexed roundId, uint256 payableAmount, bool loss);
     event RoundCancelled(bytes32 indexed roundId);
     event SettlementFunded(bytes32 indexed roundId, uint256 amount);
@@ -65,6 +67,7 @@ library AureonGameRoundLedger {
         bytes32 roundId,
         bytes32 playerRef,
         address playerWallet,
+        uint256 stakeAmount,
         bytes32 protocolHash,
         AdapterSnapshot memory snapshot,
         uint256 maximumPlayerOutflow,
@@ -75,7 +78,7 @@ library AureonGameRoundLedger {
         if (roundId == bytes32(0)) revert InvalidRoundId();
         if (self.rounds[roundId].status != Status.NONE) revert DuplicateRound();
         if (
-            playerRef == bytes32(0) || playerWallet == address(0) || protocolHash == bytes32(0) ||
+            playerRef == bytes32(0) || playerWallet == address(0) || stakeAmount == 0 || protocolHash == bytes32(0) ||
             snapshot.gameId == bytes32(0) || snapshot.gameVersion == 0 || snapshot.adapter == address(0) ||
             snapshot.adapterCodeHash == bytes32(0) || snapshot.rulesHash == bytes32(0) ||
             snapshot.configurationHash == bytes32(0)
@@ -87,6 +90,7 @@ library AureonGameRoundLedger {
         self.rounds[roundId] = Round({
             playerRef: playerRef,
             playerWallet: playerWallet,
+            stakeAmount: stakeAmount,
             protocolHash: protocolHash,
             adapterSnapshot: snapshot,
             maximumPlayerOutflow: maximumPlayerOutflow,
@@ -97,10 +101,11 @@ library AureonGameRoundLedger {
         emit RoundOpened(roundId, playerRef, playerWallet, maximumPlayerOutflow, protocolHash);
     }
 
-    function confirmStake(Ledger storage self, bytes32 roundId) internal {
+    function confirmStake(Ledger storage self, bytes32 roundId, uint256 exactStakeAmount) internal {
         Round storage r = _require(self, roundId, Status.OPEN);
+        if (exactStakeAmount != r.stakeAmount) revert StakeAmountMismatch(exactStakeAmount, r.stakeAmount);
         r.status = Status.STAKE_CONFIRMED;
-        emit StakeConfirmed(roundId);
+        emit StakeConfirmed(roundId, exactStakeAmount);
     }
 
     function finalize(
