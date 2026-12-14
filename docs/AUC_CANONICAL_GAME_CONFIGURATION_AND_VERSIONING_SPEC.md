@@ -23,6 +23,13 @@ A versioned configuration must contain:
 - randomness: protocol identifier, protocol version and stop-mapping version. UNSELECTED is a planning placeholder only and MUST fail the production-release gate.
 - paytable: paytable version and ordered entries. Entries must encode every award and qualifying condition without ambiguous shorthand.
 - features: explicit ordered rules and a positive maximum total number of feature steps. A game with no features uses an empty rules array and a finite base-game step bound.
+
+### Current schema-v1 validator boundary
+
+- Each paytable entry must define exactly one trigger form (`symbol`, `symbols`, or a non-empty `trigger` identifier), exactly one award form (fixed `awardBaseUnits` or a complete multiplier numerator/denominator pair), and a non-empty `source`.
+- Optional `minMatch` and `maxMatch` must appear together and be ordered.
+- The current schema-v1 validator deliberately accepts only an empty `features.rules` array. Non-empty feature rules are rejected until their exact field schema, transition semantics, retrigger limits and payout effects are separately specified and versioned. Do not bypass this fail-closed boundary by placing arbitrary objects in the rules array.
+- Adding feature-rule support requires a reviewed schema revision and matching tests; it must not silently change the meaning of an existing config hash.
 - payout: denomination, integer multiplier scale and a named rounding-rule identifier. No floating-point payout arithmetic is permitted.
 
 The complete config must be valid canonical JSON. Monetary values, probability weights, multipliers and other quantities that may exceed JavaScript's safe integer range must be encoded as canonical decimal strings or explicit rational numerator/denominator strings. Arrays preserve order; object keys are sorted for hashing.
