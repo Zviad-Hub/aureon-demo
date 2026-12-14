@@ -56,3 +56,21 @@ A loss has no player payout claim. It must release the round's reserved maximum 
 ## Release gate
 
 Until all blocking gaps and tests above are resolved, the AUC contracts remain a test foundation only. Do not deploy them for real funds or enable real-value wagering. The current 82-test passing result validates the existing foundation, not this not-yet-implemented route.
+
+## Verified status correction — 2026-12-14
+
+This addendum supersedes any older blocker above that conflicts with the current branch implementation:
+
+- Player stake amount is now stored in each round record.
+- Controller stake confirmation is Vault-only; the legacy verifier-only confirmation entry point is disabled.
+- Game Treasury has a Vault-only per-round principal subledger and aggregate HELD / ALLOCATED / REFUNDABLE / REFUNDED counters. Only receipt into HELD is implemented.
+- Treasury Vault now performs exact-allowance player ingress, exact Vault/Game Treasury balance-delta checks, principal recording and controller confirmation atomically.
+- Game Treasury free liquidity excludes HELD, ALLOCATED and REFUNDABLE principal and fails closed when that amount is under-backed.
+- The controller reserves maximum player outflow against this free-liquidity value.
+- A zero-payable finalized loss remains distinct from a positive winnings claim. A regression test confirms that zero-payable finalization leaves the player's principal in HELD and protected.
+
+Still missing: normal-round principal allocation/consumption, terminal VOID_REFUNDABLE authorization, full-principal refund transfer, the atomic Game Treasury-to-Player Protection winnings funding route, independent randomness proof/finality verification, and frozen fee arithmetic. The trusted randomness-verifier role is not a proof verifier.
+
+The latest code test commit `2784ec3c60d919b92e870685981ed083ed156915` passed both GitHub Actions workflows: AUREON foundation checks and AUREON contract checks. A separate policy-neutral principal transition audit is recorded in `AUC_PRINCIPAL_LIABILITY_TRANSITION_AUDIT.md`.
+
+This remains a test foundation only. No deployment, mint, live-value transfer or real-value play is authorized by these updates.
