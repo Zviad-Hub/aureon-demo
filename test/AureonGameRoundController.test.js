@@ -91,3 +91,46 @@ describe("AureonGameRoundController", function () {
     expect((await controller.totals())[0]).to.equal(200);
   });
 
+  it("requires the custody verifier to confirm stake or cancel an unstaked round", async function () {
+    const p = await openParams();
+    await controller.connect(operator).openRound(p);
+    await expect(controller.connect(outsider).confirmStake(p.roundId))
+      .to.be.revertedWithCustomError(controller, "UnauthorizedCustodyVerifier");
+    await controller.connect(custody).confirmStake(p.roundId);
+    expect((await controller.getRound(p.roundId)).status).to.equal(2);
+
+    const p2 = await openParams({ roundId: ethers.id("controller-round-cancel") });
+    await controller.connect(operator).openRound(p2);
+    await controller.connect(custody).cancelUnstakedRound(p2.roundId);
+    expect((await controller.getRound(p2.roundId)).status).to.equal(5);
+  });
+
+  it("only the randomness verifier can finalize, and finalization re-resolves the pinned adapter", async function () {
+    const p = await openParams();
+    await controller.connect(operator).openRound(p);
+    await controller.connect(custody).confirmStake(p.roundId);
+    await expect(controller.connect(outsider).finalizeRound(p.roundId, ethers.id("randomness")))
+      .to.be.revertedWithCustomError(controller, "UnauthorizedRandomnessVerifier");
+    await controller.connect(randomness).finalizeRound(p.roundId, ethers.id("randomness"));
+    const round = await controller.getRound(p.roundId);
+    expect(round.status).to.equal(4); // Mock adapter's payable is zero.
+    expect(await controller.resultDigests(p.roundId)).to.equal(ethers.zeroPadValue("0x01", 32));
+    expect((await controller.totals())[0]).to.equal(0);
+  });
+
+  it("rejects zero randomness and preserves the exposure reservation", async function () {
+    const p = await openParams();
+    await controller.connect(operator).openRound(p);
+    await controller.connect(custody).confirmStake(p.roundId);
+    await expect(controller.connect(randomness).finalizeRound(p.roundId, ethers.ZeroHash))
+      .to.be.revertedWithCustomError(controller, "InvalidRandomness");
+    expect((await controller.totals())[0]).to.equal(200);
+  });
+
+  it("uses the live treasury balance and global risk buffer when opening rounds", async function () {
+    await treasury.setBalance(100);
+    const p = await openParams();
+    await expect(controller.connect(operator).openRound(p)).to.be.reverted;
+    expect((await controller.totals())[0]).to.equal(0);
+  });
+});
