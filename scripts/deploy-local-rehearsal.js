@@ -13,13 +13,11 @@ async function main() {
     throw new Error("Local rehearsal is locked to Hardhat chain 31337; refusing any remote network.");
   }
 
-  // Deliberately model owner and personal-allocation recipient as separate roles.
-  // The founder has chosen single-wallet ownership; the allocation recipient is still
-  // a separate founder decision and must not be silently inferred from the owner address.
-  const [founderOwner, personalAllocationRecipient] = await hre.ethers.getSigners();
-  if (!founderOwner || !personalAllocationRecipient) {
-    throw new Error("Two local test signers are required for role-separation rehearsal.");
-  }
+  // The founder explicitly confirmed one wallet for ownership and the 100,000 AUC allocation.
+  const [founderWallet] = await hre.ethers.getSigners();
+  if (!founderWallet) throw new Error("A local founder test signer is required.");
+  const founderOwner = founderWallet;
+  const personalAllocationRecipient = founderWallet;
 
   const game = await deploy("AureonGameTreasury", [founderOwner.address]);
   const protection = await deploy("AureonPlayerProtectionReserve", [founderOwner.address]);
@@ -46,7 +44,7 @@ async function main() {
     [(await vault.owner()).toLowerCase() === founderOwner.address.toLowerCase(), "founder owner controls Treasury Vault"],
     [(await token.totalSupply()) === expectedSupply, "fixed 100,000,000 AUC supply"],
     [(await token.balanceOf(personalAllocationRecipient.address)) === expectedFounderAllocation, "100,000 AUC goes to explicit personal allocation recipient"],
-    [(await token.balanceOf(founderOwner.address)) === 0n, "owner receives no implicit allocation when roles differ"],
+    [(await token.balanceOf(founderOwner.address)) === expectedFounderAllocation, "same founder wallet receives the explicit 100,000 AUC personal allocation"],
     [(await token.balanceOf(vaultAddress)) === expectedVault, "locked 99,900,000 AUC Vault reserve"],
     [(await token.treasuryVault()).toLowerCase() === vaultAddress.toLowerCase(), "token-to-Vault binding"],
     [await vault.tokenConfigured(), "Vault token configuration"],
