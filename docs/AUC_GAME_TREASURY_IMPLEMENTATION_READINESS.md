@@ -34,7 +34,7 @@ If principal is held outside Game Treasury, avoid double-counting it in this for
 |---|---|---|
 | Stake custody and refund model | Determines what balance is actually liquid, who holds principal, and how failed/reorganized deposits are refunded. Current token/Vault routing does not support player stake ingress. | Complete deposit, confirmation, refund and custody flow; exact on-chain source of truth; principal-liability treatment. |
 | Randomness and finality protocol | Without it, a caller or backend could choose the outcome or finalize too early. | Selected independently reviewable proof protocol, verifier, confirmation depth, timeout and reorg behavior. |
-| Versioned paytable and maximum outflow | Exposure must cover the largest possible player-directed transfer, not expected payout. | Immutable game/paytable version, exact gross-versus-net definition, maximum outflow formula and boundary examples. |
+| Versioned paytable and maximum outflow | Exposure must cover the largest possible player-directed transfer, not expected payout. | Immutable game/paytable version, exact gross-versus-net definition, maximum outflow formula and boundary examples. The calculation framework is drafted in [5×3 Game Math and Maximum Exposure Specification](./AUC_GAME_MATH_AND_MAXIMUM_EXPOSURE_SPEC_DRAFT.md); actual strips, odds, paytable and caps remain unselected. |
 | Round authorization model | Determines who may open, confirm stake, request proof and submit finalization without granting arbitrary payout authority. | Explicit role/capability matrix; no caller-supplied winning result, payout amount or recipient. |
 | Operational buffer policy | The solvency equation cannot be safely evaluated without a defined protected buffer and controlled update rule. | Buffer amount/formula, who may propose changes, delay, event and pause behavior. |
 | Void/refund policy | A timeout or provider failure must not erase a player's accepted stake or free reserved funds prematurely. | Published deterministic conditions, refund source, exact amount and terminal-state rules. |
@@ -67,7 +67,7 @@ No values or providers are silently selected by this readiness document.
 
 ## 6. Related engineering documents
 
-- [Master engineering checklist](./AUC_MASTER_ENGINEERING_CHECKLIST.md).
+- [Master engineering checklist](./AUC_MASTER_ENGINEERING_CHECKLIST.md).\n- [5×3 Game Math and Maximum Exposure Specification](./AUC_GAME_MATH_AND_MAXIMUM_EXPOSURE_SPEC_DRAFT.md).
 - [Round accounting core specification](./AUC_GAME_TREASURY_ROUND_ACCOUNTING_CORE_SPEC.md).
 - [Round authority boundaries](./AUC_GAME_ROUND_AUTHORITY_BOUNDARIES.md).
 - [Stake custody compatibility review](./AUC_STAKE_CUSTODY_COMPATIBILITY_REVIEW.md).
