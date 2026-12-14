@@ -25,6 +25,8 @@ This is the working engineering checklist. “Completed” means the repository 
 - [x] Test-only harness added for the pure accounting library.
 - [x] Dedicated arithmetic tests cover reservation limits, exact obligation movement, zero-payable outcomes, overflow rejection, and deterministic invariant ranges.
 - [x] GitHub Actions compile and full Hardhat suite passed for commit `cde3c123a6f6fe02fb6cc38cf035ef3567003919`.
+- [x] Additional invariant/monotonicity test run passed for commit `686f65ed035efa0bee29b71f04f81824039823c0` (run [49260926977](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49260926977)).
+- [x] Round authority boundaries documented: player, browser, backend, relayer, stake custodian, proof verifier, Game Treasury, Vault, Player Protection and founder capabilities separated.
 
 ## B. Immediate engineering work — before any real-value behavior
 
@@ -32,10 +34,12 @@ This is the working engineering checklist. “Completed” means the repository 
 2. [x] Add a dedicated test harness and arithmetic test suite.
 3. [x] Cover zero exposure, overbooking, exact payable caps, zero-payable outcomes, and checked overflow.
 4. [x] Add deterministic invariant-style tests for the available-balance formula and monotonicity of protected commitments.
-5. [ ] Integrate these primitives into the actual Game Treasury round ledger only after trusted round-opening and proof-finalization authority are specified.
-6. [ ] Add adversarial round-state tests for duplicate transitions, unauthorized callers, dispute/void/refund boundaries, and replay.
-7. [ ] Run and verify the complete Hardhat suite on the latest candidate commit.
-8. [ ] Review gas costs, storage layout, event coverage, and failure/retry behavior.
+5. [x] Write the authority boundary and finality gates before integrating the primitives into the actual Game Treasury.
+6. [ ] Resolve stake custody, round-opening authorization, and proof/finality protocol sufficiently to define safe state-transition inputs.
+7. [ ] Implement a transfer-free Game Treasury round ledger only after those inputs are fixed.
+8. [ ] Add adversarial round-state tests for duplicate transitions, unauthorized callers, dispute/void/refund boundaries, and replay.
+9. [ ] Run and verify the complete Hardhat suite on the ledger candidate commit.
+10. [ ] Review gas costs, storage layout, event coverage, and failure/retry behavior.
 
 ## C. Decisions still needed — do not invent defaults
 
@@ -84,4 +88,4 @@ This is the working engineering checklist. “Completed” means the repository 
 
 ## G. Current next step
 
-The pure arithmetic foundation is implemented and tested, but it is not yet integrated into `AureonGameTreasury`; the production contract remains a locked shell. Next, specify the minimum authority boundary for opening a round and accepting proof-derived finality, then implement the on-chain round ledger with no token transfers. Until stake custody and proof verification are specified, keep real wagering, randomness acceptance, payout and all token transfers disabled. Resolve the blockers in section C before connecting external custody or proof systems.
+The pure arithmetic foundation and its deterministic invariant tests are implemented and green, but they are not integrated into `AureonGameTreasury`; that contract remains a locked shell. Round authority boundaries are now documented. Next, close the minimum design blockers for stake custody/refunds, round-opening authorization and proof-derived finality. Then implement the on-chain round ledger without token transfers. Until those blockers are resolved, keep real wagering, randomness acceptance, payout and all token transfers disabled.
