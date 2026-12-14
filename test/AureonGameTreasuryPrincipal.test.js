@@ -157,7 +157,7 @@ describe("AureonGameTreasury principal ledger", function () {
     const liquidity = parse("40");
     const payout = parse("10");
 
-    await token.connect(player).transfer(await game.getAddress(), principal + liquidity);
+    await token.connect(vaultSigner).transfer(await game.getAddress(), principal + liquidity);
     await controller.setTerms(roundId, playerRef, player.address, principal, 1);
     await game.connect(vaultSigner).recordStakePrincipal(roundId);
     await controller.setSettlementTerms(roundId, playerRef, player.address, payout, rulesVersion, 3);
@@ -168,11 +168,13 @@ describe("AureonGameTreasury principal ledger", function () {
       .to.be.revertedWithCustomError(game, "InvalidSettlementTerms");
 
     const gameBefore = await token.balanceOf(await game.getAddress());
+    const vaultBefore = await token.balanceOf(await game.vault());
     const protectionBefore = await token.balanceOf(await protection.getAddress());
     await game.connect(vaultSigner).releaseFinalizedPayout(roundId, payout);
 
     expect(gameBefore - await token.balanceOf(await game.getAddress())).to.equal(payout);
-    expect((await token.balanceOf(await protection.getAddress())) - protectionBefore).to.equal(payout);
+    expect((await token.balanceOf(await game.vault())) - vaultBefore).to.equal(payout);
+    expect(await token.balanceOf(await protection.getAddress())).to.equal(protectionBefore);
     expect(await game.totalHeldPrincipal()).to.equal(principal);
     expect(await game.availableGameLiquidity()).to.equal(liquidity - payout);
   });
@@ -184,7 +186,7 @@ describe("AureonGameTreasury principal ledger", function () {
     const principal = parse("25");
     const payout = parse("1");
 
-    await token.connect(player).transfer(await game.getAddress(), principal);
+    await token.connect(vaultSigner).transfer(await game.getAddress(), principal);
     await controller.setTerms(roundId, playerRef, player.address, principal, 1);
     await game.connect(vaultSigner).recordStakePrincipal(roundId);
     await controller.setSettlementTerms(
