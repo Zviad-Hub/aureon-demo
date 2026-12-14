@@ -2,13 +2,13 @@
 
 Status: **SEPOLIA PREPARATION ONLY — NOT DEPLOYED, NOT AUDITED, NOT READY FOR REAL-VALUE USE**
 
-Last verified: 13 December 2026. This document separates implemented foundations from features and decisions that are still open. A passing CI run is not an audit or deployment approval.
+Last verified: 14 December 2026. This document separates implemented foundations from features and decisions that are still open. A passing CI run is not an audit or deployment approval.
 
 - [Cross-segment financial accounting model](./AUC_CROSS_SEGMENT_FINANCIAL_ACCOUNTING_MODEL.md) consolidates the four segment formulas, fixed-supply conservation, event ledger, no-double-counting transitions, reallocation invariants, pause/recovery behavior and reconciliation procedure. It is a design specification only; no new financial ledger or segment outflow has been implemented.
 - [Supabase AUC financial ledger integration boundary](./AUC_SUPABASE_FINANCIAL_LEDGER_INTEGRATION.md) records a read-only snapshot of the existing DEMO_AUC database boundary and defines a separate future AUC event projection, idempotency, RLS/grant rules and chain reconciliation. No live database changes were made.
 - [Smart-contract foundation review](./AUC_CONTRACT_FOUNDATION_REVIEW.md) records source-level configuration, governance, pause, locked-segment and test findings. F-01 segment identity/reciprocal wiring gate has since been implemented and CI-tested on commit 4dffe10; the review is not an independent audit.
 - [Vault pause and recovery gate specification](./AUC_VAULT_RECOVERY_GATE_SPEC.md) defines founder-authorized, time-delayed recovery bound to incident evidence and solvency reconciliation; independent technical reviewers remain off-chain advisers, not signers. Design only; no recovery gate implemented.
-- [Single-wallet Treasury ownership decision](./AUC_TREASURY_MULTISIG_GOVERNANCE.md) records the founder-approved single-OKX-wallet ownership model. No multisig, extra signer wallets or M-of-N threshold are planned.
+- [Single-wallet Treasury ownership decision](./AUC_SINGLE_WALLET_GOVERNANCE.md) records the founder-approved single-OKX-wallet ownership model. No multisig, extra signer wallets or M-of-N threshold are planned.
 
 - [Vault threat model and residual risks](./AUC_VAULT_THREAT_MODEL.md)
 - [Game Treasury exposure accounting and reallocation gate](./AUC_GAME_TREASURY_EXPOSURE_ACCOUNTING.md) defines the exact solvency buckets, eligibility equation, atomic liability handoff and required tests; the current Game segment has zero eligible surplus and no outbound method.
@@ -17,6 +17,8 @@ Last verified: 13 December 2026. This document separates implemented foundations
 - [Player Protection liability accounting and solvency model](./AUC_PLAYER_PROTECTION_LIABILITY_ACCOUNTING.md) defines the canonical outstanding-liability convention, reserve solvency equation, atomic funding/claim lifecycle and reallocation gate; the current Player Protection segment has no liability ledger or claim function, so eligible surplus remains zero.
 - OKX console reproducible dependency lockfile is now committed at `deployment-console/package-lock.json`; GitHub Actions generated it from the pinned manifest, then verified `npm ci`, console tests and production build in [lockfile workflow run #1](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49159822117).
 - The OKX console dependency tree pins `@stablelib/ed25519@2.1.0` to address the reported signature-malleability advisory; [lockfile/security workflow run](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49160075983) verified `npm ci`, all 8 console tests, production build and an npm audit with **0 known advisories**.
+
+- [Automatic player withdrawal authorization policy](./AUC_PLAYER_CLAIM_AUTHORIZATION.md) records that ordinary finalized and funded player claims must not require founder OKX approval or routine admin approval. The bounded claim signer and payout contract remain design-only and are not implemented.
 
 ## Implemented and automatically verified
 
@@ -31,16 +33,15 @@ Last verified: 13 December 2026. This document separates implemented foundations
 - Read-only Sepolia deployment verifier checks chain ID, bytecode, ownership, token supply/allocations, reciprocal wiring, segment budgets and initial clean baseline.
 - Isolated OKX connection-only console. It requests only EVM Sepolia and does not sign or send transactions.
 
-Latest contract-foundation CI: [Run #80](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49167865721)
-- 21 Solidity files compiled.
-- 32 Hardhat tests passed, including the deterministic 80-step mixed request/cancel/execute sequence and the new reciprocal segment-configuration gate tests.
-- 8 OKX connection-console tests passed.
+Latest contract-foundation CI: [Run #82](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49239012198) — completed successfully on 14 December 2026.
+- Contract compilation and the complete Hardhat test suite passed.
 - Read-only verifier syntax and fail-closed checks passed.
-- Connection console production build uploaded.
+- Isolated OKX connection-console production build completed and its artifact was uploaded.
+- This CI run is not an independent security audit and does not test the actual OKX Social Login flow on the founder's device.
 
 ## Not implemented — intentionally disabled
 
-- Player claim authorization and withdrawals.
+- Player claim authorization and withdrawals (automatic no-founder-approval policy documented; technical implementation remains disabled).
 - Game-round settlement, wager acceptance and payout execution in AUC.
 - Jackpot campaign registration, randomness verification and award payout.
 - Company Treasury withdrawal logic.
@@ -58,7 +59,7 @@ The four segment contracts are locked-balance shells. Do not send other ERC-20 t
 2. Exact 7% incoming / 7% winnings accounting bases, order of calculation, 93% player allocation, and whether the jackpot contribution is carved from the company share.
 3. Exact separate 1% withdrawal-fee basis and handling; it is not guaranteed to equal network gas cost.
 4. Player Protection funding target derived from actual withdrawable liabilities plus a stress-tested buffer.
-5. Backend claim-signing custody, key rotation and recovery model.
+5. Detailed custody, key rotation and recovery controls for the isolated automatic player-claim signer; ordinary withdrawals must not require founder or routine admin approval.
 6. Verifiable game/jackpot randomness provider, four-tier prize schedule, combination rules and game-math specification.
 7. Operational pause authority and founder-authorized recovery procedures; proposed 24-hour recovery delay remains unapproved. Independent technical review is advisory and does not add wallet signers.
 8. Reallocation eligibility accounting for Game exposure, Player Protection liabilities/buffer, Jackpot campaign earmarks and Company obligations; cross-segment reallocation implementation and independent review. Company formula bases, 24-hour epoch anchor and withdrawal policy remain open; see the Company Treasury accounting specification.
