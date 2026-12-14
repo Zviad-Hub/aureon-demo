@@ -29,6 +29,7 @@ Overall status: **FOUNDATION / DESIGN AND TEST PREPARATION — NOT DEPLOYMENT-RE
 - [x] Stake-custody source review completed: current token blocks player transfers directly into a segment; current Vault has no player stake-ingress route; current segment has no refund/outbound path.
 - [x] Candidate custody paths and principal-liability accounting implications documented.
 - [x] Player-called Vault-mediated atomic stake-ingress flow drafted, including exact transfer checks, frozen-round matching, rollback, transient-balance isolation, and adversarial test requirements.
+- [x] Post-round allocation/refund/fee accounting policy draft written, with principal, exposure, prize, refund, company, jackpot, player-liability and withdrawal-fee buckets kept separate.
 
 ## B. Immediate engineering work — before any real-value behavior
 
@@ -95,4 +96,4 @@ Overall status: **FOUNDATION / DESIGN AND TEST PREPARATION — NOT DEPLOYMENT-RE
 
 ## G. Current next step
 
-The pure arithmetic foundation and deterministic invariant tests are green, but they are not integrated into AureonGameTreasury; that contract remains a locked shell. Round authority boundaries and a candidate stake-ingress flow are documented. The candidate ingress route still needs a joint review of Vault transient-balance isolation, player-principal accounting, refunds and post-round allocation. Freeze those policies together with round-opening authorization and proof/finality before implementing the transfer-free Game Treasury round ledger. Keep real wagering, randomness acceptance, payouts and token transfers disabled until all gates pass.
+The pure arithmetic foundation and deterministic invariant tests are green, but they are not integrated into AureonGameTreasury; that contract remains a locked shell. Round authority boundaries, a candidate stake-ingress flow, and a post-round allocation/refund/fee policy draft are documented. The draft intentionally leaves the exact fee bases, 93% scope, principal treatment, refund conditions and rounding policy unresolved. Freeze those choices together with round-opening authorization and proof/finality before implementing the transfer-free Game Treasury round ledger. Keep real wagering, randomness acceptance, payouts and token transfers disabled until all gates pass.
