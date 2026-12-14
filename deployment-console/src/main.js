@@ -57,6 +57,7 @@ function renderSession(session) {
 
   const messages = {
     "missing-account": "Connected, but no Sepolia account was returned. No deployment actions are available.",
+    "multiple-accounts": "Multiple Sepolia accounts were returned. Disconnect and connect only the approved founder wallet.",
     "wrong-network": "Wrong network connected. Switch to Ethereum Sepolia and reconnect.",
     "invalid-address": "The wallet returned an invalid EVM address. No deployment actions are available.",
     "wrong-wallet": "Wrong wallet connected. Expected founder address does not match. Disconnect and choose the correct OKX account.",
