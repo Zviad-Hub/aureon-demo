@@ -217,5 +217,42 @@ describe("AUREON real-controller settlement end-to-end", function () {
     await expect(protection.connect(outsider).claim(claimId))
       .to.be.revertedWithCustomError(protection, "AlreadyClaimed");
     expect(await game.totalHeldPrincipal()).to.equal(stake * 2n);
+
+    // A third, zero-payable result is a loss result, not permission to consume
+    // the player's principal or create a winnings claim.
+    const lossRoundId = ethers.id("AUREON_E2E_ROUND_ZERO_PAYABLE");
+    const lossPlayerRef = ethers.id("AUREON_E2E_PLAYER_ZERO_PAYABLE");
+    await controller.openRound({
+      roundId: lossRoundId,
+      gameId,
+      gameVersion: 1,
+      playerRef: lossPlayerRef,
+      playerWallet: secondPlayer.address,
+      protocolHash,
+      stakeAmount: stake,
+      config
+    });
+    await token.connect(secondPlayer).approve(await vault.getAddress(), stake);
+    await vault.connect(secondPlayer).depositRoundStake(lossRoundId, stake);
+    await vrfConsumer.requestRandomness(lossRoundId);
+    const lossRequestId = await vrfConsumer.requestIdForRound(lossRoundId);
+    await coordinator.fulfill(await vrfConsumer.getAddress(), lossRequestId, 20261215);
+    await adapter.setPayableAmount(0);
+    await vrfConsumer.finalizeFromVrf(lossRequestId);
+
+    const lossRound = await controller.getRound(lossRoundId);
+    expect(lossRound.status).to.equal(4); // LOSS_FINALIZED
+    expect(lossRound.payableAmount).to.equal(0);
+    expect((await game.roundPrincipal(lossRoundId)).state).to.equal(1); // HELD
+    expect(await game.totalHeldPrincipal()).to.equal(stake * 3n);
+    expect(await game.availableGameLiquidity()).to.equal(parse("65"));
+    const gameBalanceBeforeLossSettlement = await token.balanceOf(await game.getAddress());
+    const protectionBalanceBeforeLossSettlement = await token.balanceOf(await protection.getAddress());
+    await expect(vault.connect(outsider).fundPlayerSettlement(lossRoundId))
+      .to.be.revertedWithCustomError(vault, "InvalidSettlementTerms");
+    expect(await token.balanceOf(await game.getAddress())).to.equal(gameBalanceBeforeLossSettlement);
+    expect(await token.balanceOf(await protection.getAddress())).to.equal(protectionBalanceBeforeLossSettlement);
+    expect(await protection.totalUnpaidLiability()).to.equal(0);
+    expect(await game.totalHeldPrincipal()).to.equal(stake * 3n);
   });
 });
