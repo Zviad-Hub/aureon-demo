@@ -76,6 +76,20 @@ Only the fixed Game Treasury may call the dedicated Vault settlement route. Only
 
 The actual ABI, allowance strategy, and call ordering must be reviewed against the complete implementation before code is written.
 
+### Vault budget and source-accounting constraint
+
+The proposed Game Treasury → Vault → Player Protection route must not accidentally treat a returned Game Treasury obligation as a second fresh Vault allocation. The current Vault's `segmentBudget`, `segmentReleased` and `segmentPending` counters describe owner-approved releases from the original Vault reserve. A settlement-forwarding route is a different flow and needs separately named cumulative counters/events (for example, `gameSettlementReceived` and `gameSettlementForwarded`) or an equivalently auditable model.
+
+Required rules:
+- The source Game Treasury obligation is reduced exactly once by the funded amount.
+- The Vault's temporary transit balance returns to its pre-call balance after forwarding.
+- Player Protection's actual token balance rises by exactly the claim amount.
+- The route cannot consume or inflate the original Player Protection segment budget, and cannot be counted as a second allocation from the Vault's 99.9m AUC reserve.
+- The route cannot bypass the Game Treasury's available-liquidity formula or transfer principal/refund liabilities as winnings.
+- Events and invariant tests must distinguish original Vault allocation from recycled game settlement funds.
+
+This budget treatment is a mandatory design review item before implementation; the names above are illustrative, not a selected storage layout.
+
 ## 3. Player Protection storage model
 
 Minimum per-claim record:
