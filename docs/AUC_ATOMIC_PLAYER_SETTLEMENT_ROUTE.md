@@ -82,3 +82,10 @@ This remains a test foundation only. No deployment, mint, live-value transfer or
 - The Vault regression test asserts both sides of the exact balance delta for a successful release.
 - Code commit `2c018900b26d871ba600f9e2890d8a10105ff805` passed both GitHub Actions workflows: AUREON contract checks and AUREON foundation checks.
 - This hardening verifies Vault-to-segment release accounting only. It does not implement the still-missing atomic Game Treasury-to-Player Protection settlement route and does not change the policy gates above.
+
+
+## Round-finalization replay hardening — 2026-12-14
+
+- Controller regression coverage now proves that a round cannot be finalized before the configured Vault confirms the exact stake, and that a second finalization attempt cannot alter the recorded result digest, payable, status, or aggregate totals.
+- Both CI workflows passed on controller test commit `c85313960f091b7458d0e1c79a49c4c5eb2d9487`: AUREON foundation checks and AUREON contract checks.
+- A further ledger regression test now asserts that open, stake-confirmed, and zero-payable loss rounds cannot enter the funded state. This test is on the subsequent commit and its CI is pending.
