@@ -27,6 +27,8 @@ describe("AUREON demo treasure reward safety", () => {
     assert.match(migration, /v_existing\.user_id <> p_user_id/i);
     assert.match(migration, /source_round_id\)/i);
     assert.match(migration, /'treasure_win'/i);
+    assert.match(migration, /withdrawable_balance = withdrawable_balance \+ v_reward/i);
+    assert.match(migration, /balance = balance \+ v_reward/i);
   });
 
   it("does not display a chest reward amount before the server confirms the claim", () => {
