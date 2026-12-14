@@ -14,17 +14,17 @@ This document consolidates the decisions and evidence required before replacing 
 - A player liability is created only in the same atomic transaction that transfers the exact AUC into Player Protection.
 - The current demo remains DEMO_AUC-only. Sepolia contracts are a test foundation, not production payout authorization.
 
-## 2. Newly verified stake-routing constraint
+## 2. Verified stake-routing constraint
 
-The current AUC token blocks direct ERC-20 transfers and `transferFrom` into any fixed segment unless the sender is the Treasury Vault. The current Vault has no player-facing stake deposit route; its existing owner-only releases are timelocked and consume treasury segment budgets. The Game Treasury segment is a locked shell with no outbound or refund path.
+The current AUC token blocks direct ERC-20 transfers and transferFrom into any fixed segment unless the sender is the Treasury Vault. The current Vault has no player-facing stake deposit route; its existing owner-only releases are timelocked and consume treasury segment budgets. The Game Treasury segment is a locked shell with no outbound or refund path.
 
 Therefore the current contracts cannot accept a player stake. A frontend/backend payment notification must never be treated as proof of stake custody.
 
-A candidate Vault-mediated atomic ingress design and alternatives are documented in [AUC Stake Custody Compatibility Review](./AUC_STAKE_CUSTODY_COMPATIBILITY_REVIEW.md). No option has been selected or implemented.
+A candidate Vault-mediated atomic ingress design and alternatives are documented in [AUC Stake Custody Compatibility Review](./AUC_STAKE_CUSTODY_COMPATIBILITY_REVIEW.md). A more detailed player-called atomic ingress interface draft is in [AUC Atomic Player Stake Ingress Draft](./AUC_ATOMIC_PLAYER_STAKE_INGRESS_DRAFT.md). The ingress option remains provisional; no option has been implemented or approved.
 
-If player principal is held in Game Treasury, it must be separately accounted as protected principal/refund liability (illustratively `S`) and excluded from free liquidity:
+If player principal is held in Game Treasury, it must be separately accounted as protected principal/refund liability (illustratively S) and excluded from free liquidity:
 
-`available = max(0, G - R - O - S - B_G - P_G)`
+available = max(0, G - R - O - S - B_G - P_G)
 
 If principal is held outside Game Treasury, avoid double-counting it in this formula. The final equation depends on the selected custody model.
 
@@ -44,7 +44,7 @@ No values or providers are silently selected by this readiness document.
 
 ## 4. Implementation sequence after the decisions are frozen
 
-1. **Stake custody ingress and refund:** implement the selected exact, atomic custody route and principal accounting.
+1. **Stake custody ingress and refund:** review and freeze the selected atomic custody route, post-round principal disposition, refund policy and principal accounting.
 2. **Round accounting core:** immutable round terms, unique IDs, state transitions, aggregate exposure and finalized-obligation counters. No randomness shortcut and no outbound transfer.
 3. **Adversarial tests:** duplicate IDs, changed terms, concurrent reservations, exact liquidity boundary, one-base-unit overflow, invalid transitions, pause and fuzz/invariant tests.
 4. **Proof and finality adapter:** implement only the selected reviewed protocol; prove that result and payout are derived from immutable terms.
@@ -55,8 +55,8 @@ No values or providers are silently selected by this readiness document.
 ## 5. Non-negotiable invariants
 
 - Available Game Treasury liquidity subtracts every protected commitment, including open exposure, finalized unpaid obligations, any player principal held there, approved buffer, and pending source-side reallocation.
-- `R` equals the sum of maximum exposure for all open rounds.
-- `O` equals finalized unpaid Game Treasury obligations not yet transferred to Player Protection.
+- R equals the sum of maximum exposure for all open rounds.
+- O equals finalized unpaid Game Treasury obligations not yet transferred to Player Protection.
 - Player principal is not free house liquidity and cannot be counted twice.
 - A round, stake, result, refund, settlement or liability cannot be counted or processed twice.
 - A payout never exceeds the immutable maximum reserved for that round.
@@ -67,10 +67,11 @@ No values or providers are silently selected by this readiness document.
 
 ## 6. Related engineering documents
 
-- [Master engineering checklist](./AUC_MASTER_ENGINEERING_CHECKLIST.md) — completed foundation, immediate work, unresolved decisions, later implementation and launch gates.
-- [Round accounting core specification](./AUC_GAME_TREASURY_ROUND_ACCOUNTING_CORE_SPEC.md) — proposed exposure/obligation model, state transitions, invariants and test plan.
-- [Round authority boundaries](./AUC_GAME_ROUND_AUTHORITY_BOUNDARIES.md) — actor permissions, proof-derived finality and forbidden shortcuts.
-- [Stake custody compatibility review](./AUC_STAKE_CUSTODY_COMPATIBILITY_REVIEW.md) — current token/Vault routing constraint and candidate custody designs.
+- [Master engineering checklist](./AUC_MASTER_ENGINEERING_CHECKLIST.md).
+- [Round accounting core specification](./AUC_GAME_TREASURY_ROUND_ACCOUNTING_CORE_SPEC.md).
+- [Round authority boundaries](./AUC_GAME_ROUND_AUTHORITY_BOUNDARIES.md).
+- [Stake custody compatibility review](./AUC_STAKE_CUSTODY_COMPATIBILITY_REVIEW.md).
+- [Atomic player stake ingress draft](./AUC_ATOMIC_PLAYER_STAKE_INGRESS_DRAFT.md).
 
 ## 7. Current verified boundary
 
