@@ -7,8 +7,8 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /// @notice Records only Vault-funded player liabilities and lets each bound wallet claim once.
-/// @dev Foundation component only. The Vault's atomic settlement-forwarding route is not yet
-///      implemented; do not treat this contract alone as an operational payout system.
+/// @dev Claims are recorded only by the configured Vault inside its atomic settlement route.
+///      This component is a foundation contract, not a production-audited payout system.
 contract AureonPlayerProtectionReserve is AureonSegmentBase, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
