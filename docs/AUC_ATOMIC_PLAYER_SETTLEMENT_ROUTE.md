@@ -74,3 +74,11 @@ Still missing: normal-round principal allocation/consumption, terminal VOID_REFU
 The latest code test commit `2784ec3c60d919b92e870685981ed083ed156915` passed both GitHub Actions workflows: AUREON foundation checks and AUREON contract checks. A separate policy-neutral principal transition audit is recorded in `AUC_PRINCIPAL_LIABILITY_TRANSITION_AUDIT.md`.
 
 This remains a test foundation only. No deployment, mint, live-value transfer or real-value play is authorized by these updates.
+
+
+## Verified Vault release hardening — 2026-12-14
+
+- Segment release execution now checks the exact token balance decrease at the Vault and exact token balance increase at the fixed recipient. A mismatch reverts the complete release and its accounting changes.
+- The Vault regression test asserts both sides of the exact balance delta for a successful release.
+- Code commit `2c018900b26d871ba600f9e2890d8a10105ff805` passed both GitHub Actions workflows: AUREON contract checks and AUREON foundation checks.
+- This hardening verifies Vault-to-segment release accounting only. It does not implement the still-missing atomic Game Treasury-to-Player Protection settlement route and does not change the policy gates above.
