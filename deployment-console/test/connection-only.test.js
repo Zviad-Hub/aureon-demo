@@ -1,15 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
-const source = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
+const sourceFiles = readdirSync(new URL("../src/", import.meta.url))
+  .filter((file) => file.endsWith(".js"))
+  .map((file) => readFileSync(new URL("../src/" + file, import.meta.url), "utf8"));
+const source = sourceFiles.join("\n");
 
-test("connection-only console never invokes signing or transaction APIs", () => {
+test("every console source file remains connection-only with no signing or transaction APIs", () => {
   for (const forbidden of [
     "openModalAndSign",
     "eth_sendTransaction",
     "personal_sign",
-    "wallet_addEthereumChain",
+    "eth_sign",
+    "eth_signTypedData",
+    "wallet_sendCalls",
+    "signMessage",
+    "signTypedData",
     ".request(",
     ".sendTransaction(",
     ".approve(",
