@@ -38,3 +38,13 @@ test("rejects an inconsistent session that declares Mainnet while an account str
   );
   assert.equal(result.status, "wrong-network");
 });
+
+
+test("fails closed when the wallet session exposes multiple Sepolia accounts", () => {
+  const other = "0x0000000000000000000000000000000000000001";
+  const result = inspectWalletSession(
+    session([SEPOLIA_CHAIN + ":" + FOUNDER_ADDRESS, SEPOLIA_CHAIN + ":" + other])
+  );
+  assert.equal(result.status, "multiple-accounts");
+  assert.equal(result.address, "");
+});
