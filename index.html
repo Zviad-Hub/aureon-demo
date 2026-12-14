@@ -531,6 +531,36 @@ body[data-world="2"]{
 .game{background:linear-gradient(180deg,rgba(8,18,32,.26),rgba(5,11,22,.36))!important;backdrop-filter:blur(0px)!important}
 .game>.world-scene{display:none!important;height:0!important;margin:0!important;padding:0!important}
 @media(max-width:700px){body[data-world]{background-attachment:scroll!important}.game{backdrop-filter:none}}
+
+/* AUREON game lobby — category-led catalog, independent from game/finance logic */
+.lobby{margin:0 0 18px;padding:18px;border:1px solid #8e7043;border-radius:20px;background:radial-gradient(ellipse at 50% 0,#8b6a3630,transparent 55%),linear-gradient(145deg,#111b2dF2,#090f1cF5);box-shadow:0 16px 48px #0007,inset 0 1px #ffe7a018}
+.lobby-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+.lobby-kicker{font-size:9px;letter-spacing:.24em;color:#e8c778;font-weight:800}
+.lobby-title{font:500 clamp(24px,4vw,34px)/1.1 Georgia,serif;color:#f7e5b6;margin:5px 0}
+.lobby-sub{font-size:11px;color:#9ba8bc;line-height:1.5}
+.lobby-count{border:1px solid #8e7043;border-radius:99px;padding:7px 10px;color:#f0d58e;font-size:10px;white-space:nowrap}
+.lobby-tools{display:flex;gap:9px;align-items:center;margin:14px 0 11px}
+.lobby-search{flex:1;min-width:0;border:1px solid #35445c;background:#0b1422;color:#f4f0e6;border-radius:10px;padding:11px 12px;font:inherit;font-size:12px;outline:none}
+.lobby-search:focus{border-color:#e8c778;box-shadow:0 0 0 3px #e8c77820}
+.lobby-filters{display:flex;gap:7px;overflow-x:auto;padding:2px 1px 9px;scrollbar-width:thin}
+.lobby-filter{flex:0 0 auto;border:1px solid #34435a;border-radius:999px;background:#111d2e;color:#c4cedd;padding:9px 13px;font-size:11px;font-weight:750}
+.lobby-filter[aria-pressed="true"]{color:#20180d;border-color:#ffe6a0;background:linear-gradient(110deg,#ffe9a3,#d7a846);box-shadow:0 0 14px #e8c77833}
+.lobby-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lobby-card{position:relative;min-width:0;min-height:164px;overflow:hidden;border:1px solid #35435a;border-radius:14px;background:linear-gradient(145deg,#1b2b42,#101827);padding:13px;display:flex;flex-direction:column;justify-content:space-between}
+.lobby-card:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 80% 15%,var(--glow,#d9ad5933),transparent 48%),linear-gradient(145deg,transparent 35%,#ffffff05)}
+.lobby-card>*{position:relative}
+.lobby-card-art{height:58px;display:flex;align-items:center;justify-content:center;font-size:42px;filter:drop-shadow(0 5px 12px #0009)}
+.lobby-card h3{font:500 17px Georgia,serif;color:#f4dfad;margin:8px 0 4px}
+.lobby-card p{font-size:10px;line-height:1.45;color:#9ba8bc;margin:0}
+.lobby-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.lobby-status{font-size:9px;color:#d9c18a;letter-spacing:.06em}
+.lobby-play{border:0;border-radius:8px;background:linear-gradient(110deg,#f0d58e,#b9893e);color:#20180d;padding:8px 11px;font-size:10px;font-weight:900;text-decoration:none}
+.lobby-play.disabled{background:#25344a;color:#9ba8bc;border:1px solid #3a4b64;cursor:default}
+.lobby-empty{grid-column:1/-1;padding:22px 12px;text-align:center;border:1px dashed #45536a;border-radius:12px;color:#aab6c8;font-size:12px}
+.lobby-note{margin-top:11px;color:#8291a7;font-size:9px;line-height:1.5}
+@media(max-width:700px){.lobby{padding:13px;border-radius:15px}.lobby-head{align-items:flex-start}.lobby-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.lobby-card{min-height:150px;padding:10px}.lobby-card-art{height:48px;font-size:35px}.lobby-card h3{font-size:15px}.lobby-count{font-size:9px;padding:6px 8px}}
+@media(max-width:380px){.lobby-grid{grid-template-columns:1fr}.lobby-card{min-height:130px}.lobby-card-art{height:40px}}
+
 </style>
 </head>
 <body>
@@ -551,6 +581,49 @@ body[data-world="2"]{
 <div class="hero-art" aria-hidden="true"><svg viewBox="0 0 720 190" role="img"><defs><linearGradient id="horizonGold" x1="0" x2="1"><stop stop-color="#8d642d"/><stop offset=".5" stop-color="#ffe7a0"/><stop offset="1" stop-color="#8d642d"/></linearGradient><radialGradient id="horizonGlow"><stop stop-color="#f5d98b" stop-opacity=".8"/><stop offset="1" stop-color="#f5d98b" stop-opacity="0"/></radialGradient><linearGradient id="crystalFill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff4c9"/><stop offset=".35" stop-color="#d9ad59"/><stop offset=".7" stop-color="#4f9b8c"/><stop offset="1" stop-color="#17394b"/></linearGradient></defs><ellipse cx="360" cy="148" rx="260" ry="35" fill="url(#horizonGlow)"/><path d="M0 150 Q100 105 190 145 T360 140 T540 140 T720 145" fill="none" stroke="#9a7845" stroke-opacity=".45"/><path d="M0 164 Q120 130 240 160 T480 155 T720 160" fill="none" stroke="#d6b56e" stroke-opacity=".3"/><path d="M360 22 L395 91 L360 151 L325 91Z" fill="url(#crystalFill)" stroke="#f6df9b" stroke-width="1.2"/><path d="M360 22 L360 151 L325 91Z" fill="#f8e4a7" fill-opacity=".28"/><path d="M360 22 L395 91 L360 151Z" fill="#68c6b0" fill-opacity=".24"/><path d="M250 87 L269 123 L250 151 L231 123Z" fill="url(#crystalFill)" opacity=".68"/><path d="M470 82 L488 119 L470 145 L452 119Z" fill="url(#crystalFill)" opacity=".68"/><g fill="#f5d98b"><circle cx="174" cy="67" r="2"/><circle cx="550" cy="55" r="2"/><circle cx="210" cy="35" r="1.5"/><circle cx="510" cy="28" r="1.5"/><circle cx="300" cy="65" r="1.4"/><circle cx="430" cy="42" r="1.4"/></g><path d="M360 0V18 M340 91H380" stroke="url(#horizonGold)" stroke-opacity=".6"/></svg></div>
 <h1>Discover the Unknown</h1><p data-i="subtitle">აღმოაჩინე სამი სამყარო. ითამაშე მარტივად — მხოლოდ ვირტუალური AUC.</p></section>
 <div class="helpbar"><span><strong>პირველად თამაშობ?</strong> აქ ყველაფერი საცდელია — რეალური ფული არ გამოიყენება.</span><button class="small-btn" id="guideBtn">როგორ ვითამაშო?</button></div>
+
+<section class="lobby" id="gameLobby" aria-labelledby="lobbyTitle">
+ <div class="lobby-head">
+  <div><div class="lobby-kicker">✦ AUREON GAME COLLECTION</div><h2 class="lobby-title" id="lobbyTitle">თამაშების სამყარო</h2><div class="lobby-sub">აირჩიე კატეგორია და აღმოაჩინე AUREON-ის თამაშები.</div></div>
+  <span class="lobby-count" id="lobbyCount">1 თამაში ხელმისაწვდომია</span>
+ </div>
+ <div class="lobby-tools"><input class="lobby-search" id="lobbySearch" type="search" placeholder="მოძებნე თამაში ან კატეგორია…" aria-label="თამაშის ძებნა"></div>
+ <nav class="lobby-filters" aria-label="თამაშების კატეგორიები">
+  <button class="lobby-filter" type="button" data-filter="all" aria-pressed="true">ყველა თამაში</button>
+  <button class="lobby-filter" type="button" data-filter="slots" aria-pressed="false">სლოტები</button>
+  <button class="lobby-filter" type="button" data-filter="table" aria-pressed="false">მაგიდის თამაშები</button>
+  <button class="lobby-filter" type="button" data-filter="crash" aria-pressed="false">Crash</button>
+  <button class="lobby-filter" type="button" data-filter="live" aria-pressed="false">Live Casino</button>
+  <button class="lobby-filter" type="button" data-filter="new" aria-pressed="false">ახალი თამაშები</button>
+ </nav>
+ <div class="lobby-grid" id="lobbyGrid">
+  <article class="lobby-card" data-category="slots" data-search="aureon vault slot სლოტი">
+   <div><div class="lobby-card-art" style="--glow:#d9ad5966">💎</div><h3>AUREON — The Vault</h3><p>5×3 ფენტეზი სლოტი · სამი სამყარო · ვირტუალური AUC</p></div>
+   <div class="lobby-card-foot"><span class="lobby-status">ხელმისაწვდომია · DEMO</span><a class="lobby-play" href="#game" data-open-game>თამაში</a></div>
+  </article>
+  <article class="lobby-card" data-category="slots" data-search="სლოტები ახალი კოლექცია">
+   <div><div class="lobby-card-art" style="--glow:#8d71d966">✦</div><h3>სლოტების კოლექცია</h3><p>ახალი AUREON სლოტები დაემატება საერთო თამაშების სისტემით.</p></div>
+   <div class="lobby-card-foot"><span class="lobby-status">ინტეგრაცია მიმდინარეობს</span><span class="lobby-status">მალე</span></div>
+  </article>
+  <article class="lobby-card" data-category="table" data-search="მაგიდის თამაშები roulette blackjack baccarat">
+   <div><div class="lobby-card-art" style="--glow:#c49a4d66">♛</div><h3>მაგიდის თამაშები</h3><p>რულეტკა, ბლექჯეკი და სხვა თამაშები — წესებისა და მათემატიკის შემოწმების შემდეგ.</p></div>
+   <div class="lobby-card-foot"><span class="lobby-status">მზადდება</span><span class="lobby-status">მალე</span></div>
+  </article>
+  <article class="lobby-card" data-category="crash" data-search="crash multiplier">
+   <div><div class="lobby-card-art" style="--glow:#d77d4c66">⚡</div><h3>Crash</h3><p>ცალკე თამაშის რეჟიმი საერთო უსაფრთხოებისა და settlement სისტემით.</p></div>
+   <div class="lobby-card-foot"><span class="lobby-status">მზადდება</span><span class="lobby-status">მალე</span></div>
+  </article>
+  <article class="lobby-card" data-category="live" data-search="live casino live dealer">
+   <div><div class="lobby-card-art" style="--glow:#5b9bba66">♠</div><h3>Live Casino</h3><p>ჩაერთვება მხოლოდ შესაბამისი გარე პროვაიდერის რეალური ინტეგრაციის შემდეგ.</p></div>
+   <div class="lobby-card-foot"><span class="lobby-status">პროვაიდერი საჭიროა</span><span class="lobby-status">მალე</span></div>
+  </article>
+  <article class="lobby-card" data-category="new" data-search="ახალი თამაშები ახალი დამატებები">
+   <div><div class="lobby-card-art" style="--glow:#5db99b66">✧</div><h3>ახალი თამაშები</h3><p>ახალი გამოცდილებები გამოჩნდება კატალოგში ინტეგრაციისა და შემოწმების შემდეგ.</p></div>
+   <div class="lobby-card-foot"><span class="lobby-status">განახლებადი კატალოგი</span><span class="lobby-status">მალე</span></div>
+  </article>
+ </div>
+ <div class="lobby-note">შენიშვნა: ამ ვერსიაში რეალურად სათამაშოდ ჩართულია მხოლოდ The Vault დემო. დანარჩენი კატეგორიები წინასწარ ჩანს, მაგრამ თამაშები არ არის წარმოდგენილი როგორც უკვე მოქმედი. ახალი თამაშები დაემატება საერთო AUREON game-adapter არქიტექტურით.</div>
+</section>
 
 <section class="wallet-panel" aria-labelledby="walletTitle">
  <div class="wallet-head"><h3 id="walletTitle">AUREON WALLET</h3><span class="wallet-status" id="walletStatus">არ არის დაკავშირებული</span></div>
@@ -587,7 +660,7 @@ body[data-world="2"]{
 
 </section>
 
-<main class="game">
+<main class="game" id="game">
  <div class="world-head"><div><div class="world-title" id="worldTitle">The Origin</div><div class="world-sub" id="worldDesc">Where every journey begins</div></div><div class="world-badge" id="worldLevel">WORLD 01 / 03</div></div>
  <div class="world-scene" id="worldScene" aria-hidden="true"></div>
  <div class="reels-wrap"><div class="reels" id="reels" aria-label="5 by 3 game grid"></div></div>
@@ -1710,4 +1783,36 @@ loadGameState();renderGrid(randomGrid());update();if(portalOpen)$('portalChoice'
 </script>
 
 <footer style="max-width:1120px;margin:18px auto 30px;padding:0 18px;text-align:center"><a href="admin.html" style="color:#8e9bb0;font-size:11px;text-decoration:none">ადმინისტრატორის შესვლა</a></footer>
+
+<script>
+(()=> {
+ const root=document.getElementById('gameLobby'); if(!root) return;
+ const filters=[...root.querySelectorAll('[data-filter]')], cards=[...root.querySelectorAll('.lobby-card')];
+ const search=document.getElementById('lobbySearch'), grid=document.getElementById('lobbyGrid'), count=document.getElementById('lobbyCount');
+ let active='all';
+ const render=()=>{
+  const q=(search.value||'').trim().toLocaleLowerCase();
+  let visible=0, playable=0;
+  cards.forEach(card=>{
+   const matchCategory=active==='all'||card.dataset.category===active;
+   const matchText=!q||((card.dataset.search||'')+' '+card.innerText).toLocaleLowerCase().includes(q);
+   const show=matchCategory&&matchText; card.hidden=!show;
+   if(show){visible++;if(card.querySelector('[data-open-game]'))playable++;}
+  });
+  let empty=grid.querySelector('.lobby-empty');
+  if(!visible){if(!empty){empty=document.createElement('div');empty.className='lobby-empty';empty.textContent='ამ კატეგორიაში ჯერ თამაში არ არის დამატებული.';grid.append(empty);}}
+  else if(empty)empty.remove();
+  count.textContent=playable+' ხელმისაწვდომი · '+visible+' კატალოგში';
+ };
+ filters.forEach(btn=>btn.addEventListener('click',()=>{
+  active=btn.dataset.filter;filters.forEach(x=>x.setAttribute('aria-pressed',String(x===btn)));render();
+ }));
+ search.addEventListener('input',render);
+ root.querySelector('[data-open-game]').addEventListener('click',()=>{
+  document.getElementById('game')?.scrollIntoView({behavior:'smooth',block:'start'});
+ });
+ render();
+})();
+</script>
+
 </body></html>

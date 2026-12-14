@@ -5,7 +5,18 @@
   "description": "Local and CI tests for the future AUREON token contract",
   "scripts": {
     "test:contracts": "hardhat test",
-    "compile:contracts": "hardhat compile"
+    "compile:contracts": "hardhat compile",
+    "verify:sepolia": "node scripts/verify-sepolia.js",
+    "test:game-math": "node --test test/aureon-game-math.test.js",
+    "test:math": "node --test test/aureon-game-math.test.js test/aureon-finite-outcomes.test.js",
+    "test:round-model": "node --test test/aureon-round-ledger-model.test.js",
+    "test:config": "node --test test/aureon-config-validation.test.js",
+    "test:math-and-config": "node --test test/aureon-game-math.test.js test/aureon-finite-outcomes.test.js test/aureon-config-validation.test.js",
+    "test:game-integration": "hardhat test test/AureonGameAdapterBase.test.js test/AureonGameAdapterInterface.test.js test/AureonGameAdapterRegistry.test.js test/AureonGameRoundController.test.js test/AureonGameRoundLedger.test.js test/AureonGameTreasuryAccounting.test.js test/AureonGameTreasuryPrincipal.test.js test/AureonGameTreasurySafety.test.js test/AureonStakeIngress.test.js test/AureonVrfRandomnessConsumer.test.js test/AureonSettlementEndToEnd.test.js test/AureonPlayerProtectionReserve.test.js test/AureonSegments.test.js test/AureonTreasuryVault.test.js",
+    "test:demo-slot": "node --test test/aureon-demo-slot-contract.test.js",
+    "test:treasure": "node --test test/aureon-treasure-reward-cap.test.js",
+    "test:finance-migration": "node --test test/aureon-finance-migration.test.js",
+    "deploy:local-rehearsal": "hardhat run scripts/deploy-local-rehearsal.js --network hardhat"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-chai-matchers": "2.0.8",
@@ -13,7 +24,8 @@
     "@openzeppelin/contracts": "5.2.0",
     "chai": "4.5.0",
     "ethers": "6.13.4",
-    "hardhat": "2.22.17"
+    "hardhat": "2.22.17",
+    "@chainlink/contracts": "2.0.0"
   },
   "engines": {
     "node": ">=18"

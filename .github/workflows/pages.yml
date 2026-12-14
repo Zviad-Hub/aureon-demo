@@ -36,6 +36,7 @@ jobs:
           npm ci --no-audit --no-fund
           npm test
           npm run build
+          rm -rf node_modules
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:

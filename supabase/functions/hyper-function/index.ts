@@ -43,10 +43,21 @@ const GAME_SYMBOLS = ["diamond", "orb", "moon", "key", "coin", "star", "joker"] 
 const GAME_PAYOUTS: Record<string, number> = {
   diamond: 5.2, orb: 3.9, moon: 3.25, key: 2.6, coin: 1.95, star: 1.3,
 };
+const GAME_PAYOUT_SCALE = 100;
+const GAME_PAYOUT_UNITS: Record<string, number> = {
+  diamond: 520, orb: 390, moon: 325, key: 260, coin: 195, star: 130,
+};
 
 function secureRandomIndex(max: number): number {
+  if (!Number.isSafeInteger(max) || max <= 0 || max > 0x1_0000_0000) {
+    throw new Error("შემთხვევითი დიაპაზონი არავალიდურია.");
+  }
+  const range = 0x1_0000_0000;
+  const acceptanceLimit = Math.floor(range / max) * max;
   const values = new Uint32Array(1);
-  crypto.getRandomValues(values);
+  do {
+    crypto.getRandomValues(values);
+  } while (values[0] >= acceptanceLimit);
   return values[0] % max;
 }
 
@@ -63,15 +74,16 @@ function createServerGrid(): string[][] {
 }
 
 function evaluateServerGrid(grid: string[][], stake: number, selectedLines: number[]) {
-  const lineStake = stake / selectedLines.length;
-  let win = 0;
+  // Keep all payout arithmetic in integer hundredths. This avoids binary-float
+  // underpayment when the exact aggregate result is an integer credit amount.
+  let winUnits = 0;
   const marked: string[] = [];
   const winningRows: number[] = [];
   let jokerHit = false;
 
   for (const row of selectedLines) {
     let best: { begin: number; end: number; value: number; hasJoker: boolean } | null = null;
-    for (const target of Object.keys(GAME_PAYOUTS)) {
+    for (const target of Object.keys(GAME_PAYOUT_UNITS)) {
       let c = 0;
       while (c < 5) {
         if (grid[row][c] !== target && grid[row][c] !== "joker") { c++; continue; }
@@ -80,19 +92,20 @@ function evaluateServerGrid(grid: string[][], stake: number, selectedLines: numb
         const run = c - begin;
         if (run >= 3) {
           const hasJoker = grid[row].slice(begin, c).includes("joker");
-          const value = GAME_PAYOUTS[target] * (run - 2) * (hasJoker ? 2 : 1);
+          const value = GAME_PAYOUT_UNITS[target] * (run - 2) * (hasJoker ? 2 : 1);
           if (!best || value > best.value) best = { begin, end: c, value, hasJoker };
         }
       }
     }
     if (best) {
-      win += lineStake * best.value;
+      winUnits += best.value;
       winningRows.push(row);
       if (best.hasJoker) jokerHit = true;
       for (let k = best.begin; k < best.end; k++) marked.push(row + ":" + k);
     }
   }
-  return { winAmount: Math.floor(win), marked, winningRows, jokerHit };
+  const winAmount = Math.floor((stake * winUnits) / (selectedLines.length * GAME_PAYOUT_SCALE));
+  return { winAmount, marked, winningRows, jokerHit };
 }
 
 function json(body: unknown, status = 200) {

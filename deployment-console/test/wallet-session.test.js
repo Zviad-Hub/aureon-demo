@@ -7,13 +7,13 @@ const session = (accounts, chains = [SEPOLIA_CHAIN]) => ({
   namespaces: { eip155: { accounts, chains } }
 });
 
-test("accepts the configured founder address on Sepolia", () => {
+test("accepts the explicitly configured founder address on Sepolia", () => {
   const result = inspectWalletSession(session([`${SEPOLIA_CHAIN}:${founder}`]), founder);
   assert.equal(result.status, "verified");
   assert.equal(result.address, founder);
 });
 
-test("allows read-only inspection before founder address is configured", () => {
+test("allows address and chain inspection without treating it as founder verification", () => {
   const result = inspectWalletSession(session([`${SEPOLIA_CHAIN}:${founder}`]), "");
   assert.equal(result.status, "address-read-only");
   assert.equal(result.address, founder);
@@ -39,13 +39,14 @@ test("does not verify a session without an account", () => {
   assert.equal(result.status, "missing-account");
 });
 
-test("fails closed when session chain and account namespace disagree", () => {
-  const result = inspectWalletSession(session([`${SEPOLIA_CHAIN}:${founder}`], ["eip155:1"]), founder);
+test("rejects an inconsistent session that declares Mainnet while an account string claims Sepolia", () => {
+  const result = inspectWalletSession(session([SEPOLIA_CHAIN + ":" + founder], ["eip155:1"]), founder);
   assert.equal(result.status, "wrong-network");
 });
 
-test("fails closed when multiple Sepolia accounts are returned", () => {
-  const result = inspectWalletSession(session([`${SEPOLIA_CHAIN}:${founder}`, `${SEPOLIA_CHAIN}:0x0000000000000000000000000000000000000001`]), founder);
+test("fails closed when the wallet session exposes multiple Sepolia accounts", () => {
+  const other = "0x0000000000000000000000000000000000000001";
+  const result = inspectWalletSession(session([SEPOLIA_CHAIN + ":" + founder, SEPOLIA_CHAIN + ":" + other]), founder);
   assert.equal(result.status, "multiple-accounts");
   assert.equal(result.address, "");
 });
