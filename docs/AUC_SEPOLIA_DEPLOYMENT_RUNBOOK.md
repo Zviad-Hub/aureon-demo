@@ -6,10 +6,11 @@ This runbook defines the exact deployment order and verification checklist for t
 
 ## 1. Safety boundary
 
-**Founder-wallet hold:** the previously used personal wallet is no longer approved for the new AUC deployment. A new candidate address has been supplied and visually matched against the OKX Receive screen: `0x0ddb3f8f38c4313e87bdf18df2dd65b69e1336fc`. This is not yet a completed wallet verification: the read-only connection must still confirm that the active OKX account exposes this exact address on Ethereum Sepolia (chain ID 11155111). Until that check succeeds, keep the founder address unset in local configuration and do not deploy the token or assign the founder allocation. Never reuse the old personal address or the shared demo treasury by default.
+**Founder-wallet connection check:** the intended founder-controlled OKX EVM address is `0x0ddb3f8f38c4313e87bdf18df2dd65b69e1336fc`. On 14 December 2026, the read-only AUREON console reported this address in an OKX session on Ethereum Sepolia (chain ID 11155111). This completes the harmless address/network connection test. It does not constitute a cryptographic signature, prove exclusive key custody, or authorize deployment. Reconfirm the same account and network inside OKX immediately before any separately approved deployment.
 
 - Target chain: Ethereum Sepolia only (chain ID 11155111).
-- Intended owner and personal allocation recipient: candidate OKX EVM address `0x0ddb3f8f38c4313e87bdf18df2dd65b69e1336fc`, supplied by the founder and matched against the OKX Receive screen. It remains unverified until the connection-only console confirms the same address and Sepolia chain in the active account.
+- Intended Vault owner and personal allocation recipient: the same founder-controlled address above. The four segment contracts and Treasury Vault are intended to use this address as `initialOwner`; the AUC token constructor's `personalWallet` argument is intended to use the same address.
+- The 99,900,000 AUC reserve is held by the separate Treasury Vault contract, not by the founder EOA.
 - Do not export the OKX wallet, reveal a recovery phrase, paste a private key into GitHub, Supabase, browser source, a deployment website, or this chat.
 - Do not use Mainnet. Do not send real ETH or other real-value assets.
 - Do not deploy from a browser page or script that asks for the wallet's private key.
@@ -18,15 +19,15 @@ This runbook defines the exact deployment order and verification checklist for t
 
 ## 2. Release gates before the first transaction
 
+- [ ] Reconnect the intended OKX account immediately before deployment and independently compare the full address and Sepolia network in OKX.
 - [ ] Freeze and record the exact Git commit to be deployed.
-- [ ] Confirm the connected OKX address in the wallet UI and compare it with the intended founder address.
-- [ ] Confirm the wallet network is Sepolia (11155111).
 - [ ] Confirm the deployment interface can use the connected OKX wallet without exporting secrets.
 - [ ] Reproduce compilation and all tests from the frozen commit.
 - [ ] Review the exact Solidity source, compiler version 0.8.24, optimizer settings and pinned OpenZeppelin dependency.
 - [ ] Confirm the four segment contracts and Vault are the exact tested versions.
 - [ ] Prepare a deployment record with each transaction hash and resulting contract address.
 - [ ] Confirm the wallet has only a modest amount of Sepolia test ETH for deployment gas.
+- [ ] Review every exact constructor argument and configuration call before the corresponding OKX confirmation.
 
 If any item cannot be verified, stop before signing.
 
@@ -64,7 +65,7 @@ Deploy:
 
 `AureonToken(personalWallet, treasuryVault)`
 
-The personal wallet argument must be the live-confirmed founder OKX address. The Vault argument must be the address from Step B. The token constructor also checks that this treasury recipient has deployed contract bytecode, reads and freezes all four segment recipients from that Vault, and rejects invalid or duplicate segment destinations. It blocks direct AUC transfers to those four segments unless the Vault is the sender. Passing an ordinary EOA or a contract without the Vault segment-recipient interface reverts. These checks are not a substitute for independently verifying that the address is the exact Vault deployed in Step B.
+Use the same independently reconfirmed founder OKX address for `personalWallet` and `initialOwner` in the five owner-controlled contracts. The Vault argument must be the address from Step B. The token constructor also checks that this treasury recipient has deployed contract bytecode, reads and freezes all four segment recipients from that Vault, and rejects invalid or duplicate segment destinations. It blocks direct AUC transfers to those four segments unless the Vault is the sender. Passing an ordinary EOA or a contract without the Vault segment-recipient interface reverts. These checks are not a substitute for independently verifying that the address is the exact Vault deployed in Step B.
 
 Immediately verify:
 - `name() == "AUREON"`;
@@ -163,4 +164,4 @@ This verifier is intended for the immediate post-deployment baseline check, befo
 
 ## 9. OKX wallet connection preparation
 
-See [AUC_OKX_WALLET_DEPLOYMENT_CONSOLE.md](./AUC_OKX_WALLET_DEPLOYMENT_CONSOLE.md) for the official OKX Connect UI SDK integration plan. The first implementation gate is a connection-only test that confirms the actual Social Login wallet, expected founder address, and Sepolia chain. No deployment button should be enabled until that test succeeds. OKX's current EVM UI integration guide requires App version 6.90.1 or later for the documented mobile integration path; check the user's installed version before testing. Do not export the wallet or enter recovery credentials into the DApp.
+See [AUC_OKX_WALLET_DEPLOYMENT_CONSOLE.md](./AUC_OKX_WALLET_DEPLOYMENT_CONSOLE.md) for the official OKX Connect UI SDK integration plan. The read-only connection test has succeeded for the intended founder address on Sepolia; this remains separate from transaction-signing and deployment authorization. Do not add transaction capabilities until the owner has completed a fresh reconnection and approved the exact deployment sequence. Never export the wallet or enter recovery credentials into the DApp.
