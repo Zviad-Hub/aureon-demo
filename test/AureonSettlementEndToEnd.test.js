@@ -72,8 +72,23 @@ describe("AUREON real-controller settlement end-to-end", function () {
     await controller.waitForDeployment();
     await controller.configureStakeVault(await vault.getAddress());
     await controller.setOperator(owner.address, true);
-    await controller.setRandomnessVerifier(owner.address, true);
     await controller.setRiskPolicy(0, 0);
+
+    const Coordinator = await ethers.getContractFactory("MockVRFCoordinatorV2Plus");
+    const coordinator = await Coordinator.deploy();
+    await coordinator.waitForDeployment();
+    const VrfConsumer = await ethers.getContractFactory("AureonVrfRandomnessConsumer");
+    const vrfConsumer = await VrfConsumer.deploy(
+      await coordinator.getAddress(),
+      await controller.getAddress(),
+      77,
+      ethers.id("AUREON_E2E_VRF_KEY_HASH"),
+      12,
+      250000,
+      true
+    );
+    await vrfConsumer.waitForDeployment();
+    await controller.setRandomnessVerifier(await vrfConsumer.getAddress(), true);
 
     await game.configureStakeController(await controller.getAddress());
     await vault.configureStakeIngress(await controller.getAddress());
@@ -132,11 +147,18 @@ describe("AUREON real-controller settlement end-to-end", function () {
     expect(await game.totalHeldPrincipal()).to.equal(stake * 2n);
     expect(await game.availableGameLiquidity()).to.equal(parse("100"));
 
+    await vrfConsumer.requestRandomness(roundId);
+    await vrfConsumer.requestRandomness(secondRoundId);
+    const firstRequestId = await vrfConsumer.requestIdForRound(roundId);
+    const secondRequestId = await vrfConsumer.requestIdForRound(secondRoundId);
+    await coordinator.fulfill(await vrfConsumer.getAddress(), secondRequestId, 20261214);
+    await coordinator.fulfill(await vrfConsumer.getAddress(), firstRequestId, 20261213);
+
     await adapter.setPayableAmount(payout);
-    await controller.finalizeRound(roundId, ethers.id("AUREON_E2E_VERIFIED_RANDOMNESS"));
+    await vrfConsumer.finalizeFromVrf(firstRequestId);
     const secondPayout = parse("20");
     await adapter.setPayableAmount(secondPayout);
-    await controller.finalizeRound(secondRoundId, ethers.id("AUREON_E2E_VERIFIED_RANDOMNESS_2"));
+    await vrfConsumer.finalizeFromVrf(secondRequestId);
 
     const finalized = await controller.getRound(roundId);
     const secondFinalized = await controller.getRound(secondRoundId);
