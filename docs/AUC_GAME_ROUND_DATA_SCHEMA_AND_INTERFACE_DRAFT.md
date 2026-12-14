@@ -107,6 +107,11 @@ The following is explanatory pseudocode, not deployable code:
 
 ```text
 openRound(terms):
+    freeGameLiquidity = actualGameTokenBalance
+        - openRoundExposure
+        - finalizedUnpaidGameObligations
+        - approvedGameBuffer
+        - pendingSourceReallocationReservations
     require terms are complete and immutable
     require terms.maxPlayerOutflow > 0
     require roundId has never been used
