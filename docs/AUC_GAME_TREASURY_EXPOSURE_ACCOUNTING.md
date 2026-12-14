@@ -24,7 +24,7 @@ The same economic obligation must exist in exactly one bucket at a time. In part
 
 Before accepting a new round with maximum possible exposure E:
 
-`G - R - O - B >= E`
+`G - R - O - B - P >= E`
 
 If the inequality is false, the round must be rejected **before the player's stake is accepted**. The exposure reservation and round-open transition must be atomic, so concurrent requests cannot reserve the same liquidity.
 
