@@ -36,6 +36,11 @@ abstract contract AureonGameAdapterBase is IAureonGameAdapter {
 
     /// @inheritdoc IAureonGameAdapter
     function validateRoundConfig(bytes calldata config) external view virtual override returns (bool) {
+        return _isCanonicalConfig(config);
+    }
+
+    /// @notice Internal helper for game-specific exposure and outcome implementations.
+    function _isCanonicalConfig(bytes calldata config) internal view returns (bool) {
         return config.length != 0 && keccak256(config) == configurationHash;
     }
 
