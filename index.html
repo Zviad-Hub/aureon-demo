@@ -531,9 +531,114 @@ body[data-world="2"]{
 .game{background:linear-gradient(180deg,rgba(8,18,32,.26),rgba(5,11,22,.36))!important;backdrop-filter:blur(0px)!important}
 .game>.world-scene{display:none!important;height:0!important;margin:0!important;padding:0!important}
 @media(max-width:700px){body[data-world]{background-attachment:scroll!important}.game{backdrop-filter:none}}
+
+/* AUREON game lobby — category-led catalog, independent from game/finance logic */
+.lobby{margin:0 0 18px;padding:18px;border:1px solid #8e7043;border-radius:20px;background:radial-gradient(ellipse at 50% 0,#8b6a3630,transparent 55%),linear-gradient(145deg,#111b2dF2,#090f1cF5);box-shadow:0 16px 48px #0007,inset 0 1px #ffe7a018}
+.lobby-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+.lobby-kicker{font-size:9px;letter-spacing:.24em;color:#e8c778;font-weight:800}
+.lobby-title{font:500 clamp(24px,4vw,34px)/1.1 Georgia,serif;color:#f7e5b6;margin:5px 0}
+.lobby-sub{font-size:11px;color:#9ba8bc;line-height:1.5}
+.lobby-count{border:1px solid #8e7043;border-radius:99px;padding:7px 10px;color:#f0d58e;font-size:10px;white-space:nowrap}
+.lobby-tools{display:flex;gap:9px;align-items:center;margin:14px 0 11px}
+.lobby-search{flex:1;min-width:0;border:1px solid #35445c;background:#0b1422;color:#f4f0e6;border-radius:10px;padding:11px 12px;font:inherit;font-size:12px;outline:none}
+.lobby-search:focus{border-color:#e8c778;box-shadow:0 0 0 3px #e8c77820}
+.lobby-filters{display:flex;gap:7px;overflow-x:auto;padding:2px 1px 9px;scrollbar-width:thin}
+.lobby-filter{flex:0 0 auto;border:1px solid #34435a;border-radius:999px;background:#111d2e;color:#c4cedd;padding:9px 13px;font-size:11px;font-weight:750}
+.lobby-filter[aria-pressed="true"]{color:#20180d;border-color:#ffe6a0;background:linear-gradient(110deg,#ffe9a3,#d7a846);box-shadow:0 0 14px #e8c77833}
+.lobby-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lobby-card{position:relative;min-width:0;min-height:164px;overflow:hidden;border:1px solid #35435a;border-radius:14px;background:linear-gradient(145deg,#1b2b42,#101827);padding:13px;display:flex;flex-direction:column;justify-content:space-between}
+.lobby-card:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 80% 15%,var(--glow,#d9ad5933),transparent 48%),linear-gradient(145deg,transparent 35%,#ffffff05)}
+.lobby-card>*{position:relative}
+.lobby-card-art{height:58px;display:flex;align-items:center;justify-content:center;font-size:42px;filter:drop-shadow(0 5px 12px #0009)}
+.lobby-card h3{font:500 17px Georgia,serif;color:#f4dfad;margin:8px 0 4px}
+.lobby-card p{font-size:10px;line-height:1.45;color:#9ba8bc;margin:0}
+.lobby-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.lobby-status{font-size:9px;color:#d9c18a;letter-spacing:.06em}
+.lobby-play{border:0;border-radius:8px;background:linear-gradient(110deg,#f0d58e,#b9893e);color:#20180d;padding:8px 11px;font-size:10px;font-weight:900;text-decoration:none}
+.lobby-play.disabled{background:#25344a;color:#9ba8bc;border:1px solid #3a4b64;cursor:default}
+.lobby-empty{grid-column:1/-1;padding:22px 12px;text-align:center;border:1px dashed #45536a;border-radius:12px;color:#aab6c8;font-size:12px}
+.lobby-note{margin-top:11px;color:#8291a7;font-size:9px;line-height:1.5}
+@media(max-width:700px){.lobby{padding:13px;border-radius:15px}.lobby-head{align-items:flex-start}.lobby-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.lobby-card{min-height:150px;padding:10px}.lobby-card-art{height:48px;font-size:35px}.lobby-card h3{font-size:15px}.lobby-count{font-size:9px;padding:6px 8px}}
+@media(max-width:380px){.lobby-grid{grid-template-columns:1fr}.lobby-card{min-height:130px}.lobby-card-art{height:40px}}
+
+
+/* Home-first AUREON lobby */
+body.home-view .hero,body.home-view .helpbar,body.home-view .wallet-panel,body.home-view main.game,body.home-view .worlds,body.home-view .extras,body.home-view .notice,body.home-view .footer{display:none!important}
+body.home-view .game-homebar{display:none!important}
+body.home-view .home-hub{display:block}
+body.game-view .home-hub{display:none!important}
+body.game-view .hero,body.game-view .helpbar{display:none!important}
+body.game-view .wallet-panel,body.game-view main.game,body.game-view .worlds,body.game-view .extras,body.game-view .notice,body.game-view .footer{display:block}
+body.game-view .worlds{display:grid}
+.home-hub{margin:12px auto 26px;max-width:1180px;color:#f4ead1}
+.home-hero{position:relative;overflow:hidden;min-height:245px;border:1px solid #9b7947;border-radius:22px;padding:28px 30px;background:radial-gradient(ellipse at 78% 42%,#a16b3b66,transparent 36%),radial-gradient(ellipse at 64% 8%,#6848a866,transparent 45%),linear-gradient(115deg,#111a2d,#19152d 58%,#30203b);box-shadow:0 18px 55px #0008,inset 0 1px #fff2}
+.home-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0a1220aa 0%,transparent 75%);pointer-events:none}
+.home-hero-copy{position:relative;z-index:2;max-width:560px}
+.home-kicker{font-size:9px;font-weight:900;letter-spacing:.24em;color:#e9c77f}
+.home-hero h1{font:500 clamp(28px,5vw,46px)/1.06 Georgia,serif;color:#fff0c6;margin:13px 0 10px;max-width:540px}
+.home-hero p{font-size:12px;color:#c5c0c6;line-height:1.7;margin:0 0 19px}
+.home-explore{border:1px solid #f1d58f;border-radius:8px;padding:11px 16px;background:linear-gradient(110deg,#f5df9d,#c18b3e);color:#21180c;font-weight:900;font-size:11px}
+.home-explore span{padding-left:12px}
+.home-hero-art{position:absolute;z-index:1;right:6%;top:4%;width:36%;height:90%;display:grid;place-items:center}
+.hero-orbit{position:absolute;border:1px solid #d9b66a55;border-radius:50%;transform:rotate(-24deg)}
+.orbit-one{width:90%;height:52%}.orbit-two{width:72%;height:84%;transform:rotate(58deg)}
+.hero-gem{font-size:clamp(80px,14vw,150px);color:#f2d78e;text-shadow:0 0 18px #f5d98b,0 0 65px #9a69e8aa;filter:drop-shadow(0 16px 18px #0008)}
+.hero-crown{position:absolute;right:8%;top:13%;font-size:38px;color:#f5d98b;text-shadow:0 0 20px #f5d98b88}
+.hero-spark{position:absolute;color:#ffe8a8;text-shadow:0 0 12px #fff}.spark-one{left:10%;top:22%;font-size:25px}.spark-two{right:18%;bottom:18%;font-size:30px}
+.home-hero-foot{position:absolute;z-index:2;left:30px;right:30px;bottom:13px;display:flex;justify-content:space-between;color:#b9a477;font-size:8px;letter-spacing:.16em}
+.home-section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:24px 2px 13px}
+.home-section-head h2,.home-toolbar h2{font:500 22px Georgia,serif;color:#f4dfad;margin:5px 0 0}
+.home-count{font-size:10px;color:#cbb47e;border:1px solid #695537;border-radius:30px;padding:7px 11px}
+.home-categories{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 12px;scrollbar-width:thin}
+.home-category{display:flex;align-items:center;gap:7px;white-space:nowrap;border:1px solid #38455c;border-radius:8px;padding:10px 13px;background:#101b2c;color:#c7cddd;font-size:11px;font-weight:750}
+.home-category span{font-size:14px;color:#e7c77e}
+.home-category.active{border-color:#e9ca82;background:linear-gradient(110deg,#f1d895,#c18b3e);color:#241b10;box-shadow:0 0 17px #d9ad5930}
+.home-category.active span{color:#241b10}
+.home-toolbar{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:10px 2px 12px}
+.home-toolbar p{font-size:10px;color:#9ba8bc;margin:5px 0 0}
+.home-search-wrap{display:flex;align-items:center;gap:7px;width:min(250px,48%);border:1px solid #36455c;background:#0b1422;border-radius:9px;padding:0 10px;color:#d8bd7c}
+.home-search-wrap input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#fff;padding:10px 0;font-size:11px}
+.home-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.home-card{overflow:hidden;min-width:0;border:1px solid #34425a;border-radius:14px;background:linear-gradient(160deg,#17243a,#0d1625);box-shadow:0 9px 26px #0005;transition:transform .18s,border-color .18s}
+.home-card:hover{transform:translateY(-3px);border-color:#b58b4c}
+.home-card[hidden]{display:none!important}
+.home-card-art{height:155px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,#6b4a85,#17223c 66%,#0b1320)}
+.home-card-art:before{content:"";position:absolute;width:210px;height:210px;border:1px solid #e8ca8044;border-radius:50%;box-shadow:0 0 0 18px #e8ca8008,0 0 0 38px #e8ca8005}
+.home-card-art:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0001 20%,#0008)}
+.art-label,.art-base,.art-main,.art-side{position:absolute;z-index:1}
+.art-label{left:13px;top:12px;font-size:8px;letter-spacing:.2em;color:#f2d895}
+.art-main{font-size:65px;filter:drop-shadow(0 8px 16px #0009);text-shadow:0 0 25px #f2d89566}
+.art-side{right:17%;top:25%;font-size:28px;color:#f5d994;transform:rotate(15deg);text-shadow:0 0 15px #e8c778}
+.art-base{bottom:12px;font:500 13px Georgia,serif;letter-spacing:.22em;color:#f6e6c0}
+.art-vault{background:radial-gradient(circle at 50% 48%,#c49b4e,#503a69 40%,#141c35 76%)}
+.art-egt{background:radial-gradient(circle at 50% 45%,#c38d42,#653b31 44%,#15182c 80%)}
+.art-egt-table{background:radial-gradient(circle at 50% 45%,#b48d4f,#3e4052 45%,#111a2b 80%)}
+.art-roulette{background:radial-gradient(circle at 50% 45%,#b33c45,#402033 48%,#111a2b 80%)}
+.art-blackjack{background:radial-gradient(circle at 50% 45%,#247b69,#173b3a 48%,#111a2b 80%)}
+.art-baccarat{background:radial-gradient(circle at 50% 45%,#7252a0,#30294f 48%,#111a2b 80%)}
+.art-poker{background:radial-gradient(circle at 50% 45%,#9c7042,#4d352e 48%,#111a2b 80%)}
+.art-crash{background:radial-gradient(circle at 50% 45%,#bd763c,#55352f 48%,#111a2b 80%)}
+.art-live{background:radial-gradient(circle at 50% 45%,#487b9b,#283750 48%,#111a2b 80%)}
+.egt-word{font:900 52px Arial,sans-serif;letter-spacing:.08em;color:#fff0c7;text-shadow:0 3px #6e321e,0 0 25px #ffe5a2}
+.home-card-info{padding:12px 13px 14px}
+.home-card-meta{font-size:8px;font-weight:900;letter-spacing:.14em;color:#d2b477;margin-bottom:7px}
+.home-live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#7bd4a2;box-shadow:0 0 8px #7bd4a2;margin-right:5px}
+.home-card h3{font:500 17px Georgia,serif;color:#f4dfad;margin:0 0 5px}
+.home-card p{font-size:10px;line-height:1.5;color:#9ba8bc;margin:0;min-height:30px}
+.home-play{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:12px;border:0;border-radius:7px;padding:10px 12px;background:linear-gradient(110deg,#f2d894,#bd883d);color:#21180c;font-size:10px;font-weight:900}
+.home-play span{font-size:15px}
+.home-soon{display:inline-block;margin-top:11px;border:1px solid #4b5264;border-radius:5px;padding:6px 8px;color:#aeb8c8;font-size:9px}
+.home-empty{margin-top:12px;border:1px dashed #48556b;border-radius:12px;padding:24px;text-align:center;color:#aab6c8;font-size:12px}
+.home-disclaimer{margin-top:15px;color:#75849a;font-size:9px;line-height:1.6}
+.game-homebar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 12px}
+.game-homebar button{border:1px solid #8d7046;border-radius:8px;background:#182237;color:#f0d58e;padding:9px 13px;font-size:11px;font-weight:800}
+.game-homebar span{font-size:9px;color:#8592a7;letter-spacing:.1em}
+@media(max-width:800px){.home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-hero{min-height:220px;padding:22px 20px}.home-hero-art{right:0;width:44%;opacity:.85}.home-hero-foot{left:20px;right:20px}}
+@media(max-width:520px){.home-hub{margin:8px auto 20px}.home-hero{min-height:220px;padding:20px 16px;border-radius:15px}.home-hero-copy{max-width:75%}.home-hero h1{font-size:29px}.home-hero p{font-size:10px}.home-hero-art{right:-10%;width:52%;opacity:.62}.home-hero-foot{left:16px;right:16px;font-size:7px}.home-section-head h2,.home-toolbar h2{font-size:19px}.home-grid{gap:8px}.home-card-art{height:118px}.home-card-info{padding:10px}.home-card h3{font-size:14px}.home-card p{font-size:9px;min-height:36px}.home-card-meta{font-size:7px}.home-soon{font-size:8px}.home-category{padding:9px 11px;font-size:10px}.home-search-wrap{width:45%}}
+
 </style>
 </head>
-<body>
+<body class="home-view">
 <div class="shell">
 <header class="top">
  <div class="brand"><div class="mark">✧</div><div><div class="wordmark">AUREON</div><div class="tag">THE ART OF DISCOVERY</div></div></div>
@@ -551,6 +656,81 @@ body[data-world="2"]{
 <div class="hero-art" aria-hidden="true"><svg viewBox="0 0 720 190" role="img"><defs><linearGradient id="horizonGold" x1="0" x2="1"><stop stop-color="#8d642d"/><stop offset=".5" stop-color="#ffe7a0"/><stop offset="1" stop-color="#8d642d"/></linearGradient><radialGradient id="horizonGlow"><stop stop-color="#f5d98b" stop-opacity=".8"/><stop offset="1" stop-color="#f5d98b" stop-opacity="0"/></radialGradient><linearGradient id="crystalFill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff4c9"/><stop offset=".35" stop-color="#d9ad59"/><stop offset=".7" stop-color="#4f9b8c"/><stop offset="1" stop-color="#17394b"/></linearGradient></defs><ellipse cx="360" cy="148" rx="260" ry="35" fill="url(#horizonGlow)"/><path d="M0 150 Q100 105 190 145 T360 140 T540 140 T720 145" fill="none" stroke="#9a7845" stroke-opacity=".45"/><path d="M0 164 Q120 130 240 160 T480 155 T720 160" fill="none" stroke="#d6b56e" stroke-opacity=".3"/><path d="M360 22 L395 91 L360 151 L325 91Z" fill="url(#crystalFill)" stroke="#f6df9b" stroke-width="1.2"/><path d="M360 22 L360 151 L325 91Z" fill="#f8e4a7" fill-opacity=".28"/><path d="M360 22 L395 91 L360 151Z" fill="#68c6b0" fill-opacity=".24"/><path d="M250 87 L269 123 L250 151 L231 123Z" fill="url(#crystalFill)" opacity=".68"/><path d="M470 82 L488 119 L470 145 L452 119Z" fill="url(#crystalFill)" opacity=".68"/><g fill="#f5d98b"><circle cx="174" cy="67" r="2"/><circle cx="550" cy="55" r="2"/><circle cx="210" cy="35" r="1.5"/><circle cx="510" cy="28" r="1.5"/><circle cx="300" cy="65" r="1.4"/><circle cx="430" cy="42" r="1.4"/></g><path d="M360 0V18 M340 91H380" stroke="url(#horizonGold)" stroke-opacity=".6"/></svg></div>
 <h1>Discover the Unknown</h1><p data-i="subtitle">აღმოაჩინე სამი სამყარო. ითამაშე მარტივად — მხოლოდ ვირტუალური AUC.</p></section>
 <div class="helpbar"><span><strong>პირველად თამაშობ?</strong> აქ ყველაფერი საცდელია — რეალური ფული არ გამოიყენება.</span><button class="small-btn" id="guideBtn">როგორ ვითამაშო?</button></div>
+
+
+<section class="home-hub" id="homeHub" aria-labelledby="homeHubTitle">
+ <div class="home-hero">
+  <div class="home-hero-copy">
+   <div class="home-kicker">✦ THE AUREON EXPERIENCE</div>
+   <h1 id="homeHubTitle">აღმოაჩინე შენი შემდეგი თამაში</h1>
+   <p>სლოტები, სამაგიდო თამაშები და ახალი სამყაროები — ერთ სივრცეში.</p>
+   <button class="home-explore" type="button" data-home-filter="all">ყველა თამაშის ნახვა <span>→</span></button>
+  </div>
+  <div class="home-hero-art" aria-hidden="true">
+   <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+   <div class="hero-gem">✧</div><div class="hero-crown">♛</div><div class="hero-spark spark-one">✦</div><div class="hero-spark spark-two">✧</div>
+  </div>
+  <div class="home-hero-foot"><span>✦ AUREON GAME LOBBY</span><span>DEMO ENVIRONMENT · AUC</span></div>
+ </div>
+ <div class="home-section-head">
+  <div><div class="home-kicker">CHOOSE YOUR WORLD</div><h2>თამაშების კატეგორიები</h2></div>
+  <div class="home-count" id="homeCount">1 თამაში ხელმისაწვდომია</div>
+ </div>
+ <nav class="home-categories" aria-label="თამაშების კატეგორიები">
+  <button class="home-category active" type="button" data-home-filter="all" aria-pressed="true"><span>✧</span> ყველა თამაში</button>
+  <button class="home-category" type="button" data-home-filter="egt" aria-pressed="false"><span>♛</span> EGT Games</button>
+  <button class="home-category" type="button" data-home-filter="slots" aria-pressed="false"><span>💎</span> სლოტები</button>
+  <button class="home-category" type="button" data-home-filter="table" aria-pressed="false"><span>♠</span> სამაგიდო თამაშები</button>
+  <button class="home-category" type="button" data-home-filter="live" aria-pressed="false"><span>♦</span> Live Casino</button>
+  <button class="home-category" type="button" data-home-filter="crash" aria-pressed="false"><span>⚡</span> Crash</button>
+  <button class="home-category" type="button" data-home-filter="new" aria-pressed="false"><span>✦</span> ახალი</button>
+ </nav>
+ <div class="home-toolbar">
+  <div><h2 id="homeGridTitle">ყველა თამაში</h2><p>აირჩიე ბარათი თამაშის გასახსნელად.</p></div>
+  <label class="home-search-wrap"><span>⌕</span><input id="homeSearch" type="search" placeholder="თამაშის ძებნა…" aria-label="თამაშის ძებნა"></label>
+ </div>
+ <div class="home-grid" id="homeGrid">
+  <article class="home-card featured-card" data-cats="slots new" data-search="aureon the vault slot სლოტი ფენტეზი">
+   <div class="home-card-art art-vault"><span class="art-label">AUREON ORIGINAL</span><span class="art-main">💎</span><span class="art-side">✦</span><span class="art-base">THE VAULT</span></div>
+   <div class="home-card-info"><div class="home-card-meta"><span class="home-live-dot"></span> DEMO · PLAY NOW</div><h3>AUREON — The Vault</h3><p>5×3 სლოტი · სამი იდუმალი სამყარო</p><button class="home-play" type="button" data-launch-game>თამაშის დაწყება <span>→</span></button></div>
+  </article>
+  <article class="home-card" data-cats="egt slots" data-search="egt games slots egt სლოტები">
+   <div class="home-card-art art-egt"><span class="art-label">GAME PROVIDER</span><span class="art-main egt-word">EGT</span><span class="art-side">♛</span><span class="art-base">SLOTS COLLECTION</span></div>
+   <div class="home-card-info"><div class="home-card-meta">EGT COLLECTION</div><h3>EGT სლოტები</h3><p>პროვაიდერის თამაშების კოლექცია</p><span class="home-soon">ინტეგრაციის შემდეგ</span></div>
+  </article>
+  <article class="home-card" data-cats="egt table" data-search="egt table games სამაგიდო თამაშები">
+   <div class="home-card-art art-egt-table"><span class="art-label">EGT COLLECTION</span><span class="art-main">♛</span><span class="art-side">♦</span><span class="art-base">TABLE GAMES</span></div>
+   <div class="home-card-info"><div class="home-card-meta">EGT TABLE</div><h3>EGT სამაგიდო თამაშები</h3><p>სამაგიდო თამაშების კატალოგი</p><span class="home-soon">ინტეგრაციის შემდეგ</span></div>
+  </article>
+  <article class="home-card" data-cats="table" data-search="roulette რულეტკა სამაგიდო">
+   <div class="home-card-art art-roulette"><span class="art-label">TABLE GAMES</span><span class="art-main">🎡</span><span class="art-side">♠</span><span class="art-base">ROULETTE</span></div>
+   <div class="home-card-info"><div class="home-card-meta">TABLE GAME</div><h3>რულეტკა</h3><p>კლასიკური სამაგიდო თამაში</p><span class="home-soon">მალე</span></div>
+  </article>
+  <article class="home-card" data-cats="table" data-search="blackjack ბლექჯეკი cards">
+   <div class="home-card-art art-blackjack"><span class="art-label">TABLE GAMES</span><span class="art-main">♠</span><span class="art-side">A♥</span><span class="art-base">BLACKJACK</span></div>
+   <div class="home-card-info"><div class="home-card-meta">TABLE GAME</div><h3>ბლექჯეკი</h3><p>ბარათების კლასიკური თამაში</p><span class="home-soon">მალე</span></div>
+  </article>
+  <article class="home-card" data-cats="table" data-search="baccarat ბაკარა სამაგიდო">
+   <div class="home-card-art art-baccarat"><span class="art-label">TABLE GAMES</span><span class="art-main">♦</span><span class="art-side">♣</span><span class="art-base">BACCARAT</span></div>
+   <div class="home-card-info"><div class="home-card-meta">TABLE GAME</div><h3>ბაკარა</h3><p>კლასიკური ბარათების თამაში</p><span class="home-soon">მალე</span></div>
+  </article>
+  <article class="home-card" data-cats="table" data-search="poker პოკერი cards">
+   <div class="home-card-art art-poker"><span class="art-label">TABLE GAMES</span><span class="art-main">🂡</span><span class="art-side">♣</span><span class="art-base">POKER</span></div>
+   <div class="home-card-info"><div class="home-card-meta">TABLE GAME</div><h3>პოკერი</h3><p>პოკერის თამაშების სივრცე</p><span class="home-soon">მალე</span></div>
+  </article>
+  <article class="home-card" data-cats="crash" data-search="crash კრაში multiplier">
+   <div class="home-card-art art-crash"><span class="art-label">INSTANT GAMES</span><span class="art-main">⚡</span><span class="art-side">↗</span><span class="art-base">CRASH</span></div>
+   <div class="home-card-info"><div class="home-card-meta">INSTANT GAME</div><h3>Crash</h3><p>სწრაფი თამაშის რეჟიმი</p><span class="home-soon">მალე</span></div>
+  </article>
+  <article class="home-card" data-cats="live" data-search="live casino live dealer ლაივ კაზინო">
+   <div class="home-card-art art-live"><span class="art-label">LIVE EXPERIENCE</span><span class="art-main">♠</span><span class="art-side">♦</span><span class="art-base">LIVE CASINO</span></div>
+   <div class="home-card-info"><div class="home-card-meta">LIVE CASINO</div><h3>Live Casino</h3><p>პირდაპირი თამაშები პროვაიდერის მეშვეობით</p><span class="home-soon">პროვაიდერი საჭიროა</span></div>
+  </article>
+ </div>
+ <div class="home-empty" id="homeEmpty" hidden>ამ კატეგორიაში თამაშები ჯერ არ არის დამატებული.</div>
+ <div class="home-disclaimer">AUREON-ის დემო ვერსია. ამჟამად სათამაშოდ ხელმისაწვდომია მხოლოდ The Vault. სხვა ბარათები კატალოგის განლაგების ნიმუშია და გააქტიურდება მხოლოდ რეალური ინტეგრაციისა და შემოწმების შემდეგ.</div>
+</section>
+
 
 <section class="wallet-panel" aria-labelledby="walletTitle">
  <div class="wallet-head"><h3 id="walletTitle">AUREON WALLET</h3><span class="wallet-status" id="walletStatus">არ არის დაკავშირებული</span></div>
@@ -587,7 +767,8 @@ body[data-world="2"]{
 
 </section>
 
-<main class="game">
+<div class="game-homebar"><button type="button" id="backHomeBtn">← მთავარი მენიუ</button><span>AUREON GAME ROOM</span></div>
+<main class="game" id="game">
  <div class="world-head"><div><div class="world-title" id="worldTitle">The Origin</div><div class="world-sub" id="worldDesc">Where every journey begins</div></div><div class="world-badge" id="worldLevel">WORLD 01 / 03</div></div>
  <div class="world-scene" id="worldScene" aria-hidden="true"></div>
  <div class="reels-wrap"><div class="reels" id="reels" aria-label="5 by 3 game grid"></div></div>
@@ -1710,4 +1891,44 @@ loadGameState();renderGrid(randomGrid());update();if(portalOpen)$('portalChoice'
 </script>
 
 <footer style="max-width:1120px;margin:18px auto 30px;padding:0 18px;text-align:center"><a href="admin.html" style="color:#8e9bb0;font-size:11px;text-decoration:none">ადმინისტრატორის შესვლა</a></footer>
+
+<script>
+(()=> {
+ const body=document.body, cards=[...document.querySelectorAll('.home-card')];
+ const filters=[...document.querySelectorAll('[data-home-filter]')], search=document.getElementById('homeSearch');
+ const title=document.getElementById('homeGridTitle'), count=document.getElementById('homeCount'), empty=document.getElementById('homeEmpty');
+ const labels={all:'ყველა თამაში',egt:'EGT Games',slots:'სლოტები',table:'სამაგიდო თამაშები',live:'Live Casino',crash:'Crash',new:'ახალი თამაშები'};
+ let active='all';
+ const render=()=>{
+  const q=(search?.value||'').trim().toLocaleLowerCase();let visible=0,ready=0;
+  cards.forEach(card=>{
+   const cats=(card.dataset.cats||'').split(/\s+/);
+   const match=(active==='all'||cats.includes(active))&&(!q||((card.dataset.search||'')+' '+card.innerText).toLocaleLowerCase().includes(q));
+   card.hidden=!match;if(match){visible++;if(card.querySelector('[data-launch-game]'))ready++;}
+  });
+  if(empty)empty.hidden=visible!==0;
+  if(title)title.textContent=labels[active]||labels.all;
+  if(count)count.textContent=ready+' ხელმისაწვდომი · '+visible+' ბარათი';
+ };
+ const setFilter=(filter)=>{
+  active=labels[filter]?filter:'all';
+  filters.forEach(b=>{const on=b.dataset.homeFilter===active;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});
+  render();
+  document.getElementById('homeGrid')?.scrollIntoView({behavior:'smooth',block:'start'});
+ };
+ filters.forEach(b=>b.addEventListener('click',()=>setFilter(b.dataset.homeFilter)));
+ search?.addEventListener('input',render);
+ document.querySelectorAll('[data-launch-game]').forEach(b=>b.addEventListener('click',()=>{
+  body.classList.remove('home-view');body.classList.add('game-view');
+  window.scrollTo({top:0,behavior:'smooth'});
+ }));
+ document.querySelector('[data-home-filter="all"].home-explore')?.addEventListener('click',()=>setFilter('all'));
+ document.getElementById('backHomeBtn')?.addEventListener('click',()=>{
+  body.classList.remove('game-view');body.classList.add('home-view');
+  window.scrollTo({top:0,behavior:'smooth'});
+ });
+ render();
+})();
+</script>
+
 </body></html>
