@@ -8,6 +8,8 @@ Branch: token/auc-sepolia-foundation
 Inspected source: root index.html and repository root directory listing.
 
 ## Confirmed source currently visible in this repository
+
+A detailed observed-behavior manifest is now recorded at [`docs/games/AUC-GAME-001-SLOT-DEMO.md`](games/AUC-GAME-001-SLOT-DEMO.md). It documents the client/server paytable, symbols, line evaluation, stake allowlist, demo settlement route, and explicit gaps before any AUC adapter.
 - `index.html` contains one 5×3 slot-style DEMO_AUC game implementation.
 - The game presents three selectable worlds: The Origin, The Beyond and The Vault.
 - Those three worlds are environment/progression choices within the same game implementation; they are not evidence of three separately versioned game engines.
