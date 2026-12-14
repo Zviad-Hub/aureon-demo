@@ -149,3 +149,20 @@ The five-game source inventory found one 5×3 demo implementation with three wor
 - [x] Add a Game Treasury per-round principal subledger. Only its fixed Vault may record a principal, and the record is derived from the controller's frozen player reference, wallet and amount while the round is OPEN; duplicate records and invalid terms revert. No allocation/refund transition is enabled.
 - [x] Verify commit `1dc0a1cbca515d9b4e0aac6b439d77ac77003d29`: GitHub Actions contract checks and foundation checks passed; full Hardhat suite reports 92 passing. Compilation success is confirmed.
 - [ ] Implement the actual Vault `depositRoundStake` path: exact player allowance/transferFrom, exact Vault and Game Treasury balance deltas, principal recording, and controller confirmation in one atomic transaction. The new principal subledger is not proof that tokens have been received until this route exists.
+
+## H. Latest verified implementation update — 2026-12-14
+
+Verified against commit `de16fe48514037ff36fcd9086c9f1203e75ee586` on branch `token/auc-sepolia-foundation`.
+
+- [x] Controller stake confirmation is Vault-only; the legacy verifier-based `confirmStake` entry point always reverts.
+- [x] Controller exposes frozen round stake terms for the Vault to validate.
+- [x] Game Treasury has a Vault-only per-round principal subledger with HELD / ALLOCATED / REFUNDABLE / REFUNDED states and aggregate counters. Only HELD receipt is implemented; the later transitions are not.
+- [x] Treasury Vault has a one-time stake-ingress binding that cross-checks controller, Vault, Game Treasury and token addresses.
+- [x] Vault `depositRoundStake` checks frozen player wallet, exact stake amount, OPEN status and exact ERC-20 allowance; it verifies exact token balance deltas, forwards the stake, records principal and confirms the round in one atomic transaction.
+- [x] GitHub Actions contract checks passed on this exact commit (run `49294264994`).
+- [x] GitHub Actions foundation checks passed on this exact commit (run `49294264805`).
+- [ ] Implement explicit terminal VOID_REFUNDABLE authorization and the full-principal refund transfer. No refund function exists yet.
+- [ ] Define and implement normal-round principal allocation/consumption; the 7% / 93% economics and separate withdrawal fee still need exact bases, order and rounding.
+- [ ] Add adversarial coverage for pause interactions, token behavior, interleaved round ingress, and principal-liability conservation before considering the ingress production-ready.
+
+This update supersedes earlier statements in this checklist and the ingress design draft that said no player stake-ingress route existed. The implementation is still a test foundation only: no AUC contract deployment, mint, live-value transfer, randomness proof verification, normal-loss allocation, refund, or winnings payout has been performed.
