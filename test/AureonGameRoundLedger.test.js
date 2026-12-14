@@ -87,6 +87,25 @@ describe("AUREON Game Round Ledger library", function () {
     expect((await h.getRound(id(1))).status).to.equal(6);
     await expect(h.markFunded(id(1),425)).to.be.revertedWithCustomError(h,"InvalidRoundState");
   });
+  it("never creates a funding transition for an open, unstaked, or zero-payable loss round", async function () {
+    const {h, owner}=await setup();
+
+    await h.open(id(601),player,owner.address,100,rules,snapshot,600);
+    await expect(h.markFunded(id(601),0)).to.be.revertedWithCustomError(h,"InvalidRoundState");
+    expect((await h.getRound(id(601))).status).to.equal(1);
+
+    await h.confirmStake(id(601),100);
+    await expect(h.markFunded(id(601),0)).to.be.revertedWithCustomError(h,"InvalidRoundState");
+    expect((await h.getRound(id(601))).status).to.equal(2);
+
+    await h.finalize(id(601),0);
+    await expect(h.markFunded(id(601),0)).to.be.revertedWithCustomError(h,"InvalidRoundState");
+    expect((await h.getRound(id(601))).status).to.equal(4);
+    const [exposure,obligations]=await h.totals();
+    expect(exposure).to.equal(0);
+    expect(obligations).to.equal(0);
+  });
+
   it("rejects duplicate ids, invalid terms, unknown ids and excessive payable", async function () {
     const {h, owner}=await setup();
     await expect(h.open(id(1),ethers.ZeroHash,owner.address,100,rules,snapshot,1)).to.be.revertedWithCustomError(h,"InvalidTerms");
