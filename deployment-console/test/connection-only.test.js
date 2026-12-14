@@ -37,8 +37,12 @@ test("founder wallet configuration is rendered as text, not interpolated HTML", 
   assert.doesNotMatch(source, /<code>\$\{FOUNDER_ADDRESS/);
 });
 
-
 test("read-only OKX connection can be tested before a founder address is configured", () => {
   assert.match(source, /address-read-only/);
   assert.doesNotMatch(source, /if \(!\/^0x\[a-fA-F0-9\]\{40\}\$\/.test\(FOUNDER_ADDRESS\)\)/);
+});
+
+test("OKX SDK metadata uses the documented lower-camel-case option", () => {
+  assert.match(source, /dappMetaData:\s*\{\s*name:\s*"AUREON Deployment Console"/);
+  assert.doesNotMatch(source, /DAppMetaData:/);
 });
