@@ -12,10 +12,10 @@ The connected founder wallet candidate for Vault and segment ownership is:
 
 - Vault owner: this founder wallet.
 - Owner of the four segment contracts: this founder wallet.
-- Personal 100,000 AUC allocation recipient: not yet separately confirmed as the same address. Do not infer it from the read-only connection.
+- Personal 100,000 AUC allocation recipient: explicitly confirmed by the founder as this same address on 14 December 2026.
 - Treasury reserve: 99,900,000 AUC remains held by the Treasury Vault contract, not by the founder EOA.
 
-The founder has chosen to manage the Treasury personally, without multisig. The exact connected address is a candidate owner address only; the 100,000 AUC recipient must be explicitly confirmed before deployment. The Vault itself remains a separate smart-contract address.
+The founder has explicitly confirmed that this same address is both the intended Vault/segment owner and the recipient of the 100,000 AUC personal allocation. No other person or signer is to receive governance authority. The Vault itself remains a separate smart-contract address. Fresh in-wallet address and Sepolia-network reconfirmation is still required immediately before deployment; this decision is not transaction authorization.
 
 ## 2. What has actually been verified
 
