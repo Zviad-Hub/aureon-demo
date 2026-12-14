@@ -53,6 +53,7 @@ Implemented behavior:
 - Anyone may trigger finalization, but the consumer derives the seed from the stored word and frozen commitment before calling Controller.
 - If Controller finalization reverts, the word remains stored and the same request can be retried; another request for that round is not allowed.
 - Tests cover request gating, spoofed callback rejection, unknown/duplicate callback handling, two concurrent rounds fulfilled/finalized out of order, and same-word retry after a Controller rejection.
+- The full Controller + Game Treasury + real Vault + Player Protection end-to-end settlement test now routes both concurrent round results through the VRF consumer (using the local mock coordinator), then funds and pays both independently bound claims.
 
 Automated verification: GitHub Actions contract checks and foundation checks both passed; the Hardhat suite reports 119 passing tests.
 
