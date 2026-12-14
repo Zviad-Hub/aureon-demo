@@ -32,6 +32,8 @@ jobs:
         run: npm run test:treasure
       - name: Run exact demo slot RTP audit
         run: python3 scripts/analyze_aureon_demo_game_math.py
+      - name: Verify isolated AUC finance migration
+        run: npm run test:finance-migration
       - name: Run finite-feature outcome tests
         run: node --test test/aureon-finite-outcomes.test.js
       - name: Run canonical config tests
