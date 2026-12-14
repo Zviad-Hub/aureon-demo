@@ -96,6 +96,30 @@ describe("AureonGameTreasury principal ledger", function () {
     expect((await game.roundPrincipal(roundId)).state).to.equal(0);
   });
 
+  it("fails closed when protected principal is no longer fully backed", async function () {
+    const { player, game, token, controller, vaultSigner } = await setup();
+    const roundId = ethers.id("principal-underbacked-round");
+    const amount = parse("25");
+    await controller.setTerms(roundId, ethers.id("underbacked-player"), player.address, amount, 1);
+
+    await token.connect(player).approve(await game.vault(), amount);
+    await token.connect(vaultSigner).transferFrom(player.address, await game.vault(), amount);
+    await token.connect(vaultSigner).transfer(await game.getAddress(), amount);
+    await game.connect(vaultSigner).recordStakePrincipal(roundId);
+
+    const gameAddress = await game.getAddress();
+    await network.provider.send("hardhat_setBalance", [gameAddress, "0x1000000000000000000"]);
+    await network.provider.send("hardhat_impersonateAccount", [gameAddress]);
+    const gameSigner = await ethers.getSigner(gameAddress);
+    await token.connect(gameSigner).transfer(player.address, amount);
+
+    expect(await token.balanceOf(gameAddress)).to.equal(0n);
+    expect(await game.totalHeldPrincipal()).to.equal(amount);
+    await expect(game.availableGameLiquidity())
+      .to.be.revertedWithCustomError(game, "InsufficientPrincipalBacking")
+      .withArgs(0n, amount);
+  });
+
   it("prevents controller rebinding after the one-time binding", async function () {
     const { game, controller } = await setup();
     await expect(game.configureStakeController(await controller.getAddress()))
