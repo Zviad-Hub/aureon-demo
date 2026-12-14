@@ -27,6 +27,8 @@ This is the working engineering checklist. “Completed” means the repository 
 - [x] GitHub Actions compile and full Hardhat suite passed for commit `cde3c123a6f6fe02fb6cc38cf035ef3567003919`.
 - [x] Additional invariant/monotonicity test run passed for commit `686f65ed035efa0bee29b71f04f81824039823c0` (run [49260926977](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49260926977)).
 - [x] Round authority boundaries documented: player, browser, backend, relayer, stake custodian, proof verifier, Game Treasury, Vault, Player Protection and founder capabilities separated.
+- [x] Stake-custody source review completed: current token blocks player transfers directly into a segment; current Vault has no player stake-ingress route; current segment has no refund/outbound path.
+- [x] Candidate custody paths and principal-liability accounting implications documented without silently selecting an architecture.
 
 ## B. Immediate engineering work — before any real-value behavior
 
@@ -35,15 +37,18 @@ This is the working engineering checklist. “Completed” means the repository 
 3. [x] Cover zero exposure, overbooking, exact payable caps, zero-payable outcomes, and checked overflow.
 4. [x] Add deterministic invariant-style tests for the available-balance formula and monotonicity of protected commitments.
 5. [x] Write the authority boundary and finality gates before integrating the primitives into the actual Game Treasury.
-6. [ ] Resolve stake custody, round-opening authorization, and proof/finality protocol sufficiently to define safe state-transition inputs.
-7. [ ] Implement a transfer-free Game Treasury round ledger only after those inputs are fixed.
-8. [ ] Add adversarial round-state tests for duplicate transitions, unauthorized callers, dispute/void/refund boundaries, and replay.
-9. [ ] Run and verify the complete Hardhat suite on the ledger candidate commit.
-10. [ ] Review gas costs, storage layout, event coverage, and failure/retry behavior.
+6. [x] Inspect the existing token/Vault routing and identify the missing player stake-ingress/refund path.
+7. [ ] Select and specify a stake custody route, including how player principal is kept out of free Game Treasury liquidity.
+8. [ ] Resolve round-opening authorization and proof/finality protocol sufficiently to define safe state-transition inputs.
+9. [ ] Extend the accounting model and tests for player-principal liabilities if the selected custody design holds principal in Game Treasury.
+10. [ ] Implement a transfer-free Game Treasury round ledger only after those inputs are fixed.
+11. [ ] Add adversarial round-state tests for duplicate transitions, unauthorized callers, dispute/void/refund boundaries, and replay.
+12. [ ] Run and verify the complete Hardhat suite on the ledger candidate commit.
+13. [ ] Review gas costs, storage layout, event coverage, and failure/retry behavior.
 
 ## C. Decisions still needed — do not invent defaults
 
-- [ ] **Stake custody:** where stake is held, when it becomes final, whether principal is returned, and the source of any refund.
+- [ ] **Stake custody:** where stake is held, when it becomes final, whether principal is returned, and the source of any refund. Current token/Vault routing has no player deposit path.
 - [ ] **Randomness:** selected proof system/provider, request lifecycle, proof verification, finality depth, timeout and reorg handling.
 - [ ] **Game math:** final paytable, RTP, symbol odds, maximum award, immutable game versions, and maximum total player outflow.
 - [ ] **Fee arithmetic:** exact bases and order for the 7% company share, 93% player allocation, 1% jackpot carve-out, and separate 1% withdrawal/network fee; rounding and dust examples.
@@ -88,4 +93,4 @@ This is the working engineering checklist. “Completed” means the repository 
 
 ## G. Current next step
 
-The pure arithmetic foundation and its deterministic invariant tests are implemented and green, but they are not integrated into `AureonGameTreasury`; that contract remains a locked shell. Round authority boundaries are now documented. Next, close the minimum design blockers for stake custody/refunds, round-opening authorization and proof-derived finality. Then implement the on-chain round ledger without token transfers. Until those blockers are resolved, keep real wagering, randomness acceptance, payout and all token transfers disabled.
+The pure arithmetic foundation and its deterministic invariant tests are implemented and green, but they are not integrated into `AureonGameTreasury`; that contract remains a locked shell. Round authority boundaries are documented. A source review also confirmed that the current token/Vault architecture cannot accept player stakes directly into Game Treasury, so stake ingress and refund custody must be designed before round-state Solidity is implemented. Next, select a custody model, define how player principal is excluded from free liquidity, and freeze the proof/finality and opening-authority interfaces. Keep real wagering, randomness acceptance, payout and all token transfers disabled until those gates pass.
