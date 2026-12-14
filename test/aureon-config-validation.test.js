@@ -16,6 +16,7 @@ function config() {
       maxBaseUnits: "5000000000000000000",
       allowedBaseUnits: ["1000000000000000000", "5000000000000000000"]
     },
+    symbols: ["A", "B"],
     reels: [["A", "B"], ["A", "B"], ["A", "B"], ["A", "B"], ["A", "B"]],
     evaluator: { model: "fixed-paylines", id: "aureon-evaluator", version: 1 },
     randomness: { protocolId: "UNSELECTED", protocolVersion: "UNSELECTED", stopMappingVersion: "v1" },
@@ -66,8 +67,37 @@ describe("AUREON game config validator", () => {
 
   it("rejects unsafe floating-point monetary or probability values", () => {
     const input = config();
-    input.paytable.entries[0].award = 1.5;
+    input.paytable.entries[0].multiplierNumerator = 1.5;
     assert.throws(() => validateGameConfig(input), /non-integer or unsafe number/);
+  });
+
+  it("rejects unknown fields and undeclared symbol references", () => {
+    const unknown = config();
+    unknown.unreviewedOverride = true;
+    assert.throws(() => validateGameConfig(unknown), /unknown field/);
+    const missingSymbol = config();
+    missingSymbol.paytable.entries[0].symbol = "NOT_REGISTERED";
+    assert.throws(() => validateGameConfig(missingSymbol), /undeclared symbol/);
+  });
+
+  it("requires matching independent release evidence and no draft placeholders", () => {
+    const input = config();
+    input.randomness = { protocolId: "vrf-candidate", protocolVersion: "2.5", stopMappingVersion: "v1" };
+    input.paytable.version = "1";
+    input.payout.roundingRuleId = "floor-base-units-v1";
+    const first = validateGameConfig(input);
+    assert.equal(first.releaseReady, false);
+    const evidence = {
+      status: "APPROVED",
+      configHash: first.configHash,
+      reviewer: "independent-reviewer",
+      reviewDate: "2026-12-14",
+      maximumExposureArtifactHash: "0x" + "a".repeat(64),
+      independentReproduction: true
+    };
+    assert.equal(validateGameConfig(input, evidence).releaseReady, true);
+    evidence.configHash = "0x" + "b".repeat(64);
+    assert.equal(validateGameConfig(input, evidence).releaseReady, false);
   });
 
   it("rejects missing finite feature bounds and malformed integer strings", () => {
