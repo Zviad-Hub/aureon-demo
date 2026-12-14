@@ -155,17 +155,19 @@ describe("AUREON isolated segment foundation", function () {
     expect(await token.balanceOf(await segments.protection.getAddress())).to.equal(0);
   });
 
-  it("keeps Player Protection as a locked shell with no claim, sweep or outbound entrypoint", async function () {
+  it("allows only Vault-funded liabilities and bound-wallet claims, with no sweep or arbitrary outbound entrypoint", async function () {
     const [owner] = await ethers.getSigners();
     const reserve = await deploy("AureonPlayerProtectionReserve", owner.address);
     const forbiddenFunctions = [
-      "claim",
+      "withdraw",
       "withdraw",
       "sweep",
       "rescueTokens",
       "transferToVault",
       "releaseToVault",
-      "payPlayer"
+      "payPlayer",
+      "transfer",
+      "transferTo"
     ];
 
     for (const functionName of forbiddenFunctions) {
