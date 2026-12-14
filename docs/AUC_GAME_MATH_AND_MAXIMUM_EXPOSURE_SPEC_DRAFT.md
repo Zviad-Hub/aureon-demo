@@ -220,3 +220,47 @@ These are product/math decisions, not values to infer from the visual design or 
 ## 12. Explicit status
 
 This is a documentation-only specification. No reel strips, paytable, RTP, payout cap or stake tier has been selected. No Solidity, frontend, backend, Supabase data, live DEMO_AUC game, wallet, token balance or deployed contract was changed. No AUC wagering or payout is enabled by this document.
+
+## 13. Legacy DEMO_AUC implementation audit — observed behavior, not approved AUC rules
+
+The repository's current browser game and Supabase Edge Function were inspected as a separate legacy/demo implementation. The following describes what the code currently does; it does **not** approve these values or rules for AUC wagering.
+
+### Observed server-side outcome generation
+
+- The Edge Function creates a 3×5 matrix of independently sampled cells. It does not use five physical/logical reel strips or stop positions.
+- Each cell first has a 5.5% Joker branch; otherwise one of six base symbols is selected with nominally equal probability.
+- The helper uses a 32-bit random integer followed by the modulo operator. This introduces a small modulo bias for both 10,000 and 6; an AUC implementation must use unbiased bounded sampling or a proof-compatible mapping with an analyzed bias bound.
+- The current game therefore does not match the five-reel strip probability model in Sections 3 and 6. The fixed-reel analyzer cannot be applied to this demo distribution without first defining an explicit, equivalent outcome model.
+
+### Observed payout evaluation
+
+- Only selected horizontal rows are evaluated; valid selected row indices are 0, 1 and 2, with duplicates rejected.
+- The evaluator scans each selected row for contiguous runs of a target symbol and Joker. A run may begin after the leftmost column; it is not restricted to start at reel one.
+- For each selected row, it keeps only the single highest-valued qualifying run across target symbols. It does not sum multiple runs on the same row.
+- A qualifying run has length at least three. The current multiplier is the configured symbol coefficient multiplied by (run length − 2), and doubled when the chosen run contains at least one Joker.
+- The stake is divided equally among the selected rows; the complete stake is debited once. A fractional line stake is possible, and the server floors the final summed win to a whole demo credit.
+- The current server evaluator uses JavaScript floating-point numbers and decimal coefficients. This is acceptable only as an observed demo implementation; it is not suitable as the AUC contract's integer-base-unit payout authority.
+- A run made entirely of Jokers can qualify against multiple target symbols; the best target coefficient wins. This interaction must be explicitly decided and tested if Joker rules are carried forward.
+
+### Observed treasure feature
+
+- The server permits a treasure claim after eight winning rounds since the previous claim, not merely after eight spins.
+- The three reward choices are based on the stake of the most recent winning round in that eligible set: 1×, ceil(1.5×), or 2× that stake.
+- The feature is a separate server/database credit operation in the demo. It is not part of the reel evaluator's per-round payout and has no AUC-funded Jackpot Treasury backing.
+- This feature must not be treated as the AUC symbol-triggered Jackpot. The requested AUC jackpot is to arise from a defined symbol/combination outcome and must be separately pre-funded.
+
+### UI and rules consistency notes
+
+- The current UI tutorial says the selected rows share the one-spin stake and do not increase the total cost. The initial static cost-note text contains an older “stake × 3 rows” example, but runtime UI code replaces it with the single-stake message.
+- The tutorial lists the six coefficients and Joker doubling, but those values remain demo-only and are not an approved AUC paytable.
+- The 5×3 visual board, the independent-cell server generator, and the draft five-reel-strip math model are three distinct representations. They must not be conflated.
+
+### Required disposition
+
+1. Preserve the live DEMO_AUC game unchanged while designing the AUC engine.
+2. Treat the observed demo behavior as a candidate product reference only, not as a frozen or approved economic configuration.
+3. Before any AUC game version is frozen, explicitly decide whether to retain independent-cell sampling or migrate to five immutable reel strips; decide left-to-right versus anywhere-on-row matching; decide one-best-win versus multi-win aggregation; define stake division and integer rounding; define all-Joker behavior; and decide whether treasure remains separate from the AUC symbol-triggered Jackpot.
+4. Build the production evaluator in integer base units and prove its complete maximum outflow. Do not copy the demo's floating-point evaluator or modulo-based random selection into AUC contracts.
+5. Add cross-implementation test vectors proving that the browser display, trusted backend/reference evaluator and contract-side result verifier agree exactly for every frozen rules version.
+
+This audit is based on repository source inspection only. It is not a live Supabase audit, independent security audit, probability certification or approval of game economics.
