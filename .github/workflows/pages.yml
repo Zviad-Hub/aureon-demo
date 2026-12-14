@@ -24,6 +24,13 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Build isolated OKX connection console
+        working-directory: deployment-console
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
+          rm -rf node_modules
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
