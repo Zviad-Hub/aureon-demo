@@ -68,9 +68,10 @@ Do not put email, username, password, seed phrase, private key or other unnecess
 | `LOSS_FINALIZED` | Verified loss / no payable award | Release exposure only after proof and finality |
 | `VOID_PENDING_REFUND` | Published void condition met | Keep required refund/exposure protected |
 | `REFUNDED` | Exact refund confirmed | Release remaining reservation once |
+| `CANCELLED` | Cancelled before stake acceptance only | No stake debit or payable liability; release any pre-stake reservation once |
 | `DISPUTED` | Proof, finality or accounting issue | Freeze release and funding until auditable resolution |
 
-The exact terminal-state taxonomy must be consistent with the canonical round state machine before implementation. A round cannot jump from `CREATED` to `RESULT_FINALIZED`, and no state transition may rely solely on a client callback.
+The canonical sequence is `RESULT_FINALIZED` followed by `SETTLEMENT_FUNDED` for a payable win; a finalized obligation remains in Game Treasury's `O` bucket until the atomic Vault handoff succeeds. A loss uses `LOSS_FINALIZED` and has no player-liability funding step. `CANCELLED` is permitted only before stake acceptance. A round cannot jump from `CREATED` to `RESULT_FINALIZED`, and no state transition may rely solely on a client callback.
 
 ## 4. Candidate contract interface responsibilities
 
