@@ -135,3 +135,7 @@ The five-game source inventory found one 5×3 demo implementation with three wor
 - [x] Verify Player Protection implementation on commit `3179fb50874e800b65960b5c59699447b09b41ae`: Solidity compilation and the full Hardhat contract-test step passed; GitHub Actions validation workflow also passed.
 - [ ] Implement and adversarially test the atomic Game Treasury → Vault → Player Protection settlement route, including exact source obligation reduction and same-transaction claim funding. Until this is complete, the new reserve cannot receive production-funded claims.
 - [ ] Implement stake custody, principal/refund liability separation, randomness proof/finality verification, and final payout/fee arithmetic before any value-bearing play.
+
+
+- [x] Add `AUC_ATOMIC_PLAYER_SETTLEMENT_ROUTE.md`: inspect the live controller, ledger, Vault, Game Treasury and Player Protection contracts; specify the all-or-nothing settlement sequence, zero-payable loss distinction, external-call rollback requirements and adversarial test gates. This is a design decision only; no settlement code or deployment was performed.
+- [ ] Implement the route only after exact-amount Game Treasury authorization, one-time controller/Vault binding, stake-principal custody/refund, and randomness/finality dependencies are resolved. The current ledger's `markFunded` transition is restricted to positive `RESULT_FINALIZED` rounds; zero-payable losses do not create claims.
