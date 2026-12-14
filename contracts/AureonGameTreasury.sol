@@ -68,11 +68,17 @@ contract AureonGameTreasury is AureonSegmentBase {
     error UnexpectedSettlementTokenDelta();
 
     event StakeControllerConfigured(address indexed controller);
+    /// @notice Total principal liability that must remain backed by Game Treasury token balance.
+    /// @dev Includes every non-refunded state, including future ALLOCATED and REFUNDABLE transitions.
+    function protectedPrincipalLiability() public view returns (uint256) {
+        return totalHeldPrincipal + totalAllocatedPrincipal + totalRefundablePrincipal;
+    }
+
     /// @notice Game liquidity excluding principal still held, allocated or refundable to players.
     /// @dev Fails closed if the protected principal subledger is not fully backed.
     function availableGameLiquidity() external view returns (uint256) {
         if (!tokenConfigured) revert InvalidStakeController();
-        uint256 protectedPrincipal = totalHeldPrincipal + totalAllocatedPrincipal + totalRefundablePrincipal;
+        uint256 protectedPrincipal = protectedPrincipalLiability();
         uint256 balance = token.balanceOf(address(this));
         if (balance < protectedPrincipal) revert InsufficientPrincipalBacking(balance, protectedPrincipal);
         return balance - protectedPrincipal;
@@ -137,8 +143,7 @@ contract AureonGameTreasury is AureonSegmentBase {
 
         if (vault == address(this)) revert InvalidSettlementTerms();
 
-        uint256 protectedPrincipal =
-            totalHeldPrincipal + totalAllocatedPrincipal + totalRefundablePrincipal;
+        uint256 protectedPrincipal = protectedPrincipalLiability();
         uint256 treasuryBefore = token.balanceOf(address(this));
         if (treasuryBefore < protectedPrincipal) {
             revert InsufficientPrincipalBacking(treasuryBefore, protectedPrincipal);
@@ -173,7 +178,7 @@ contract AureonGameTreasury is AureonSegmentBase {
             revert InvalidRoundTerms();
         }
 
-        uint256 requiredBacking = totalHeldPrincipal + amount;
+        uint256 requiredBacking = protectedPrincipalLiability() + amount;
         uint256 currentBalance = token.balanceOf(address(this));
         if (currentBalance < requiredBacking) {
             revert InsufficientPrincipalBacking(currentBalance, requiredBacking);
