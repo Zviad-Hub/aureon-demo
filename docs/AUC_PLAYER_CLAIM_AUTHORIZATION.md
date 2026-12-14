@@ -1,61 +1,80 @@
-# AUREON Player Protection — On-chain Claim Authorization Plan
+# AUREON Player Protection — Automatic Player Withdrawal Authorization
 
-Status: **DESIGN ONLY — NO CLAIM FUNCTION, SIGNER OR PAYOUT IS ENABLED**
+Status: **DESIGN ONLY — AUTOMATIC PLAYER PAYOUT POLICY RECORDED; NO CLAIM FUNCTION, SIGNER OR PAYOUT IS ENABLED**
 
-## Why this is a separate gate
+## 1. Confirmed operating policy
 
-The Player Protection Reserve must pay only a player's confirmed, withdrawable AUC liability to that player's own verified wallet. A browser balance, local storage value, client-supplied amount, admin note or ordinary database row is not sufficient proof of an on-chain debt.
+A player's finalized, withdrawable AUC balance must be payable without the founder's personal approval, OKX signature, admin approval or manual review for each ordinary withdrawal.
 
-The current game/backend branch is a demo-credit system. Its existing withdrawal and payout-queue migrations explicitly keep payout execution disabled, label queued jobs as DEMO_AUC by default, and do not provide a real AUC claim-signing service. Game-winnings withdrawals were also explicitly disabled in an earlier eligibility hardening migration pending trustworthy server-side game outcomes. Therefore, those existing demo records must not be treated as real AUC liabilities or used as claim authority.
+The founder remains the sole owner of owner-controlled AUREON contracts. That ownership does not make the founder an approver or intermediary for routine player withdrawals. The player's ordinary withdrawal must never request a signature from the founder's wallet.
 
-## Required end-to-end flow
+The player may need to initiate and sign their own wallet transaction and pay network gas under the initial claim design below. This is the player's transaction, not the founder's. A later gas-sponsored/meta-transaction design may remove the player's gas requirement, but must not introduce founder approval.
 
-1. **Settle the game server-side.** A trusted game settlement service records the final round result and ledger entries atomically. The browser cannot author a win, loss, deposit or withdrawal entitlement.
-2. **Calculate a withdrawable liability.** A dedicated accounting process reconciles finalized deposits, stakes, wins, fees, reversals, previous withdrawals and outstanding requests. It emits an immutable claim record with a unique claim ID.
-3. **Verify the destination.** The claim record must reference the wallet currently linked to the authenticated player through the existing wallet-ownership proof. A changed wallet requires fresh proof and must not silently redirect an already-issued claim.
-4. **Reserve funds before signing.** The liability is reserved exactly once in the accounting ledger. The total reserved claims must not exceed the funded Player Protection Reserve balance after any formally approved buffer.
-5. **Issue a typed authorization.** A dedicated server-side signing service signs a structured message binding at least: chain ID, reserve contract address, token address, player wallet, exact token amount in base units, unique claim ID, per-player nonce, issue time and expiry.
-6. **Player submits the claim.** The player's wallet calls the reserve contract. The player's wallet must be both the caller and the recipient in the signed authorization.
-7. **Enforce one-time payment.** The contract marks the claim ID used and updates liability/claimable accounting before the external token call. If the token transfer fails, the entire transaction reverts, so the claim is not consumed. A repeated claim ID cannot pay twice.
-8. **Reconcile the receipt.** The backend verifies the chain, contract, event, amount, recipient and transaction status before marking its off-chain withdrawal record paid. A database status alone never proves payment.
+## 2. Trusted source of a payable amount
 
-## Security properties
+The current game/backend branch is a demo-credit system. Its existing withdrawal and payout-queue migrations explicitly keep payout execution disabled, label queued jobs as DEMO_AUC by default, and do not provide a real AUC claim-signing service. Existing demo records must never be treated as real AUC liabilities or claim authority.
 
-- No owner sweep, arbitrary recipient, rescue transfer or general-purpose withdrawal from Player Protection.
+Before an AUC withdrawal can be offered:
+1. Settle the game server-side. The browser cannot author a win, loss, deposit or withdrawal entitlement.
+2. Reconcile finalized deposits, stakes, wins, fees, reversals, previous withdrawals and outstanding requests under a versioned policy.
+3. Create an immutable, uniquely identified payable liability only when the exact amount is funded in Player Protection.
+4. Bind the liability to the player's verified wallet. A later wallet relink must not silently redirect an existing liability.
+5. Reserve the exact amount once, preventing concurrent or duplicate withdrawals from spending it twice.
+
+## 3. Automatic claim and payout flow
+
+1. Player requests withdrawal from their own account.
+2. Backend independently verifies authentication, finalized withdrawable liability, bound wallet, limits, sanctions/fraud controls where legally required, and reserve solvency.
+3. The system reserves the exact claim amount and issues a narrowly scoped typed authorization automatically. No founder or routine admin approval is part of this flow.
+4. The player submits the claim from the same verified wallet that receives the AUC. The wallet is both caller and recipient in the authorization.
+5. The contract checks chain, token, reserve, claimant, recipient, amount, unique claim ID, nonce, expiry, revocation status and liability coverage; it pays exactly once.
+6. The backend reconciles the canonical transaction receipt and configured finality before marking the withdrawal paid.
+7. Failed, reverted or uncertain transactions remain unpaid. The system reconciles chain state before safely releasing or retrying a reservation; timeout alone is not proof of failure.
+
+The initial player-submitted transaction may require the player's own wallet confirmation and native gas. This is not founder approval. If gas sponsorship is later introduced, the relayer may submit only the exact player-authorized claim and may not redirect or change it.
+
+## 4. Authorization signer boundary
+
+A dedicated, isolated backend claim-authorization signer may issue automatic authorizations only for already-finalized and funded player liabilities. It is not the founder's OKX wallet and must not have Treasury ownership, deployment, minting or arbitrary-transfer authority.
+
+The signer must:
+- sign a typed message binding chain ID, reserve contract, token, claimant, recipient, exact base-unit amount, unique claim ID, nonce, issue time and expiry;
+- enforce per-claim and aggregate outstanding-liability limits on-chain;
+- use a managed secret/HSM/KMS environment, separate from Supabase service-role credentials and all wallet owner keys;
+- support immediate revocation/rotation and alerting;
+- fail closed on stale accounting, reserve underfunding, reconciliation mismatch or suspicious activity;
+- never accept browser-supplied balances, amounts or destinations as authority.
+
+Independent security monitoring and technical review are advisory controls; they do not add another signer or an approval step to ordinary player withdrawals. A compromised signer remains a material risk and must be constrained by on-chain liability accounting, reserve funding, per-claim limits, replay protection and revocation.
+
+## 5. Security properties
+
+- No founder approval, founder wallet signature, owner sweep, arbitrary recipient, rescue transfer or general-purpose withdrawal from Player Protection.
 - No admin ability to select a different recipient or alter the signed amount.
 - The signature is chain- and contract-specific to prevent cross-chain or cross-contract replay.
-- The claim ID is globally unique; the per-player nonce is monotonic or otherwise strictly one-time.
+- The claim ID is globally unique; the per-player nonce is strictly one-time.
 - Expired, revoked, duplicate, underfunded or malformed claims fail closed.
-- The contract must enforce that reserve token balance is at least total outstanding liabilities before authorizing new liabilities or paying a claim.
-- A claim is payable only to the verified wallet embedded in the authorization, never a user-supplied alternate address.
-- The backend signing key is separate from Supabase service-role credentials, user wallet keys, treasury owner keys and deployment keys.
-- Signing keys are held in a managed secret/HSM/KMS environment; never in browser code, GitHub source, SQL tables, or client-visible Edge Function responses.
-- Signer rotation and emergency revocation need a deliberate owner-controlled process and an audited recovery plan. A signer compromise must not permit arbitrary recipient redirection.
+- The contract enforces reserve balance >= total outstanding liabilities + approved buffer before new liabilities or payments.
+- A claim is payable only to the verified wallet embedded in the authorization.
+- The backend signer cannot move Treasury funds or authorize a payout beyond the player's recorded liability.
+- A failed token transfer reverts claim consumption and liability reduction.
 
-## Important threat-model decision still required
+## 6. Required tests before implementation is accepted
 
-A single backend signer is a high-value authority: if compromised, it may authorize false liabilities up to whatever on-chain and reserve-balance limits exist. The contract can prevent redirection, replay and overpayment relative to its accounting, but it cannot independently prove that a game outcome or database liability is economically genuine.
-
-Before enabling a signer, decide whether claim issuance needs:
-- one isolated signer plus strict per-claim and daily limits, monitoring, and rapid revocation; or
-- two independent approvals (for example, a backend settlement signer plus a separately controlled risk/owner approval), with the operational cost that this may delay player withdrawals.
-
-Do not silently choose a signer architecture or add a private key just to make a demo claim work. This is a material custody and player-funds security decision.
-
-## Required tests before implementation is accepted
-
-- Valid claim pays the exact amount only to the signing player's wallet.
-- Wrong caller, wrong recipient, wrong token, wrong chain and wrong reserve address all revert.
-- Duplicate claim ID and duplicate nonce revert.
-- Expired or revoked authorization reverts.
-- A player cannot claim more than the reserved liability.
-- New liabilities cannot exceed funded reserve balance minus protected buffer.
+- Valid player claim pays the exact amount only to the player's verified wallet.
+- No founder signature, owner approval or routine admin approval is requested or required.
+- Wrong caller, recipient, token, chain or reserve reverts.
+- Duplicate claim ID/nonce, expired/revoked authorization and over-limit claim revert.
+- A player cannot claim more than finalized, funded and unreserved liability.
 - Failed ERC-20 transfer reverts all claim state changes.
-- Two concurrent claims cannot spend the same liability.
-- A compromised signer cannot change a signed recipient or amount.
-- Owner cannot sweep, redirect or reclassify protected funds.
-- Fuzz/invariant tests maintain the solvency bound and prevent double payment.
+- Concurrent claims cannot spend the same liability or reserve funds twice.
+- Wallet relinking cannot redirect an existing finalized liability.
+- Underfunding or stale reconciliation blocks new liability creation and unsafe new wagers; existing recorded liabilities are preserved.
+- A compromised signer cannot change a signed recipient or amount or access Treasury funds.
+- Fuzz/invariant tests maintain solvency and prevent double payment.
 
-## Current boundary
+## 7. Current boundary
 
-The existing Player Protection contract remains a locked-balance shell with no outbound transfer method. Do not add a payout function until the backend's real-AUC liability source, signer custody model, key-revocation process, accounting reconciliation and tests are agreed and implemented. Sepolia tests with mock liabilities are not evidence that real player funds are safe.
+The existing Player Protection contract remains a locked-balance shell with no outbound transfer method. No liability ledger, claim authorization signer, payout, gas relayer or automatic AUC withdrawal is implemented. Existing Supabase balances and withdrawals remain DEMO_AUC and are not real AUC liabilities. No AUC game wager, settlement or player withdrawal is enabled. No contract has been deployed to Sepolia or Mainnet.
+
+Implementation requires a canonical funded-liability ledger, bounded automatic signer, claim contract, reconciliation process, failure/retry handling and unit/integration/invariant/fuzz tests, followed by independent security review. The policy decision that ordinary withdrawals require no founder approval is already fixed; the technical controls must implement it safely.
