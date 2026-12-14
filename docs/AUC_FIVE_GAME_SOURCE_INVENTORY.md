@@ -1,6 +1,6 @@
-# AUREON — Multi-Game Source Inventory
+# AUREON — Multi-Game Source Inventory (6+ Games)
 
-Status: INITIAL REPOSITORY INVENTORY — INCOMPLETE; NO GAME INTEGRATION AUTHORIZED.
+Status: UPDATED 2026-12-14 — USER CONFIRMS MORE THAN FIVE GAMES (AT LEAST SIX); SOURCE INVENTORY INCOMPLETE; NO PRODUCTION GAME INTEGRATION AUTHORIZED.
 
 ## Scope inspected
 Repository: Zviad-Hub/aureon-demo  
@@ -14,10 +14,11 @@ Inspected source: root index.html and repository root directory listing.
 - The file contains a single spin flow and demo-credit settlement path.
 - Existing demo behavior and its Supabase/Edge Function integration must remain unchanged while AUC work proceeds.
 
-## Five-game inventory status
-- Game 1: one 5×3 slot-style demo source is located in `index.html`; this is a demo reference only, not an AUC production adapter.
-- Games 2–5: no separate source files or directories for four additional game engines were identified in the inspected repository root or its `games` directory path (which is absent).
-- The user has stated that five games have been created, but the other four source locations are not established by this repository inspection. Do not invent their names, mechanics, odds, paytables or code locations.
+## Confirmed game count and source inventory status
+- The user has corrected the count: **more than five separate games have already been created (at least six)**. This user-provided count supersedes the earlier five-game assumption.
+- Game source confirmed in this repository: one 5×3 slot-style demo in `index.html`. The three worlds (The Origin, The Beyond, The Vault) are environments/progression within that one implementation, not separate game engines.
+- The remaining games (at least five additional games) are not currently represented by identifiable standalone source files in this repository's inspected root or `games/` directory; that directory is absent.
+- Their names, mechanics, and source locations must be mapped from the actual source artifacts before any game-specific adapter is written. Do not invent them.
 
 ## Required intake for each additional game
 For each game, record:
@@ -34,4 +35,4 @@ For each game, record:
 No game may accept AUC until its source is reviewed, its immutable config and evaluator versions are frozen, its complete outcome space and source-separated maximum outflow are independently reproduced, and a production adapter passes the shared platform tests. Never transplant DEMO_AUC settlement logic into the AUC contracts by assumption.
 
 ## Next step
-Locate the remaining four game source repositories/files, then produce one manifest per game. Until those sources are available, continue shared-platform work without fabricating game-specific rules.
+Locate and map the source artifacts for all remaining games (at least five additional games), then produce one manifest per game. Until those sources are available, continue shared-platform work without fabricating game-specific rules.
