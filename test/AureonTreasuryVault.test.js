@@ -544,4 +544,42 @@ it("uses two-step ownership transfer and keeps the pending owner powerless until
     await expect(vault.configureStakeIngress(await vaultController.getAddress()))
       .to.be.revertedWithCustomError(vault, "InvalidStakeIngressConfiguration");
   });
+
+  it("rolls back both token transfers and the claim when the final controller step fails", async function () {
+    const { personal, game, protection, vault, token } = await setup();
+    const Controller = await ethers.getContractFactory("MockAureonStakeTermsController");
+    const controller = await Controller.deploy(await game.getAddress(), await vault.getAddress());
+    await controller.waitForDeployment();
+    await game.configureStakeController(await controller.getAddress());
+    await vault.configureStakeIngress(await controller.getAddress());
+
+    const roundId = ethers.id("vault-atomic-payout-rollback");
+    const playerRef = ethers.id("vault-atomic-rollback-player");
+    const rulesVersion = ethers.id("vault-atomic-rollback-rules");
+    const payout = parse("10");
+    await network.provider.send("hardhat_setBalance", [
+      await vault.getAddress(), "0x1000000000000000000"
+    ]);
+    await network.provider.send("hardhat_impersonateAccount", [await vault.getAddress()]);
+    const vaultSigner = await ethers.getSigner(await vault.getAddress());
+    await token.connect(vaultSigner).transfer(await game.getAddress(), parse("50"));
+    await controller.setSettlementTerms(
+      roundId, playerRef, personal.address, payout, rulesVersion, 3
+    );
+    await controller.setFailSettlementMark(true);
+
+    const gameBefore = await token.balanceOf(await game.getAddress());
+    const vaultBefore = await token.balanceOf(await vault.getAddress());
+    const protectionBefore = await token.balanceOf(await protection.getAddress());
+
+    await expect(vault.fundPlayerSettlement(roundId))
+      .to.be.revertedWith("MOCK_MARK_FAILED");
+
+    expect(await token.balanceOf(await game.getAddress())).to.equal(gameBefore);
+    expect(await token.balanceOf(await vault.getAddress())).to.equal(vaultBefore);
+    expect(await token.balanceOf(await protection.getAddress())).to.equal(protectionBefore);
+    expect(await protection.totalFunded()).to.equal(0);
+    expect(await protection.totalUnpaidLiability()).to.equal(0);
+    expect((await controller.settlementTerms(roundId)).status).to.equal(3);
+  });
 });
