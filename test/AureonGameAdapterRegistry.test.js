@@ -78,6 +78,43 @@ describe("AureonGameAdapterRegistry", function () {
     expect(after.rulesHash).to.equal(before.rulesHash);
   });
 
+  it("demonstrates that a proxy can change delegated game logic while its runtime code hash stays constant", async function () {
+    const Implementation = await ethers.getContractFactory("TestOnlyAdapterImplementation");
+    const v1 = await Implementation.deploy(gameId, 1, rules1, config1, 10);
+    const v2 = await Implementation.deploy(gameId, 1, rules1, config1, 999);
+    await v1.waitForDeployment();
+    await v2.waitForDeployment();
+
+    const Proxy = await ethers.getContractFactory("TestOnlyUpgradeableAdapterProxy");
+    const proxy = await Proxy.deploy(await v1.getAddress());
+    await proxy.waitForDeployment();
+
+    const proxyAddress = await proxy.getAddress();
+    const proxyCodeHashBefore = ethers.keccak256(await ethers.provider.getCode(proxyAddress));
+    const proxiedAdapter = await ethers.getContractAt("IAureonGameAdapter", proxyAddress);
+
+    expect(await proxiedAdapter.gameId()).to.equal(gameId);
+    expect(await proxiedAdapter.gameVersion()).to.equal(1);
+    expect((await proxiedAdapter.deriveOutcome(ethers.ZeroHash, ethers.id("random"), "0x"))[1]).to.equal(10);
+
+    await registry.registerAdapter(proxyAddress);
+    const registered = await registry.getVersion(gameId, 1);
+    expect(registered.adapterCodeHash).to.equal(proxyCodeHashBefore);
+
+    await proxy.upgradeTo(await v2.getAddress());
+
+    const proxyCodeHashAfter = ethers.keccak256(await ethers.provider.getCode(proxyAddress));
+    expect(proxyCodeHashAfter).to.equal(proxyCodeHashBefore);
+
+    // The current registry still resolves because proxy code and exposed metadata are unchanged.
+    const resolved = await registry.resolve(gameId, 1);
+    expect(resolved.adapter).to.equal(proxyAddress);
+    expect(resolved.adapterCodeHash).to.equal(proxyCodeHashBefore);
+
+    // But the actual game outcome logic has changed behind the same registered address.
+    expect((await proxiedAdapter.deriveOutcome(ethers.ZeroHash, ethers.id("random"), "0x"))[1]).to.equal(999);
+  });
+
   it("exposes no disable, delete, replace, transfer, or payout surface", async function () {
     const abi = (await ethers.getContractFactory("AureonGameAdapterRegistry")).interface;
     const names = abi.fragments.filter(x => x.type === "function").map(x => x.name);
