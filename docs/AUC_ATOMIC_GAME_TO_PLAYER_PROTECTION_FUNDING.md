@@ -26,7 +26,61 @@ A single EVM transaction must perform every step below. If any call, transfer, v
 
 Exact function signatures may change during implementation review. The authority boundaries, immutable source of amount/recipient, one-time settlement ID, exact balance deltas and all-or-nothing atomicity are mandatory.
 
-## 3. Proposed narrow interface boundary
+## 3. Settlement finality and authority boundary
+
+The funding handoff is not allowed to decide whether a game round was won. It may move only an obligation that a separate, authoritative on-chain settlement record has already finalized.
+
+Keep these two operations separate:
+
+1. **Finalize the round:** establish the unique round outcome and calculate its exact payable amount under the immutable game/paytable version.
+2. **Fund the player liability:** move that already-finalized amount atomically through the Vault into Player Protection. The funding executor cannot alter the outcome, amount or recipient.
+
+### 3.1 What must be fixed when a round opens
+
+Before accepting the player's stake, the Game Treasury must store an immutable round record binding at least:
+- unique round ID and player wallet;
+- exact stake amount and its custody/escrow reference;
+- game rules and paytable version;
+- maximum payable exposure reserved for this round;
+- randomness request/commit reference and the approved randomness protocol version;
+- creation block/time and the chain-specific expiry/finality policy.
+
+A wallet change after round opening must not change the recipient. The browser may display the round but cannot author any of these authoritative fields.
+
+### 3.2 Who may finalize a result
+
+No settlement role, backend service, admin page or founder wallet may simply submit a player, payout amount or "win" flag and cause it to become final.
+
+The selected randomness and settlement design must provide verifiable evidence that the Game Treasury contract can validate, or a separately reviewed proof-verifier contract with a narrowly defined interface. The contract must derive the outcome and payout from the bound round data and immutable paytable rules; it must not trust a caller-supplied payout amount.
+
+A VRF coordinator callback is one possible architecture, not a decision already made. A commit-reveal design is another possibility, but its reveal deadlines, non-reveal penalties, manipulation resistance and deterministic void/refund path must be specified and independently reviewed before selection. The existing Supabase Edge Function's server-generated demo grid is not acceptable evidence for a real AUC win.
+
+Until a verifiable randomness/finality architecture is selected and reviewed:
+- no real AUC wager may be accepted;
+- no real AUC round may be marked payable;
+- no backend signature may substitute for randomness proof;
+- no manual admin or founder override may create or edit a payable result.
+
+### 3.3 Settlement executor is not a payout authority
+
+After the contract has independently marked a round final and fixed its payable amount, the funding call should be permissionless where practical: any account may submit `fundFinalizedPlayerLiability(settlementId)` and pay its own gas. The call can succeed only for the exact stored, finalized, unfunded obligation.
+
+If implementation constraints require a restricted executor, its role must be limited to triggering this exact handoff. It must not be able to:
+- create or finalize rounds;
+- choose or modify player, stake, outcome, paytable version or payout;
+- increase Game Treasury exposure or create liabilities;
+- choose a token, Vault, segment or destination;
+- bypass finality, proof verification, solvency, pause or replay checks.
+
+No executor key, role holder or backend credential is selected by this document. Do not add a new privileged key merely for convenience. If a permissionless executor is viable, prefer it over a privileged settlement-trigger role.
+
+### 3.4 Finality, reorgs and voids
+
+The round state machine must distinguish open, randomness-pending, proof-verified, finalized, void/refund-pending, refunded, disputed and funded states. Funding is allowed only from the finalized state.
+
+The finality threshold must be explicitly selected for the eventual chain and proof provider; do not copy the current demo's Sepolia confirmation setting as a production policy. A reorg or proof-provider failure must not permit a second outcome or release an existing obligation prematurely. Void/refund rules, expiry and non-reveal behavior must be deterministic, published and tested before AUC wagers are enabled.
+
+## 4. Proposed narrow interface boundary
 
 These are conceptual interfaces only, not Solidity declarations ready to deploy.
 
