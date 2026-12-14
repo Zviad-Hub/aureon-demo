@@ -21,7 +21,7 @@ contract TestOnlyBaseAdapter is AureonGameAdapterBase {
         uint256 stakeAmount,
         bytes calldata config
     ) external view override returns (uint256) {
-        if (!this.validateRoundConfig(config)) return 0;
+        if (!_isCanonicalConfig(config)) return 0;
         return stakeAmount * multiplier;
     }
 
@@ -30,7 +30,7 @@ contract TestOnlyBaseAdapter is AureonGameAdapterBase {
         bytes32 verifiedRandomness,
         bytes calldata frozenConfig
     ) external view override returns (bytes32 resultDigest, uint256 exactPlayerPayable) {
-        if (!this.validateRoundConfig(frozenConfig)) revert InvalidAdapterMetadata();
+        if (!_isCanonicalConfig(frozenConfig)) revert InvalidAdapterMetadata();
         resultDigest = keccak256(abi.encode(roundId, verifiedRandomness, frozenConfig));
         exactPlayerPayable = uint256(verifiedRandomness) % (multiplier + 1);
     }
