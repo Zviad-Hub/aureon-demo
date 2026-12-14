@@ -1,5 +1,5 @@
 const { expect } = require("chai");
-const { ethers } = require("hardhat");
+const { ethers, network } = require("hardhat");
 
 describe("AureonTreasuryVault", function () {
   const parse = ethers.parseEther;
@@ -491,7 +491,7 @@ it("uses two-step ownership transfer and keeps the pending owner powerless until
   });
 
   it("reverts the entire settlement when Game Treasury has only protected player principal", async function () {
-    const { personal, player, game, protection, vault, token } = await setup();
+    const { personal, game, protection, vault, token } = await setup();
     const Controller = await ethers.getContractFactory("MockAureonStakeTermsController");
     const controller = await Controller.deploy(await game.getAddress(), await vault.getAddress());
     await controller.waitForDeployment();
@@ -505,8 +505,7 @@ it("uses two-step ownership transfer and keeps the pending owner powerless until
     const payout = parse("1");
 
     await token.connect(personal).transfer(await game.getAddress(), principal);
-    await controller.setTerms(roundId, playerRef, player.address, principal, 1);
-    await game.recordStakePrincipal(roundId).catch(() => {});
+    await controller.setTerms(roundId, playerRef, personal.address, principal, 1);
     // Record through the configured Vault identity in this isolated integration test.
     await network.provider.send("hardhat_setBalance", [
       await vault.getAddress(), "0x1000000000000000000"
@@ -516,7 +515,7 @@ it("uses two-step ownership transfer and keeps the pending owner powerless until
     await game.connect(vaultSigner).recordStakePrincipal(roundId);
 
     await controller.setSettlementTerms(
-      roundId, playerRef, player.address, payout, rulesVersion, 3
+      roundId, playerRef, personal.address, payout, rulesVersion, 3
     );
     await expect(vault.fundPlayerSettlement(roundId))
       .to.be.revertedWithCustomError(game, "InsufficientFreeLiquidity")
