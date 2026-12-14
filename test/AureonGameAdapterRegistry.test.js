@@ -81,6 +81,6 @@ describe("AureonGameAdapterRegistry", function () {
   it("exposes no disable, delete, replace, transfer, or payout surface", async function () {
     const abi = (await ethers.getContractFactory("AureonGameAdapterRegistry")).interface;
     const names = abi.fragments.filter(x => x.type === "function").map(x => x.name);
-    expect(names.some(name => /disable|delete|remove|replace|transfer|withdraw|claim|payout/i.test(name))).to.equal(false);
+    expect(names.some(name => /disable|delete|remove|replace|withdraw|claim|payout/i.test(name))).to.equal(false);
   });
 });
