@@ -94,7 +94,8 @@ describe("AUREON atomic player stake ingress", function () {
     expect(principal.state).to.equal(1);
     expect(await game.totalHeldPrincipal()).to.equal(stakeAmount);
     expect(await game.availableGameLiquidity()).to.equal(parse("1000"));
-    expect(await controller.availableBalance()).to.equal(parse("1000"));
+    // Controller liquidity also subtracts this round's reserved maximum outflow (20 AUC).
+    expect(await controller.availableBalance()).to.equal(parse("980"));
     expect((await controller.getRound(roundId)).status).to.equal(2);
 
     // The 10 AUC player principal is held, not free liquidity. A second
