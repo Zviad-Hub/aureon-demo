@@ -5,6 +5,17 @@ const { keccak256, toUtf8Bytes } = require("ethers");
 const DECIMAL = /^(0|[1-9][0-9]*)$/;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const PLACEHOLDERS = new Set(["UNSELECTED", "UNAPPROVED", "DRAFT", "TBD"]);
+const ROOT_KEYS = ["schemaVersion", "gameId", "gameVersion", "currency", "stake", "symbols", "reels", "evaluator", "randomness", "paytable", "features", "payout"];
+const KEYS = {
+  currency: ["symbol", "decimals"],
+  stake: ["minBaseUnits", "maxBaseUnits", "allowedBaseUnits"],
+  evaluator: ["model", "id", "version"],
+  randomness: ["protocolId", "protocolVersion", "stopMappingVersion"],
+  paytable: ["version", "entries"],
+  payout: ["denomination", "roundingRuleId", "multiplierScale"],
+  features: ["rules", "maxTotalSteps"],
+  paytableEntry: ["symbol", "symbols", "trigger", "awardBaseUnits", "multiplierNumerator", "multiplierDenominator", "minMatch", "maxMatch", "source"]
+};
 
 function invalid(message) {
   throw new TypeError("invalid AUREON game config: " + message);
@@ -16,6 +27,10 @@ function isPlainObject(value) {
 }
 function object(value, name) {
   if (!isPlainObject(value)) invalid(name + " must be a plain object");
+}
+function exactKeys(value, allowed, name) {
+  const unknown = Object.keys(value).filter(key => !allowed.includes(key));
+  if (unknown.length) invalid(name + " contains unknown field(s): " + unknown.join(", "));
 }
 function text(value, name) {
   if (typeof value !== "string" || value.length === 0 || value.trim() !== value) {
@@ -64,25 +79,56 @@ function collectPlaceholders(value, path = "config", out = []) {
   }
   return out;
 }
-function validateGameConfig(config) {
+function validateSymbolReferences(value, registry, path = "config") {
+  if (Array.isArray(value)) {
+    value.forEach((v, i) => validateSymbolReferences(v, registry, path + "[" + i + "]"));
+  } else if (isPlainObject(value)) {
+    for (const [key, child] of Object.entries(value)) {
+      if (key === "symbol") {
+        text(child, path + ".symbol");
+        if (!registry.has(child)) invalid(path + ".symbol references undeclared symbol " + child);
+      } else if (key === "symbols") {
+        if (!Array.isArray(child) || child.length === 0) invalid(path + ".symbols must be a non-empty array");
+        child.forEach((symbol, i) => {
+          text(symbol, path + ".symbols[" + i + "]");
+          if (!registry.has(symbol)) invalid(path + ".symbols references undeclared symbol " + symbol);
+        });
+      } else {
+        validateSymbolReferences(child, registry, path + "." + key);
+      }
+    }
+  }
+}
+function validateReleaseEvidence(evidence, configHash) {
+  if (!evidence) return ["releaseEvidence is missing"];
+  object(evidence, "releaseEvidence");
+  const allowed = ["status", "configHash", "reviewer", "reviewDate", "maximumExposureArtifactHash", "independentReproduction"];
+  exactKeys(evidence, allowed, "releaseEvidence");
+  const blockers = [];
+  if (evidence.status !== "APPROVED") blockers.push("releaseEvidence.status must be APPROVED");
+  if (evidence.configHash !== configHash) blockers.push("releaseEvidence.configHash must match canonical config hash");
+  if (typeof evidence.reviewer !== "string" || !evidence.reviewer.trim()) blockers.push("releaseEvidence.reviewer is required");
+  if (typeof evidence.reviewDate !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(evidence.reviewDate)) blockers.push("releaseEvidence.reviewDate must be YYYY-MM-DD");
+  if (typeof evidence.maximumExposureArtifactHash !== "string" || !/^0x[0-9a-f]{64}$/.test(evidence.maximumExposureArtifactHash)) blockers.push("releaseEvidence.maximumExposureArtifactHash is required");
+  if (evidence.independentReproduction !== true) blockers.push("independentReproduction must be true");
+  return blockers;
+}
+function validateGameConfig(config, releaseEvidence = null) {
   object(config, "root");
+  exactKeys(config, ROOT_KEYS, "root");
   validateJson(config);
   if (config.schemaVersion !== 1) invalid("schemaVersion must equal 1");
   if (typeof config.gameId !== "string" || !SLUG.test(config.gameId)) invalid("gameId must be a lowercase slug");
   positiveInteger(config.gameVersion, "gameVersion");
 
-  object(config.currency, "currency");
-  if (config.currency.symbol !== "AUC" || config.currency.decimals !== 18) {
-    invalid("currency must be AUC with 18 decimals");
-  }
+  object(config.currency, "currency"); exactKeys(config.currency, KEYS.currency, "currency");
+  if (config.currency.symbol !== "AUC" || config.currency.decimals !== 18) invalid("currency must be AUC with 18 decimals");
 
-  object(config.stake, "stake");
+  object(config.stake, "stake"); exactKeys(config.stake, KEYS.stake, "stake");
   const min = baseUnits(config.stake.minBaseUnits, "stake.minBaseUnits");
   const max = baseUnits(config.stake.maxBaseUnits, "stake.maxBaseUnits");
   if (min > max) invalid("stake min must not exceed max");
-  if (!Array.isArray(config.stake.allowedBaseUnits) || config.stake.allowedBaseUnits.length === 0) {
-    invalid("stake.allowedBaseUnits must be a non-empty array");
-  }
+  if (!Array.isArray(config.stake.allowedBaseUnits) || config.stake.allowedBaseUnits.length === 0) invalid("stake.allowedBaseUnits must be a non-empty array");
   const seen = new Set();
   for (const [i, value] of config.stake.allowedBaseUnits.entries()) {
     const amount = baseUnits(value, "stake.allowedBaseUnits[" + i + "]");
@@ -91,33 +137,51 @@ function validateGameConfig(config) {
     seen.add(value);
   }
 
+  if (!Array.isArray(config.symbols) || config.symbols.length === 0) invalid("symbols must be a non-empty declared symbol registry");
+  const registry = new Set();
+  config.symbols.forEach((symbol, i) => {
+    text(symbol, "symbols[" + i + "]");
+    if (registry.has(symbol)) invalid("symbols must be unique");
+    registry.add(symbol);
+  });
   if (!Array.isArray(config.reels) || config.reels.length !== 5) invalid("reels must contain exactly five strips");
   config.reels.forEach((reel, i) => {
     if (!Array.isArray(reel) || reel.length === 0) invalid("reel " + i + " must be non-empty");
-    reel.forEach((symbol, j) => text(symbol, "reels[" + i + "][" + j + "]"));
+    reel.forEach((symbol, j) => {
+      text(symbol, "reels[" + i + "][" + j + "]");
+      if (!registry.has(symbol)) invalid("reels[" + i + "][" + j + "] references undeclared symbol " + symbol);
+    });
   });
 
-  object(config.evaluator, "evaluator");
-  text(config.evaluator.model, "evaluator.model");
-  text(config.evaluator.id, "evaluator.id");
+  object(config.evaluator, "evaluator"); exactKeys(config.evaluator, KEYS.evaluator, "evaluator");
+  text(config.evaluator.model, "evaluator.model"); text(config.evaluator.id, "evaluator.id");
   positiveInteger(config.evaluator.version, "evaluator.version");
 
-  object(config.randomness, "randomness");
+  object(config.randomness, "randomness"); exactKeys(config.randomness, KEYS.randomness, "randomness");
   text(config.randomness.protocolId, "randomness.protocolId");
   text(config.randomness.protocolVersion, "randomness.protocolVersion");
   text(config.randomness.stopMappingVersion, "randomness.stopMappingVersion");
 
-  object(config.paytable, "paytable");
+  object(config.paytable, "paytable"); exactKeys(config.paytable, KEYS.paytable, "paytable");
   text(config.paytable.version, "paytable.version");
-  if (!Array.isArray(config.paytable.entries) || config.paytable.entries.length === 0) {
-    invalid("paytable.entries must be a non-empty array");
-  }
+  if (!Array.isArray(config.paytable.entries) || config.paytable.entries.length === 0) invalid("paytable.entries must be a non-empty array");
+  config.paytable.entries.forEach((entry, i) => {
+    object(entry, "paytable.entries[" + i + "]");
+    exactKeys(entry, KEYS.paytableEntry, "paytable.entries[" + i + "]");
+    if (entry.awardBaseUnits !== undefined) baseUnits(entry.awardBaseUnits, "paytable.entries[" + i + "].awardBaseUnits", true);
+    if (entry.multiplierNumerator !== undefined) baseUnits(entry.multiplierNumerator, "paytable.entries[" + i + "].multiplierNumerator", true);
+    if (entry.multiplierDenominator !== undefined) baseUnits(entry.multiplierDenominator, "paytable.entries[" + i + "].multiplierDenominator");
+    if (entry.minMatch !== undefined) positiveInteger(entry.minMatch, "paytable.entries[" + i + "].minMatch");
+    if (entry.maxMatch !== undefined) positiveInteger(entry.maxMatch, "paytable.entries[" + i + "].maxMatch");
+    if (entry.source !== undefined) text(entry.source, "paytable.entries[" + i + "].source");
+  });
 
-  object(config.features, "features");
+  object(config.features, "features"); exactKeys(config.features, KEYS.features, "features");
   if (!Array.isArray(config.features.rules)) invalid("features.rules must be an array");
   positiveInteger(config.features.maxTotalSteps, "features.maxTotalSteps");
+  validateSymbolReferences({ paytable: config.paytable.entries, features: config.features.rules }, registry);
 
-  object(config.payout, "payout");
+  object(config.payout, "payout"); exactKeys(config.payout, KEYS.payout, "payout");
   text(config.payout.denomination, "payout.denomination");
   text(config.payout.roundingRuleId, "payout.roundingRuleId");
   baseUnits(config.payout.multiplierScale, "payout.multiplierScale");
@@ -125,10 +189,7 @@ function validateGameConfig(config) {
   const canonicalJson = canonicalize(config);
   const configHash = keccak256(toUtf8Bytes(canonicalJson));
   const releaseBlockers = collectPlaceholders(config);
-  if (config.randomness.protocolId === "UNSELECTED" &&
-      !releaseBlockers.includes("config.randomness.protocolId=UNSELECTED")) {
-    releaseBlockers.push("config.randomness.protocolId=UNSELECTED");
-  }
+  releaseBlockers.push(...validateReleaseEvidence(releaseEvidence, configHash));
   return Object.freeze({
     canonicalJson,
     configHash,
