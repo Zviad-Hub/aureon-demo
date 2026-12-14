@@ -128,6 +128,7 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
     error UnexpectedReleaseTokenDelta();
     error InvalidSettlementTerms();
     error SettlementNotConfigured();
+    error UnexpectedSettlementTokenDelta();
 
     event TokenConfigured(address indexed token);
     event SegmentBudgetsConfigured(uint256 game, uint256 playerProtection, uint256 jackpot, uint256 company);
@@ -359,7 +360,27 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
         }
 
         bytes32 claimId = keccak256(abi.encode(address(this), roundId));
+
+        // The token only permits segment-to-segment movements through this fixed Vault.
+        // Game Treasury first returns the exact amount here; this Vault forwards it to Protection.
+        uint256 vaultBefore = token.balanceOf(address(this));
         IAureonGamePayoutSource(game).releaseFinalizedPayout(roundId, exactAmount);
+        uint256 vaultAfterIngress = token.balanceOf(address(this));
+        if (
+            vaultAfterIngress < vaultBefore ||
+            vaultAfterIngress - vaultBefore != exactAmount
+        ) revert UnexpectedSettlementTokenDelta();
+
+        uint256 protectionBefore = token.balanceOf(protection);
+        token.safeTransfer(protection, exactAmount);
+        uint256 vaultAfterForward = token.balanceOf(address(this));
+        uint256 protectionAfter = token.balanceOf(protection);
+        if (
+            vaultAfterForward != vaultBefore ||
+            protectionAfter < protectionBefore ||
+            protectionAfter - protectionBefore != exactAmount
+        ) revert UnexpectedSettlementTokenDelta();
+
         IAureonProtectionClaimRecorder(protection).recordFundedClaim(
             claimId, playerRef, playerWallet, exactAmount, roundId, rulesVersion
         );
