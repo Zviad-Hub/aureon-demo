@@ -26,7 +26,7 @@ contract MockAureonGameAdapter is IAureonGameAdapter {
     function configurationHash() external view returns (bytes32) { return _configurationHash; }
     function validateRoundConfig(bytes calldata) external pure returns (bool) { return true; }
     function maximumPlayerOutflow(uint256 stake, bytes calldata) external pure returns (uint256) { return stake * 2; }
-    function deriveOutcome(bytes32, bytes32, bytes calldata) external pure returns (bytes32, uint256) {
+    function deriveOutcome(bytes32, bytes32, bytes calldata) external view returns (bytes32, uint256) {
         return (bytes32(uint256(1)), _payableAmount);
     }
 }
