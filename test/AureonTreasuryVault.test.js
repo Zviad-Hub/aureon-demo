@@ -440,4 +440,91 @@ it("uses two-step ownership transfer and keeps the pending owner powerless until
     }
   });
 
+
+  it("atomically funds a finalized payout claim and clears the controller obligation", async function () {
+    const { personal, game, protection, vault, token } = await setup();
+    const Controller = await ethers.getContractFactory("MockAureonStakeTermsController");
+    const controller = await Controller.deploy(await game.getAddress(), await vault.getAddress());
+    await controller.waitForDeployment();
+    await game.configureStakeController(await controller.getAddress());
+    await vault.configureStakeIngress(await controller.getAddress());
+
+    const roundId = ethers.id("vault-atomic-payout-round");
+    const playerRef = ethers.id("vault-atomic-payout-player");
+    const rulesVersion = ethers.id("vault-atomic-payout-rules");
+    const payout = parse("10");
+    await token.connect(personal).transfer(await game.getAddress(), parse("50"));
+    await controller.setSettlementTerms(
+      roundId, playerRef, personal.address, payout, rulesVersion, 3
+    );
+
+    await expect(vault.fundPlayerSettlement(roundId))
+      .to.emit(vault, "PlayerSettlementFunded")
+      .withArgs(
+        roundId,
+        ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(
+          ["address", "bytes32"], [await vault.getAddress(), roundId]
+        )),
+        personal.address,
+        payout,
+        rulesVersion
+      );
+
+    expect(await token.balanceOf(await game.getAddress())).to.equal(parse("40"));
+    expect(await token.balanceOf(await protection.getAddress())).to.equal(payout);
+    expect((await controller.settlementTerms(roundId)).status).to.equal(6);
+    expect(await protection.totalUnpaidLiability()).to.equal(payout);
+
+    const claimId = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(
+      ["address", "bytes32"], [await vault.getAddress(), roundId]
+    ));
+    const claim = await protection.claims(claimId);
+    expect(claim.playerRef).to.equal(playerRef);
+    expect(claim.boundWallet).to.equal(personal.address);
+    expect(claim.grossFunded).to.equal(payout);
+    expect(claim.rulesVersion).to.equal(rulesVersion);
+
+    await expect(vault.fundPlayerSettlement(roundId))
+      .to.be.revertedWithCustomError(vault, "InvalidSettlementTerms");
+    expect(await token.balanceOf(await protection.getAddress())).to.equal(payout);
+    expect(await protection.totalUnpaidLiability()).to.equal(payout);
+  });
+
+  it("reverts the entire settlement when Game Treasury has only protected player principal", async function () {
+    const { personal, player, game, protection, vault, token } = await setup();
+    const Controller = await ethers.getContractFactory("MockAureonStakeTermsController");
+    const controller = await Controller.deploy(await game.getAddress(), await vault.getAddress());
+    await controller.waitForDeployment();
+    await game.configureStakeController(await controller.getAddress());
+    await vault.configureStakeIngress(await controller.getAddress());
+
+    const roundId = ethers.id("vault-atomic-payout-protected-principal");
+    const playerRef = ethers.id("vault-protected-principal-player");
+    const rulesVersion = ethers.id("vault-protected-principal-rules");
+    const principal = parse("25");
+    const payout = parse("1");
+
+    await token.connect(personal).transfer(await game.getAddress(), principal);
+    await controller.setTerms(roundId, playerRef, player.address, principal, 1);
+    await game.recordStakePrincipal(roundId).catch(() => {});
+    // Record through the configured Vault identity in this isolated integration test.
+    await network.provider.send("hardhat_setBalance", [
+      await vault.getAddress(), "0x1000000000000000000"
+    ]);
+    await network.provider.send("hardhat_impersonateAccount", [await vault.getAddress()]);
+    const vaultSigner = await ethers.getSigner(await vault.getAddress());
+    await game.connect(vaultSigner).recordStakePrincipal(roundId);
+
+    await controller.setSettlementTerms(
+      roundId, playerRef, player.address, payout, rulesVersion, 3
+    );
+    await expect(vault.fundPlayerSettlement(roundId))
+      .to.be.revertedWithCustomError(game, "InsufficientFreeLiquidity")
+      .withArgs(0, payout);
+
+    expect(await token.balanceOf(await game.getAddress())).to.equal(principal);
+    expect(await token.balanceOf(await protection.getAddress())).to.equal(0);
+    expect((await controller.settlementTerms(roundId)).status).to.equal(3);
+    expect(await protection.totalUnpaidLiability()).to.equal(0);
+  });
 });
