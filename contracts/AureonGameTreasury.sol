@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
+import {AureonSegmentBase} from "./AureonSegmentBase.sol";
+
 interface IAureonStakeTermsController {
     function getStakeTerms(bytes32 roundId)
         external
