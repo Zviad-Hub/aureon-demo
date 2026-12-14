@@ -112,6 +112,44 @@ describe("AUREON atomic player stake ingress", function () {
     })).to.be.reverted;
   });
 
+  it("keeps interleaved round principals fully excluded from free liquidity", async function () {
+    const { owner, player, game, vault, token, controller, roundId, stakeAmount } = await setup();
+    const secondRoundId = ethers.id("ingress-round-interleaved-2");
+    const secondStake = parse("15");
+
+    await controller.openRound({
+      roundId: secondRoundId,
+      gameId,
+      gameVersion: 1,
+      playerRef: ethers.id("ingress-player-ref-interleaved-2"),
+      playerWallet: player.address,
+      protocolHash,
+      stakeAmount: secondStake,
+      config
+    });
+
+    const playerBefore = await token.balanceOf(player.address);
+    await token.connect(player).approve(await vault.getAddress(), stakeAmount);
+    await vault.connect(player).depositRoundStake(roundId, stakeAmount);
+
+    await token.connect(player).approve(await vault.getAddress(), secondStake);
+    await vault.connect(player).depositRoundStake(secondRoundId, secondStake);
+
+    expect(await token.balanceOf(player.address)).to.equal(playerBefore - stakeAmount - secondStake);
+    expect(await game.totalHeldPrincipal()).to.equal(stakeAmount + secondStake);
+    expect((await game.roundPrincipal(roundId)).amount).to.equal(stakeAmount);
+    expect((await game.roundPrincipal(secondRoundId)).amount).to.equal(secondStake);
+    expect((await game.roundPrincipal(roundId)).state).to.equal(1);
+    expect((await game.roundPrincipal(secondRoundId)).state).to.equal(1);
+
+    // The two held principals are liabilities, not operating liquidity.
+    expect(await game.availableGameLiquidity()).to.equal(parse("1000"));
+    // Both rounds still reserve their independent maximum outflows (20 + 30 AUC).
+    expect(await controller.availableBalance()).to.equal(parse("950"));
+    expect((await controller.getRound(roundId)).status).to.equal(2);
+    expect((await controller.getRound(secondRoundId)).status).to.equal(2);
+  });
+
   it("rejects wrong caller, wrong amount and non-exact allowance without moving tokens", async function () {
     const { player, outsider, game, vault, token, controller, roundId, stakeAmount } = await setup();
     const playerBefore = await token.balanceOf(player.address);
