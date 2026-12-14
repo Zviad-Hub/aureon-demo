@@ -187,8 +187,6 @@ describe("AureonVrfRandomnessConsumer", function () {
     expect(await consumer.finalized(roundId)).to.equal(true);
     expect((await controller.getRound(roundId)).payableAmount).to.equal(125);
   });
-});
-
 
   it("makes the inherited coordinator migration authority explicit and owner-gated", async function () {
     const replacementCoordinator = await (await ethers.getContractFactory("MockVRFCoordinatorV2Plus")).deploy();
@@ -203,3 +201,5 @@ describe("AureonVrfRandomnessConsumer", function () {
 
     expect(await consumer.s_vrfCoordinator()).to.equal(await replacementCoordinator.getAddress());
   });
+
+});
