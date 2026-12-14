@@ -64,4 +64,36 @@ describe("AUREON Game Treasury accounting primitives", function () {
     const max = ethers.MaxUint256;
     await expect(h.moveToObligation(10, max, 10, 1)).to.be.reverted;
   });
+
+  it("preserves the available-balance formula across a deterministic range of accounting states", async function () {
+    const h = await deployHarness();
+    for (let i = 1n; i <= 40n; i++) {
+      const game = i * 137n;
+      const exposure = (i * 29n) % 211n;
+      const obligations = (i * 43n) % 307n;
+      const buffer = (i * 17n) % 89n;
+      const pending = (i * 31n) % 113n;
+      const expected = game > exposure + obligations + buffer + pending
+        ? game - exposure - obligations - buffer - pending
+        : 0n;
+      expect(await h.availableBalance(game, exposure, obligations, buffer, pending))
+        .to.equal(expected);
+    }
+  });
+
+  it("never increases available balance when any protected commitment increases", async function () {
+    const h = await deployHarness();
+    for (let i = 1n; i <= 30n; i++) {
+      const game = 10000n + i * 100n;
+      const r = i * 7n;
+      const o = i * 11n;
+      const b = i * 3n;
+      const p = i * 5n;
+      const base = await h.availableBalance(game, r, o, b, p);
+      expect(await h.availableBalance(game, r + 1n, o, b, p)).to.be.lte(base);
+      expect(await h.availableBalance(game, r, o + 1n, b, p)).to.be.lte(base);
+      expect(await h.availableBalance(game, r, o, b + 1n, p)).to.be.lte(base);
+      expect(await h.availableBalance(game, r, o, b, p + 1n)).to.be.lte(base);
+    }
+  });
 });
