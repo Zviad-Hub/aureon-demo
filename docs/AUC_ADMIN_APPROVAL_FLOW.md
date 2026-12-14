@@ -26,6 +26,10 @@ Every request card must show:
 - **Emergency Pause:** a separate, clearly distinguished action that pauses the contracts which actually implement pause controls. The Vault pause alone does not automatically pause the game, player claims, jackpot contract, or every other segment.
 - **Resume:** available only after incident review and checks. Each contract needs its own explicit recovery policy.
 
+## Player withdrawals are not owner-approval requests
+
+Ordinary player withdrawals of finalized, funded AUC liabilities are deliberately excluded from this owner approval queue. They must be processed automatically without founder OKX confirmation or routine admin approval. The player initiates their own claim; a dedicated, isolated backend authorization service may authorize only the exact verified liability under strict on-chain limits. The initial claim may require the player's own wallet signature and gas; this is not a founder approval. If the player claim service is unavailable, the request remains unpaid and is retried only after safe chain reconciliation. The admin interface may display read-only monitoring and exceptions, but must not create a manual approval dependency for ordinary payouts.
+
 ## Financial request types
 The request queue should support:
 - personal OKX wallet -> Game Treasury;
