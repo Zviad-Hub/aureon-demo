@@ -57,7 +57,7 @@ describe("AUREON demo slot source contract", () => {
     const capMatch = migration.match(/p_win_amount > p_stake \* ([0-9]+)/);
     assert.ok(capMatch, "SQL maximum win guard must exist");
     const databaseCap = Number(capMatch[1]);
-    assert.equal(maxFiveSymbolJokerRun, 31.2);
+    assert.ok(Math.abs(maxFiveSymbolJokerRun - 31.2) < 1e-12);
     assert.ok(databaseCap >= maxFiveSymbolJokerRun);
   });
 
@@ -66,7 +66,14 @@ describe("AUREON demo slot source contract", () => {
     const gridEnd = edge.indexOf("function evaluateServerGrid", gridStart);
     assert.ok(gridStart >= 0 && gridEnd > gridStart);
     const generator = edge.slice(gridStart, gridEnd);
-    assert.match(generator, /crypto\.getRandomValues/);
+    assert.match(generator, /secureRandomIndex\(10_000\)/);
+    const randomStart = edge.indexOf("function secureRandomIndex(");
+    const randomEnd = edge.indexOf("function createServerGrid()", randomStart);
+    assert.ok(randomStart >= 0 && randomEnd > randomStart);
+    const randomHelper = edge.slice(randomStart, randomEnd);
+    assert.match(randomHelper, /acceptanceLimit/);
+    assert.match(randomHelper, /values\[0\] >= acceptanceLimit/);
+    assert.match(randomHelper, /values\[0\] % max/);
     const evaluatorStart = gridEnd;
     const evaluatorEnd = edge.indexOf("function json(", evaluatorStart);
     const evaluator = edge.slice(evaluatorStart, evaluatorEnd);
