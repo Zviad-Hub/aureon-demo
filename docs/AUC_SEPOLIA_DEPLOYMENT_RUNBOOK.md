@@ -10,7 +10,7 @@ This runbook defines the exact deployment order and verification checklist for t
 
 - Target chain: Ethereum Sepolia only (chain ID 11155111).
 - Intended Vault and four segment owners: the connected founder-controlled address above, subject to fresh reconfirmation at deployment. The founder selected direct personal management without multisig.
-- The AUC token constructor's `personalWallet` argument is a separate decision: do not assume it is the owner address. Confirm the 100,000 AUC recipient explicitly before deployment; the `personalWallet` constructor argument must remain unset in any deployment template until then.
+- The founder explicitly confirmed that the `personalWallet` constructor argument for the 100,000 AUC allocation must be the same address as the intended founder owner: `0x0ddb3f8f38c4313e87bdf18df2dd65b69e1336fc`. Reconfirm the full address and Sepolia network inside OKX immediately before deployment; this confirmation does not authorize a transaction.
 - The 99,900,000 AUC reserve is held by the separate Treasury Vault contract, not by the founder EOA.
 - Do not export the OKX wallet, reveal a recovery phrase, paste a private key into GitHub, Supabase, browser source, a deployment website, or this chat.
 - Do not use Mainnet. Do not send real ETH or other real-value assets.
