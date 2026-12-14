@@ -2,7 +2,7 @@
 
 Status date: 2026-12-14  
 Branch: `token/auc-sepolia-foundation`  
-Status: **INTERFACE / TEST PLAN ONLY — NO PAYOUT CODE IMPLEMENTED**
+Status: **PLAYER CLAIM LEDGER IMPLEMENTED IN ISOLATION — VAULT FUNDING ROUTE NOT IMPLEMENTED; NOT DEPLOYED**
 
 This document translates the Player Protection design into a proposed contract boundary and an implementation/test sequence. It is based on the current repository source: `AureonPlayerProtectionReserve` is a locked shell; `AureonSegmentBase` has no outbound transfer method; `AureonToken` blocks transfers into protected segments unless the sender is the Treasury Vault; and the current Vault exposes owner-only, timelocked segment releases rather than a game-settlement route.
 
@@ -209,4 +209,4 @@ Hard stop if any of these are missing: immutable player wallet binding, exact pa
 
 ## 9. Verified current status
 
-The source reviewed for this specification still has no player claim or liability implementation. The Player Protection contract is a locked shell, Game Treasury has no integrated settlement route, and the existing Vault only has owner-requested delayed releases to fixed segments. No AUC token is deployed or minted. This document is a proposed interface and test plan, not production code, audit, deployment instruction or authorization to move funds.
+The Player Protection contract now records gross funded liabilities only from its one-time configured Vault, checks aggregate reserve balance against all unpaid claims, and allows a one-time full claim only to the wallet frozen in that claim. It has no owner sweep, arbitrary recipient, partial payout, fee deduction or owner override. Claim state is updated before the token call under a reentrancy guard, and exact reserve/recipient balance deltas are checked. Unit tests cover Vault-only funding, collateralization, duplicate IDs, bound-wallet claims, replay and independent claim ordering. However, the actual Vault → Player Protection atomic settlement-forwarding route and Game Treasury obligation-clearing integration are NOT implemented. Therefore no normal production claim can yet be funded through the system. Stake principal/refunds, randomness proof verification, withdrawal fee policy and final 7%/93% arithmetic remain unresolved. No AUC token is deployed or minted. This is not production authorization, an audit, or permission to move funds.
