@@ -197,6 +197,29 @@ describe("AureonGameRoundController", function () {
     expect(await controller.availableBalance()).to.equal(775);
   });
 
+  it("exposes immutable settlement terms only after finalization", async function () {
+    const p = await openParams();
+    await controller.connect(operator).openRound(p);
+
+    let terms = await controller.getSettlementTerms(p.roundId);
+    expect(terms.playerRef).to.equal(playerRef);
+    expect(terms.playerWallet).to.equal(player.address);
+    expect(terms.exactPayableAmount).to.equal(0);
+    expect(terms.rulesVersion).to.equal(rulesHash);
+    expect(terms.status).to.equal(1); // OPEN: read-only data, not yet payable.
+
+    await vaultCaller.confirm(await controller.getAddress(), p.roundId, p.stakeAmount);
+    await adapter.setPayableAmount(150);
+    await controller.connect(randomness).finalizeRound(p.roundId, ethers.id("settlement-terms-randomness"));
+
+    terms = await controller.getSettlementTerms(p.roundId);
+    expect(terms.playerRef).to.equal(playerRef);
+    expect(terms.playerWallet).to.equal(player.address);
+    expect(terms.exactPayableAmount).to.equal(150);
+    expect(terms.rulesVersion).to.equal(rulesHash);
+    expect(terms.status).to.equal(3); // RESULT_FINALIZED
+  });
+
   it("rejects zero randomness and preserves the exposure reservation", async function () {
     const p = await openParams();
     await controller.connect(operator).openRound(p);
