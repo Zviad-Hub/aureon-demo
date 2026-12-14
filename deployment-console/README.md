@@ -2,6 +2,10 @@
 
 A separate, connection-only OKX wallet verification interface. It is not part of the live game.
 
+## Configure the founder wallet
+
+Copy `.env.example` to `.env` and set `VITE_AUC_FOUNDER_WALLET` to the founder's separately confirmed personal EVM address. Do not use the shared Sepolia DEMO treasury address. Until this is configured, the console intentionally disables wallet connection.
+
 ## Run locally
 
 ```sh
