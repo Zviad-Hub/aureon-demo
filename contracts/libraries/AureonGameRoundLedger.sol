@@ -43,19 +43,7 @@ library AureonGameRoundLedger {
     error PayableExceedsExposure(uint256 payableAmount, uint256 maximumExposure);
     error FundingAmountMismatch(uint256 supplied, uint256 recorded);
 
-    event RoundOpened(
-        bytes32 indexed roundId,
-        bytes32 indexed playerRef,
-        address indexed playerWallet,
-        uint256 maximumPlayerOutflow,
-        bytes32 protocolHash,
-        bytes32 gameId,
-        uint32 gameVersion,
-        address adapter,
-        bytes32 adapterCodeHash,
-        bytes32 rulesHash,
-        bytes32 configurationHash
-    );
+    event RoundOpened(bytes32 indexed roundId, bytes32 indexed playerRef, address indexed playerWallet, uint256 maximumPlayerOutflow, bytes32 protocolHash);
     event StakeConfirmed(bytes32 indexed roundId);
     event RoundFinalized(bytes32 indexed roundId, uint256 payableAmount, bool loss);
     event RoundCancelled(bytes32 indexed roundId);
@@ -106,11 +94,7 @@ library AureonGameRoundLedger {
             status: Status.OPEN
         });
         self.openExposure += maximumPlayerOutflow;
-        emit RoundOpened(
-            roundId, playerRef, playerWallet, maximumPlayerOutflow, protocolHash,
-            snapshot.gameId, snapshot.gameVersion, snapshot.adapter, snapshot.adapterCodeHash,
-            snapshot.rulesHash, snapshot.configurationHash
-        );
+        emit RoundOpened(roundId, playerRef, playerWallet, maximumPlayerOutflow, protocolHash);
     }
 
     function confirmStake(Ledger storage self, bytes32 roundId) internal {
