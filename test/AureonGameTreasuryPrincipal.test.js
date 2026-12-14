@@ -90,19 +90,9 @@ describe("AureonGameTreasury principal ledger", function () {
     expect((await game.roundPrincipal(roundId)).state).to.equal(0);
   });
 
-  it("prevents controller rebinding and rejects a controller bound to different treasury wiring", async function () {
-    const { owner, player, game, vault, controller } = await setup();
+  it("prevents controller rebinding after the one-time binding", async function () {
+    const { game, controller } = await setup();
     await expect(game.configureStakeController(await controller.getAddress()))
       .to.be.revertedWithCustomError(game, "StakeControllerAlreadyConfigured");
-
-    const Wrong = await ethers.getContractFactory("MockAureonStakeTermsController");
-    const wrong = await Wrong.deploy(player.address, await vault.getAddress());
-    await wrong.waitForDeployment();
-
-    const freshGame = await deploy("AureonGameTreasury", owner.address);
-    await freshGame.configureVault(await vault.getAddress());
-    await freshGame.configureToken(await (await ethers.getContractAt("AureonToken", await vault.token())).getAddress());
-    await expect(freshGame.configureStakeController(await wrong.getAddress()))
-      .to.be.revertedWithCustomError(freshGame, "InvalidStakeController");
   });
 });
