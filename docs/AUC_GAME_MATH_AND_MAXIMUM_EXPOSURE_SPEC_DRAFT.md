@@ -1,0 +1,222 @@
+# AUREON — 5×3 Game Math and Maximum Exposure Specification
+
+Status: **ENGINEERING SPECIFICATION DRAFT — NO PAYTABLE OR ODDS APPROVED; NOT IMPLEMENTED OR AUDITED**
+
+This document defines how AUREON's slot-game mathematics must be represented, calculated, versioned and funded. It intentionally does not invent symbol probabilities, reel strips, paytable values, RTP targets or a maximum win. Those values must come from a separately reviewed and approved game configuration.
+
+It applies to the planned five-reel, three-row presentation. The visual layout does not itself determine the mathematical model.
+
+## 1. Non-negotiable separation
+
+Keep these concepts distinct:
+
+- **Randomness:** an independently verifiable random seed/request result.
+- **Outcome mapping:** deterministic conversion of verified randomness into five reel stops.
+- **Game rules:** immutable reel strips, paylines/ways, symbol substitutions, feature rules and paytable for a specific version.
+- **Expected return (RTP):** probability-weighted average player return over the defined outcome space.
+- **Maximum exposure:** the largest possible player-directed outflow allowed by that exact configuration.
+- **Treasury solvency:** actual funded balance remaining after all protected commitments and buffers.
+
+A verifiable random seed does not make an unreviewed paytable safe. A mathematically correct RTP does not prove that the Treasury can cover the largest possible result.
+
+## 2. Immutable configuration required per game version
+
+Every accepted round must freeze and identify a configuration containing at least:
+
+1. gameId and monotonically unique gameVersion.
+2. paytableVersion and a cryptographic hash of the complete canonical configuration.
+3. Five ordered reel strips, each represented as an explicit sequence of symbol IDs.
+4. The exact stop-selection algorithm and randomness protocol/version.
+5. The win evaluation model: fixed paylines, all-ways, cluster, or another fully specified model.
+6. If paylines are used, the exact ordered row index for every line across all five reels.
+7. Symbol rules: wild substitution, scatter counting, multipliers, stacked symbols, bonus triggers and exclusions.
+8. Paytable entries, stake basis, payout denomination and integer rounding rules.
+9. Feature-state transitions, maximum feature retriggers/steps and termination conditions.
+10. Maximum award caps, including feature and jackpot interaction rules.
+11. The exact definition of stake principal return, prize and total player outflow.
+12. A deterministic evaluator version and test-vector set.
+
+The canonical configuration hash must be stored with the round before the stake is accepted. No admin, backend or frontend setting may change the terms of an already-open round.
+
+## 3. Reel-strip probability model
+
+For reel r, let:
+
+- L_r = total number of stop positions on that reel;
+- c_{r,s} = number of positions containing symbol s;
+- p_{r,s} = c_{r,s} / L_r = probability of symbol s on a uniformly selected stop.
+
+For five independent uniformly selected reel stops, the probability of a particular five-symbol sequence (s1,...,s5) is:
+
+P(s1,...,s5) = product over r=1..5 of p_{r,sr}.
+
+This simple expression applies to the top symbol on each reel only. A real 5×3 window must be evaluated using the exact strip-stop mapping: each stop determines the three visible positions on that reel, including wraparound behavior. Adjacent visible symbols are not necessarily independent.
+
+Required checks:
+- Every reel strip is non-empty and contains only declared symbol IDs.
+- Stop indices are within the exact reel length.
+- Reel-stop mapping is deterministic and identical in every implementation.
+- Any weighting or non-uniform selection is explicit, versioned and independently testable.
+- No client-provided symbol or stop can influence the accepted outcome.
+
+## 4. Win evaluation model
+
+The rules must choose one evaluation model and specify it completely.
+
+### Fixed paylines
+- Each line is a five-reel row path with exactly one row index per reel.
+- The paytable must specify qualifying symbol sequences, direction, minimum length and multiplier.
+- State whether multiple line wins can be paid simultaneously and whether lines may overlap.
+- Define how wilds, scatters and special symbols interact with each line.
+
+### All-ways or cluster
+- Specify the eligible positions and adjacency rules.
+- Define how multiple combinations are counted and whether one symbol can contribute to multiple wins.
+- Define the exact aggregation and cap order.
+
+### Features and special symbols
+- Define trigger conditions, number of free spins/bonus steps, retrigger limits and terminal conditions.
+- Define whether feature outcomes use the same reel strips or a separate immutable feature configuration.
+- Define whether feature wins are added, multiplied or capped.
+- Ensure every possible branch has a finite, calculable maximum outflow. Unbounded or caller-extendable features are forbidden.
+
+A paytable entry must not be interpreted differently by the frontend, backend and contract-side verifier.
+
+## 5. Stake and integer arithmetic
+
+Let S be the exact stake accepted for the round, in AUC base units.
+
+If using N fixed paylines:
+- Freeze N and the exact active-line set before accepting the stake.
+- Define whether S is a total stake or a per-line stake.
+- If S is total stake, define an integer allocation to each line. If S is not divisible by N, the remainder must be assigned by a deterministic disclosed rule or the stake must be rejected.
+- Never use floating-point arithmetic for on-chain amounts.
+- Every multiplier must have a defined integer scale and rounding direction.
+- Round down/up behavior and any residual dust destination must be specified.
+- Test minimum stake, maximum stake, one-base-unit boundaries and arithmetic overflow.
+
+No payout formula may depend on a browser display value or a rounded decimal string.
+
+## 6. Maximum player outflow — the funding-critical number
+
+For each immutable game/paytable version and each allowed stake, calculate the greatest total amount that could leave Game Treasury for the player under any valid outcome.
+
+Define:
+- P_return = stake principal returned to the player, if the rules return it and Game Treasury is the funding source;
+- W_prize = non-jackpot prize/bonus amount owed to the player;
+- J_game = jackpot amount paid from Game Treasury, if any (normally jackpot should be separately pre-funded in the Jackpot segment);
+- F_refund = principal refund in a valid void/refund path, where applicable.
+
+Then the per-round funding bound must explicitly state which paths are mutually exclusive and calculate:
+
+maxPlayerOutflow = max over all valid terminal paths of (P_return + W_prize + J_game + F_refund)
+
+Do not simply add mutually exclusive win and refund paths together as though both happen in one round. Do not omit a path that can actually occur. If jackpot is paid from a separate Jackpot segment, it is excluded from Game Treasury's own outflow bound but must be covered by a separate Jackpot-segment reserve and included in the system-wide player-payment exposure.
+
+The round's maxPlayerOutflow is reserved before the stake is accepted. The verified result may establish a lower exact payable amount; it may never exceed the frozen maximum. Unused exposure is released only after the result reaches the defined finality state.
+
+### Computing the maximum safely
+
+For a fixed finite five-reel configuration:
+1. Enumerate every valid tuple of reel stop positions, or use a formally equivalent exhaustive dynamic-programming method.
+2. Construct the exact 5×3 visible window for each tuple.
+3. Run the same deterministic win evaluator used by the production protocol.
+4. Include all valid feature branches and special-symbol effects.
+5. Track the greatest player-directed amount for each allowed stake.
+6. Separately evaluate refund/void terminal paths and any separately funded jackpot path.
+7. Compare two independently implemented evaluators against shared test vectors.
+8. Store the resulting maximum and configuration hash in the reviewed version artifact.
+
+The raw outcome space may be large. Any optimized calculation must be proven equivalent to exhaustive enumeration and tested against small configurations where full enumeration is feasible. A sampled simulation is not proof of a maximum.
+
+## 7. RTP calculation — expected return, not a reserve
+
+For a fixed configuration, theoretical RTP is the probability-weighted expected player return divided by total stake over the specified outcome model.
+
+If x ranges over all possible complete outcomes and p(x) is its exact probability:
+
+RTP = sum over x [p(x) × playerReturn(x)] / stake
+
+The specification must say whether playerReturn(x) includes returned stake principal. Industry-style RTP commonly includes all returned stake and prizes; net profit rate does not. Publish the chosen definition clearly.
+
+Requirements:
+- Calculate RTP from exact reel-stop probabilities and the complete feature state machine.
+- Include every win, loss, feature, cap, rounding and jackpot rule that affects return.
+- If a jackpot is variable or separately funded, publish base-game RTP and jackpot contribution separately, plus a clearly defined combined figure where meaningful.
+- Use exact rational arithmetic or sufficiently rigorous bounded arithmetic; document any approximation and its error bound.
+- Independently reproduce the result.
+- Monte Carlo simulation may be a sanity check, never the sole proof of RTP or maximum exposure.
+
+**RTP is not a maximum payout.** A game can have a moderate expected RTP and still contain a very large rare award. Treasury reservation uses maximum exposure, not average RTP.
+
+## 8. Jackpot separation
+
+The planned jackpot must arise from the game's symbol/combination rules; it is not a separate random draw.
+
+Before enabling a jackpot:
+- Define the exact symbol/combination trigger in the immutable paytable.
+- Define the funded source, amount, cap, eligibility, claim conditions and published odds.
+- Keep the jackpot pool pre-funded and separately accounted in the Jackpot segment.
+- Ensure the same jackpot amount is not counted both as Game Treasury exposure and as a separate Jackpot liability.
+- If the jackpot is not fully funded, the triggering outcome must not create an unfunded promise. The game version must instead be disabled or use an explicitly published capped prize rule.
+- Any first-year promotion must be pre-funded, capped and governed by published rules; manual evidence review may validate eligibility but must not invent or alter the mathematical result.
+
+## 9. Treasury reservation and solvency
+
+For Game Treasury:
+- G = actual AUC balance held by Game Treasury;
+- R = sum of maximum exposure reserved for all open rounds;
+- O = finalized, unpaid Game Treasury obligations;
+- S = protected player principal/refund liability held in Game Treasury, if applicable;
+- B_G = approved Game Treasury operating buffer;
+- P_G = pending source-side reallocation reservation.
+
+available = max(0, G - R - O - S - B_G - P_G)
+
+A new round is accepted only if its full maxPlayerOutflow can be reserved without making available liquidity negative. If principal is held outside Game Treasury, do not subtract it as S here; if it is held inside, it is never free liquidity and must be counted exactly once.
+
+After finalization:
+- Move the exact payable amount from open exposure R into unpaid obligation O.
+- Release only the unused part of the exposure after finality.
+- Reduce O only in the same atomic operation that transfers the exact amount to the fixed Vault/Player Protection route.
+- Preserve refund principal as a distinct obligation and source.
+- Never use Player Protection, Jackpot or Company segment balances to cover Game Treasury exposure.
+
+The Player Protection solvency calculation remains separate: actual reserve balance minus all unpaid funded liabilities, approved buffer and pending outgoing reallocation.
+
+## 10. Versioning, verification and release gates
+
+A game/paytable version is not eligible for AUC rounds until:
+- the canonical config and hash are frozen;
+- reel strips, probabilities and complete rules are published/reviewed;
+- exact RTP and maximum exposure are independently reproduced;
+- all stake tiers have a proven maximum outflow;
+- integer rounding and feature termination are specified;
+- jackpot is separately funded and reconciled if enabled;
+- deterministic test vectors cover every symbol, line, wild/scatter case, feature path, cap and boundary;
+- fuzz/property tests establish payout never exceeds reserved exposure;
+- a second independent evaluator agrees on all test vectors and maximum calculations;
+- the round stores the exact version/hash and rejects mismatches;
+- the complete Game Treasury accounting and security gates pass.
+
+A game configuration update creates a new version. It cannot alter open rounds, historical results or already funded liabilities.
+
+## 11. Current unresolved inputs — deliberately not guessed
+
+- Exact reel-strip contents and length for each of the five reels.
+- Exact symbol catalogue and count per reel.
+- Number and definition of paylines, or selection of another win model.
+- Paytable multipliers and whether they apply per line, per way or to total stake.
+- Wild/scatter/joker behavior and all feature state transitions.
+- Stake tiers and line-stake allocation.
+- Principal return/consumption/refund rules and the segment that funds each path.
+- Whether jackpot is always separate from Game Treasury and exact prize caps.
+- Target RTP and its definition.
+- Maximum award cap and maximum total player outflow per stake tier.
+- Integer precision, rounding and dust destination.
+
+These are product/math decisions, not values to infer from the visual design or from the 7%/93% business allocation.
+
+## 12. Explicit status
+
+This is a documentation-only specification. No reel strips, paytable, RTP, payout cap or stake tier has been selected. No Solidity, frontend, backend, Supabase data, live DEMO_AUC game, wallet, token balance or deployed contract was changed. No AUC wagering or payout is enabled by this document.
