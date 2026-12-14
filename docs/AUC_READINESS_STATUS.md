@@ -33,7 +33,7 @@ Last verified: 14 December 2026. This document separates implemented foundations
 - Read-only Sepolia deployment verifier checks chain ID, bytecode, ownership, token supply/allocations, reciprocal wiring, segment budgets and initial clean baseline.
 - Isolated OKX connection-only console. It requests only EVM Sepolia and does not sign or send transactions.
 
-Latest contract-foundation CI: [Run #82](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49239012198) — completed successfully on 14 December 2026.
+Latest contract-foundation CI: [Run #84](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49239020452) — completed successfully; runs #82, #83 and #84 all passed. — completed successfully on 14 December 2026.
 - Contract compilation and the complete Hardhat test suite passed.
 - Read-only verifier syntax and fail-closed checks passed.
 - Isolated OKX connection-console production build completed and its artifact was uploaded.
