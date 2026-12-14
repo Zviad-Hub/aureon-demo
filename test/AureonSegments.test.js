@@ -155,6 +155,30 @@ describe("AUREON isolated segment foundation", function () {
     expect(await token.balanceOf(await segments.protection.getAddress())).to.equal(0);
   });
 
+  it("keeps Player Protection as a locked shell with no claim, sweep or outbound entrypoint", async function () {
+    const [owner] = await ethers.getSigners();
+    const reserve = await deploy("AureonPlayerProtectionReserve", owner.address);
+    const forbiddenFunctions = [
+      "claim",
+      "withdraw",
+      "sweep",
+      "rescueTokens",
+      "transferToVault",
+      "releaseToVault",
+      "payPlayer"
+    ];
+
+    for (const functionName of forbiddenFunctions) {
+      expect(
+        reserve.interface.fragments.some(
+          (fragment) => fragment.type === "function" && fragment.name === functionName
+        )
+      ).to.equal(false);
+    }
+    await expect(reserve.releaseDisabled())
+      .to.be.revertedWithCustomError(reserve, "DirectReleaseDisabled");
+  });
+
   it("locks segment configuration to the owner and rejects reconfiguration", async function () {
     const [owner, other, personal] = await ethers.getSigners();
     const segments = await deploySegments(owner.address);
