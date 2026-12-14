@@ -41,6 +41,7 @@ contract AureonGameRoundController is Ownable {
     uint256 public operatingBuffer;
     uint256 public pendingReallocation;
     address public stakeVault;
+    bool public paused;
 
     error InvalidDependency();
     error UnauthorizedOperator();
@@ -51,12 +52,14 @@ contract AureonGameRoundController is Ownable {
     error StakeVaultAlreadyConfigured();
     error UnauthorizedStakeVault();
     error StakeMustUseVault();
+    error SystemPaused();
 
     event OperatorSet(address indexed account, bool enabled);
     event CustodyVerifierSet(address indexed account, bool enabled);
     event RandomnessVerifierSet(address indexed account, bool enabled);
     event RiskPolicySet(uint256 operatingBuffer, uint256 pendingReallocation);
     event StakeVaultConfigured(address indexed vault);
+    event EmergencyPauseChanged(bool paused);
     event ControllerRoundOpened(bytes32 indexed roundId, bytes32 indexed gameId, uint32 indexed gameVersion, address adapter, uint256 stakeAmount, uint256 maximumPlayerOutflow);
     event ControllerRoundResult(bytes32 indexed roundId, bytes32 resultDigest, uint256 exactPlayerPayable);
 
@@ -109,6 +112,19 @@ contract AureonGameRoundController is Ownable {
         emit StakeVaultConfigured(vault);
     }
 
+    /// @notice Stops creation of new rounds while allowing already-staked rounds to resolve.
+    /// @dev Does not block VRF fulfillment, round finalization, or already-earned player claims.
+    function emergencyPause() external onlyOwner {
+        paused = true;
+        emit EmergencyPauseChanged(true);
+    }
+
+    /// @notice Resumes new round creation after incident review.
+    function resumeAfterReview() external onlyOwner {
+        paused = false;
+        emit EmergencyPauseChanged(false);
+    }
+
     function setRiskPolicy(uint256 buffer, uint256 pending) external onlyOwner {
         operatingBuffer = buffer;
         pendingReallocation = pending;
@@ -117,6 +133,7 @@ contract AureonGameRoundController is Ownable {
 
     /// @notice Resolves the registered adapter, validates exact config and reserves worst-case outflow.
     function openRound(OpenRoundParams calldata p) external onlyOperator {
+        if (paused) revert SystemPaused();
         AureonGameAdapterRegistry.VersionRecord memory record = registry.resolve(p.gameId, p.gameVersion);
         if (keccak256(p.config) != record.configurationHash) revert InvalidConfiguration();
 
