@@ -12,7 +12,7 @@ app.innerHTML = `
       <h2>Connect your OKX wallet</h2>
       <p class="intro">First we verify the wallet address and Sepolia network. This screen does not request a signature, token approval, or transaction.</p>
       <div class="detail"><span>Required network</span><strong>Ethereum Sepolia · Chain ID 11155111</strong></div>
-      <div class="detail"><span>Expected owner wallet</span><code>${FOUNDER_ADDRESS || "Not configured — separate personal wallet required"}</code></div>
+      <div class="detail"><span>Expected owner wallet</span><code id="expected-wallet"></code></div>
       <div id="status" class="status" role="status" aria-live="polite">Wallet not connected.</div>
       <div id="wallet" class="wallet hidden"></div>
       <div class="actions">
@@ -28,6 +28,8 @@ const statusEl = document.querySelector("#status");
 const walletEl = document.querySelector("#wallet");
 const connectBtn = document.querySelector("#connect");
 const disconnectBtn = document.querySelector("#disconnect");
+const expectedWalletEl = document.querySelector("#expected-wallet");
+expectedWalletEl.textContent = FOUNDER_ADDRESS || "Not configured — separate personal wallet required";
 // Keep the button disabled until the SDK has initialized successfully.
 connectBtn.disabled = true;
 
