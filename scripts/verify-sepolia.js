@@ -8,17 +8,13 @@ const REQUIRED = [
   "AUC_GAME_TREASURY",
   "AUC_PLAYER_PROTECTION",
   "AUC_JACKPOT_TREASURY",
-  "AUC_COMPANY_TREASURY",
-  "AUC_GAME_BUDGET",
-  "AUC_PLAYER_PROTECTION_BUDGET",
-  "AUC_JACKPOT_BUDGET",
-  "AUC_COMPANY_BUDGET"
+  "AUC_COMPANY_TREASURY"
 ];
 
 const missing = REQUIRED.filter((key) => !process.env[key]);
 if (missing.length) {
   console.error("Missing required environment values:", missing.join(", "));
-  console.error("Copy .env.example to .env and fill in public addresses, approved segment budgets and an RPC URL.");
+  console.error("Copy .env.example to .env and fill in the verified public addresses and an RPC URL. Segment budgets are optional and must remain unset until separately approved.");
   process.exit(1);
 }
 
@@ -87,9 +83,16 @@ async function main() {
     "AUC_JACKPOT_BUDGET",
     "AUC_COMPANY_BUDGET"
   ];
-  for (const key of BUDGET_KEYS) {
-    if (!/^(?:0|[1-9]\d*)(?:\.\d{1,18})?$/.test(process.env[key])) {
-      throw new Error(key + " must be a non-negative decimal amount with at most 18 decimals");
+  const anyBudgetProvided = BUDGET_KEYS.some((key) => process.env[key] !== undefined && process.env[key] !== "");
+  const allBudgetsProvided = BUDGET_KEYS.every((key) => process.env[key] !== undefined && process.env[key] !== "");
+  if (anyBudgetProvided && !allBudgetsProvided) {
+    throw new Error("Either leave all segment budget variables unset, or provide all four together.");
+  }
+  if (allBudgetsProvided) {
+    for (const key of BUDGET_KEYS) {
+      if (!/^(?:0|[1-9]\d*)(?:\.\d{1,18})?$/.test(process.env[key])) {
+        throw new Error(key + " must be a non-negative decimal amount with at most 18 decimals");
+      }
     }
   }
 
@@ -122,7 +125,10 @@ async function main() {
   sameAddress(await vault.owner(), founder, "Vault owner");
   sameAddress(await vault.token(), tokenAddress, "Vault token");
   if (!(await vault.tokenConfigured())) throw new Error("Vault token is not configured");
-  if (!(await vault.segmentBudgetsConfigured())) throw new Error("Vault segment budgets are not configured");
+  const budgetsConfigured = await vault.segmentBudgetsConfigured();
+  if (budgetsConfigured !== allBudgetsProvided) {
+    throw new Error("Vault budget configuration does not match the verifier environment; leave all budget variables unset for the initial locked-reserve baseline.");
+  }
   if ((await vault.paused())) throw new Error("Vault is paused; investigate before proceeding");
   if ((await vault.pendingReserved()) !== 0n) {
     throw new Error("Initial deployment baseline requires zero pending Vault reservations");
@@ -146,14 +152,12 @@ async function main() {
   }
 
   const labels = ["Game Treasury", "Player Protection", "Jackpot Treasury", "Company Treasury"];
-  const expectedBudgets = [
-    "AUC_GAME_BUDGET",
-    "AUC_PLAYER_PROTECTION_BUDGET",
-    "AUC_JACKPOT_BUDGET",
-    "AUC_COMPANY_BUDGET"
-  ].map((key) => ethers.parseEther(process.env[key]));
+  const expectedBudgets = allBudgetsProvided
+    ? BUDGET_KEYS.map((key) => ethers.parseEther(process.env[key]))
+    : [0n, 0n, 0n, 0n];
   const totalBudget = expectedBudgets.reduce((sum, value) => sum + value, 0n);
   if (totalBudget > EXPECTED_VAULT) throw new Error("Configured segment budgets exceed the initial Vault reserve");
+  if (!budgetsConfigured && totalBudget !== 0n) throw new Error("Unconfigured Vault must have zero segment budgets.");
 
   for (let i = 0; i < segmentAddresses.length; i++) {
     if ((await vault.segmentBudget(i)) !== expectedBudgets[i]) throw new Error(labels[i] + " budget mismatch");
@@ -185,7 +189,9 @@ async function main() {
   console.log("\nPASS: Sepolia chain ID", network.chainId.toString());
   console.log("PASS: founder / Vault ownership, all four segment links and Vault-only segment funding guard");
   console.log("PASS: fixed token supply and initial allocations");
-  console.log("PASS: Vault delays, emergency cap, token and one-time segment budgets");
+  console.log("PASS: Vault delays and emergency cap");
+  if (budgetsConfigured) console.log("PASS: one-time segment budgets match the supplied approved values");
+  else console.log("PASS: segment budgets intentionally remain unconfigured; the full 99,900,000 AUC reserve remains locked in the Vault.");
   console.log("Pending Vault reservations:", ethers.formatEther(await vault.pendingReserved()), "AUC");
   console.log("\nREAD-ONLY VERIFICATION COMPLETE. This script did not sign or send transactions.");
 }
