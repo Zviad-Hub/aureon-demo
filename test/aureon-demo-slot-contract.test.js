@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const edge = fs.readFileSync(path.join(root, "supabase/functions/hyper-function/index.ts"), "utf8");
 const migration = fs.readFileSync(path.join(root, "supabase/migrations/20261209_aureon_stakes_up_to_1000.sql"), "utf8");
+const mathAudit = fs.readFileSync(path.join(root, "scripts/analyze_aureon_demo_game_math.py"), "utf8");
 
 function parseObjectEntries(source, pattern, label) {
   const match = source.match(pattern);
@@ -59,6 +60,16 @@ describe("AUREON demo slot source contract", () => {
     const databaseCap = Number(capMatch[1]);
     assert.ok(Math.abs(maxFiveSymbolJokerRun - 31.2) < 1e-12);
     assert.ok(databaseCap >= maxFiveSymbolJokerRun);
+  });
+
+  it("keeps the exact RTP audit probability model aligned with server randomness", () => {
+    assert.match(edge, /secureRandomIndex\\(10_000\\) < 550/);
+    assert.match(edge, /GAME_SYMBOLS\\[secureRandomIndex\\(6\\)\\]/);
+    assert.match(mathAudit, /uniform_index_probabilities\\(10_000\\)/);
+    assert.match(mathAudit, /uniform_index_probabilities\\(6\\)/);
+    assert.match(mathAudit, /Fraction\\(11, 200\\)/);
+    assert.match(mathAudit, /Fraction\\(2583665170437, 3200000000000\\)/);
+    assert.doesNotMatch(mathAudit, /modulo_index_probabilities/);
   });
 
   it("keeps server-side outcome generation and integer final rounding explicit", () => {
