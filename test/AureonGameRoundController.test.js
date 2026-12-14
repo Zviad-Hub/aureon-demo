@@ -2,7 +2,7 @@ const { expect } = require("chai");
 const { ethers } = require("hardhat");
 
 describe("AureonGameRoundController", function () {
-  let owner, operator, custody, randomness, player, outsider, registry, adapter, treasury, controller;
+  let owner, operator, custody, randomness, player, outsider, registry, adapter, treasury, controller, vaultCaller;
   const gameId = ethers.id("AUREON_CONTROLLER_TEST");
   const rulesHash = ethers.id("controller-rules-v1");
   const config = ethers.toUtf8Bytes("controller-config-v1");
@@ -50,6 +50,10 @@ describe("AureonGameRoundController", function () {
     await controller.setCustodyVerifier(custody.address, true);
     await controller.setRandomnessVerifier(randomness.address, true);
     await controller.setRiskPolicy(50, 25);
+    const VaultCaller = await ethers.getContractFactory("MockAureonStakeVaultCaller");
+    vaultCaller = await VaultCaller.deploy();
+    await vaultCaller.waitForDeployment();
+    await controller.configureStakeVault(await vaultCaller.getAddress());
   });
 
   it("resolves a registered adapter and reserves its computed maximum outflow", async function () {
@@ -91,16 +95,14 @@ describe("AureonGameRoundController", function () {
     expect((await controller.totals())[0]).to.equal(200);
   });
 
-  it("pins the stake amount and requires exact custody-verifier confirmation", async function () {
+  it("pins the stake amount and rejects the legacy verifier-only confirmation bypass", async function () {
     const p = await openParams();
     await controller.connect(operator).openRound(p);
     const opened = await controller.getRound(p.roundId);
     expect(opened.stakeAmount).to.equal(p.stakeAmount);
-    await expect(controller.connect(custody).confirmStake(p.roundId, p.stakeAmount - 1))
-      .to.be.revertedWithCustomError(controller, "StakeAmountMismatch").withArgs(p.stakeAmount - 1, p.stakeAmount);
+    await expect(controller.connect(custody).confirmStake(p.roundId, p.stakeAmount))
+      .to.be.revertedWithCustomError(controller, "StakeMustUseVault");
     expect((await controller.getRound(p.roundId)).status).to.equal(1);
-    await controller.connect(custody).confirmStake(p.roundId, p.stakeAmount);
-    expect((await controller.getRound(p.roundId)).status).to.equal(2);
   });
 
 
@@ -113,14 +115,9 @@ describe("AureonGameRoundController", function () {
     expect(terms.stakeAmount).to.equal(p.stakeAmount);
     expect(terms.status).to.equal(1);
 
-    const VaultCaller = await ethers.getContractFactory("MockAureonStakeVaultCaller");
-    const vaultCaller = await VaultCaller.deploy();
-    await vaultCaller.waitForDeployment();
-
     await expect(controller.connect(outsider).confirmStakeFromVault(p.roundId, p.stakeAmount))
       .to.be.revertedWithCustomError(controller, "UnauthorizedStakeVault");
 
-    await controller.configureStakeVault(await vaultCaller.getAddress());
     await expect(controller.configureStakeVault(await vaultCaller.getAddress()))
       .to.be.revertedWithCustomError(controller, "StakeVaultAlreadyConfigured");
 
@@ -133,12 +130,12 @@ describe("AureonGameRoundController", function () {
     expect((await controller.getRound(p.roundId)).status).to.equal(2);
   });
 
-  it("requires the custody verifier to confirm stake or cancel an unstaked round", async function () {
+  it("requires the Vault for stake confirmation while custody verifier can only cancel an unstaked round", async function () {
     const p = await openParams();
     await controller.connect(operator).openRound(p);
-    await expect(controller.connect(outsider).confirmStake(p.roundId, p.stakeAmount))
-      .to.be.revertedWithCustomError(controller, "UnauthorizedCustodyVerifier");
-    await controller.connect(custody).confirmStake(p.roundId, p.stakeAmount);
+    await expect(controller.connect(outsider).confirmStakeFromVault(p.roundId, p.stakeAmount))
+      .to.be.revertedWithCustomError(controller, "UnauthorizedStakeVault");
+    await vaultCaller.confirm(await controller.getAddress(), p.roundId, p.stakeAmount);
     expect((await controller.getRound(p.roundId)).status).to.equal(2);
 
     const p2 = await openParams({ roundId: ethers.id("controller-round-cancel") });
@@ -150,7 +147,7 @@ describe("AureonGameRoundController", function () {
   it("only the randomness verifier can finalize, and finalization re-resolves the pinned adapter", async function () {
     const p = await openParams();
     await controller.connect(operator).openRound(p);
-    await controller.connect(custody).confirmStake(p.roundId, p.stakeAmount);
+    await vaultCaller.confirm(await controller.getAddress(), p.roundId, p.stakeAmount);
     await expect(controller.connect(outsider).finalizeRound(p.roundId, ethers.id("randomness")))
       .to.be.revertedWithCustomError(controller, "UnauthorizedRandomnessVerifier");
     await controller.connect(randomness).finalizeRound(p.roundId, ethers.id("randomness"));
