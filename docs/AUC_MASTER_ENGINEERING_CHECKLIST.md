@@ -36,6 +36,7 @@ Overall status: **FOUNDATION / DESIGN AND TEST PREPARATION — NOT DEPLOYMENT-RE
 - [x] Execute the standalone fixed-reel and finite-feature analyzer tests locally: 11 tests passed on the feature-analyzer work session; no GitHub Actions run is implied. Independently validate evaluators against approved game rules; no approved reel strips/paytable exist yet.
 - [x] Extend fixed-reel analyzer output with mandatory, exactly reconciled per-source player-outflow breakdowns and independent maximum exposure by source (e.g. GAME vs JACKPOT).
 - [x] Add a separate exact-rational finite-outcome analyzer for explicitly enumerated feature paths, weighted RTP, expected source outflow and per-source maximum exposure; feature completeness remains caller responsibility.
+- [x] Write a feature-rule freeze matrix covering Wild/Joker, Scatter, free spins, retriggers, multipliers, finite bonus branches, symbol-triggered Jackpot, stake principal, rounding and termination caps.
 
 ## B. Immediate engineering work — before any real-value behavior
 
