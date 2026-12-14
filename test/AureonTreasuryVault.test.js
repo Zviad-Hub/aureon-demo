@@ -453,7 +453,12 @@ it("uses two-step ownership transfer and keeps the pending owner powerless until
     const playerRef = ethers.id("vault-atomic-payout-player");
     const rulesVersion = ethers.id("vault-atomic-payout-rules");
     const payout = parse("10");
-    await token.connect(personal).transfer(await game.getAddress(), parse("50"));
+    await network.provider.send("hardhat_setBalance", [
+      await vault.getAddress(), "0x1000000000000000000"
+    ]);
+    await network.provider.send("hardhat_impersonateAccount", [await vault.getAddress()]);
+    const vaultSigner = await ethers.getSigner(await vault.getAddress());
+    await token.connect(vaultSigner).transfer(await game.getAddress(), parse("50"));
     await controller.setSettlementTerms(
       roundId, playerRef, personal.address, payout, rulesVersion, 3
     );
@@ -504,14 +509,14 @@ it("uses two-step ownership transfer and keeps the pending owner powerless until
     const principal = parse("25");
     const payout = parse("1");
 
-    await token.connect(personal).transfer(await game.getAddress(), principal);
-    await controller.setTerms(roundId, playerRef, personal.address, principal, 1);
-    // Record through the configured Vault identity in this isolated integration test.
     await network.provider.send("hardhat_setBalance", [
       await vault.getAddress(), "0x1000000000000000000"
     ]);
     await network.provider.send("hardhat_impersonateAccount", [await vault.getAddress()]);
     const vaultSigner = await ethers.getSigner(await vault.getAddress());
+    await token.connect(vaultSigner).transfer(await game.getAddress(), principal);
+    await controller.setTerms(roundId, playerRef, personal.address, principal, 1);
+    // Record through the configured Vault identity in this isolated integration test.
     await game.connect(vaultSigner).recordStakePrincipal(roundId);
 
     await controller.setSettlementTerms(
