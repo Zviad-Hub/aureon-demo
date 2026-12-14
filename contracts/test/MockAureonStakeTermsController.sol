@@ -23,6 +23,7 @@ contract MockAureonStakeTermsController {
     }
 
     mapping(bytes32 => SettlementTerms) public settlementTerms;
+    bool public failSettlementMark;
 
     constructor(address treasury, address vault) {
         gameTreasury = treasury;
@@ -48,8 +49,13 @@ contract MockAureonStakeTermsController {
         );
     }
 
+    function setFailSettlementMark(bool fail) external {
+        failSettlementMark = fail;
+    }
+
     function markSettlementFunded(bytes32 roundId, uint256 exactFundingAmount) external {
         require(msg.sender == stakeVault, "ONLY_VAULT");
+        require(!failSettlementMark, "MOCK_MARK_FAILED");
         SettlementTerms storage t = settlementTerms[roundId];
         require(t.status == 3 && t.payableAmount == exactFundingAmount, "BAD_FUNDING");
         t.status = 6;
