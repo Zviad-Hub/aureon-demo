@@ -48,6 +48,13 @@ contract MockAureonStakeTermsController {
         );
     }
 
+    function markSettlementFunded(bytes32 roundId, uint256 exactFundingAmount) external {
+        require(msg.sender == stakeVault, "ONLY_VAULT");
+        SettlementTerms storage t = settlementTerms[roundId];
+        require(t.status == 3 && t.payableAmount == exactFundingAmount, "BAD_FUNDING");
+        t.status = 6;
+    }
+
     function getSettlementTerms(bytes32 roundId)
         external
         view
