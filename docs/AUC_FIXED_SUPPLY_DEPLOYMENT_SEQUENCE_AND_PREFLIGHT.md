@@ -32,9 +32,9 @@ After all six contracts are deployed, execute the following owner transactions i
 3. For each of the four segment contracts, call `configureToken(token)`.
 4. Read back and verify each segment's `expectedSegment()`, `vault()`, `token()`, `vaultConfigured()` and `tokenConfigured()`.
 5. Read back and verify the Vault's four `segmentRecipient(0..3)` values and `token()` / `tokenConfigured()`.
-6. Only after an independent review of the actual allocation plan, call `configureSegmentBudgets([game, playerProtection, jackpot, company])` once.
+6. For the initial deployment, **do not call `configureSegmentBudgets`**. Verify that `segmentBudgetsConfigured()` remains false and all four segment balances remain zero. Budget setup is a separate future decision.
 
-The Vault's budget setup checks that every fixed recipient reports the correct segment index and reciprocal Vault/token wiring. The sum of configured budgets must not exceed the Vault's actual AUC balance. Any unallocated remainder stays in the Vault under the current contract design.
+If budgets are configured in a future, separately approved operation, the Vault checks that every fixed recipient reports the correct segment index and reciprocal Vault/token wiring. The sum cannot exceed the Vault's actual AUC balance. For the initial deployment, all 99,900,000 AUC remains in the Vault and all four segment budgets remain unconfigured.
 
 ## 3. Mandatory post-deployment assertions
 
@@ -59,7 +59,7 @@ The initial 99,900,000 AUC Vault balance is not a promise that all of it is imme
 
 ## 4. Budget configuration caution
 
-The currently agreed allocation is 100,000 AUC personal and 99,900,000 AUC to the Vault at mint. This does **not** define the initial split of the Vault reserve among GAME, PLAYER_PROTECTION, JACKPOT and COMPANY. Do not invent that split or configure budgets merely to complete a deployment checklist.
+The currently agreed allocation is 100,000 AUC to the founder's newly confirmed secure personal wallet and 99,900,000 AUC to the Vault at mint. The founder wallet is being changed and has not yet been reconfirmed; do not reuse the previous personal wallet or the shared demo treasury. This does **not** define a split of the Vault reserve among GAME, PLAYER_PROTECTION, JACKPOT and COMPANY. Keep all four budgets unconfigured; do not invent a split or configure budgets merely to complete a checklist.
 
 The current emergency Vault route is restricted to the GAME segment, has a 10-minute delay and a 1,000,000 AUC per-request cap. It is not a player withdrawal mechanism and cannot bypass the segment's missing payout logic.
 
@@ -68,7 +68,7 @@ The current emergency Vault route is restricted to the GAME segment, has a 10-mi
 Do not deploy or configure real-value contracts if any of the following is true:
 
 - Any constructor address, chain ID, bytecode, owner or segment index is unverified.
-- The personal allocation recipient has not been confirmed independently.
+- The new, securely selected personal allocation recipient has not been confirmed independently.
 - The Vault or any segment wiring check fails.
 - The fixed-supply and direct-transfer invariants do not pass on the exact candidate commit.
 - A proposed segment budget has not been independently reconciled to the approved economic policy.
