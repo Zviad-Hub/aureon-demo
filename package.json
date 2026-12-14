@@ -8,7 +8,8 @@
     "compile:contracts": "hardhat compile",
     "verify:sepolia": "node scripts/verify-sepolia.js",
     "test:game-math": "node --test test/aureon-game-math.test.js",
-    "test:math": "node --test test/aureon-game-math.test.js test/aureon-finite-outcomes.test.js"
+    "test:math": "node --test test/aureon-game-math.test.js test/aureon-finite-outcomes.test.js",
+    "test:round-model": "node --test test/aureon-round-ledger-model.test.js"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-chai-matchers": "2.0.8",
