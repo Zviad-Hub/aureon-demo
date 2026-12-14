@@ -8,6 +8,17 @@ on:
     branches:
       - main
       - token/auc-sepolia-foundation
+    paths:
+      - "contracts/**"
+      - "test/**"
+      - "scripts/**"
+      - "src/**"
+      - "game/**"
+      - "supabase/functions/**"
+      - "supabase/migrations/**"
+      - "package.json"
+      - "package-lock.json"
+      - "hardhat.config.*"
 
 permissions:
   contents: read
