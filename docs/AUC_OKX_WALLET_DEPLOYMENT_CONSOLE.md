@@ -66,7 +66,7 @@ Each step displays the exact source commit, compiler settings, contract name, co
 - [x] Pin exact direct package versions: `@okxconnect/ui@1.9.1` and `vite@8.4.2`.
 - [x] Generate and commit `deployment-console/package-lock.json` (lockfile v3) from the pinned manifest using GitHub Actions; verify a clean `npm ci`, console tests and production build.
 - [x] Pin transitive `@stablelib/ed25519` to 2.1.0 to address the reported signature-malleability advisory; repeat `npm audit` and confirm zero known advisories in the current dependency tree.
-- [ ] Build the connection-only screen first.
+- [x] Build the connection-only screen first (read-only address/network inspection; no signing or transaction APIs).
 - [x] Permit a harmless read-only address/network connection test before the new founder address is configured; this state is explicitly not founder verification or deployment authorization.
 - [ ] Verify the actual Social Login wallet can connect and report the expected address on Sepolia, then separately configure and reconfirm the new founder address.
 - [x] Unit-test wrong-account, wrong-chain, malformed-address and missing-account rejection paths, including inconsistent chain metadata.
