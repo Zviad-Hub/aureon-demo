@@ -46,9 +46,9 @@ A detailed [Vault pause and recovery gate specification](./AUC_VAULT_RECOVERY_GA
 
 **Severity: High custody/availability risk before mainnet — single-wallet model confirmed by founder.**
 
-The Vault and segment shells use `Ownable2Step`. This prevents accidental one-step ownership transfer and disables ownership renunciation, but it remains a single-owner control model. The founder has confirmed that AUREON will use only the founder's personal OKX wallet as owner; no multisig, additional signer wallets or M-of-N threshold will be introduced.
+The Vault and segment shells use `Ownable2Step`. This prevents accidental one-step ownership transfer and disables ownership renunciation, but it remains a single-owner control model. The founder has selected direct management through one founder-controlled wallet, with no multisig or additional signer wallets in the initial owner model. The connected address is only a read-only candidate until reconfirmed at deployment; the personal 100,000 AUC recipient remains a separate unconfirmed constructor choice.
 
-This decision is simpler operationally but concentrates custody and availability risk in one wallet/account. The [single-wallet Treasury ownership decision](./AUC_TREASURY_MULTISIG_GOVERNANCE.md) records the founder's choice and required operational safeguards.
+This decision is simpler operationally but concentrates custody and availability risk in one wallet/account. The [single-founder Treasury ownership decision](./AUC_SINGLE_WALLET_GOVERNANCE.md) records the founder's choice and required operational safeguards.
 
 **Required before real-value use:** strengthen OKX account security, test ownership handover/recovery on Sepolia, retain delays and strict contract limits, and obtain independent review. The founder must personally approve each exact wallet transaction.
 
