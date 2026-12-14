@@ -20,6 +20,15 @@ Therefore the current registry can accept a proxy whose evaluator logic is upgra
 
 The NatSpec on `AureonGameAdapterRegistry` has been corrected to state this limitation explicitly.
 
+## Regression proof added
+
+The test suite now includes two explicitly test-only contracts:
+
+- `TestOnlyUpgradeableAdapterProxy`: a minimal delegatecall proxy with a mutable implementation pointer.
+- `TestOnlyAdapterImplementation`: implementations with identical game ID, version, rules hash and configuration hash, but deliberately different payable outcomes.
+
+The registry test registers the proxy while it delegates to implementation v1, upgrades it to implementation v2, then demonstrates all three facts together: the proxy runtime code hash is unchanged, the registry still resolves the same record, and the delegated payable result has changed. This is a negative security test that documents the current limitation; it is not a fix or a reason to permit proxy adapters.
+
 ## Mandatory production registration review
 
 Before any production game adapter is registered:
