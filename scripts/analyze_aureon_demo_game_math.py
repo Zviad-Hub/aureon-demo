@@ -19,10 +19,12 @@ PAYOUTS = {
 UINT32 = 1 << 32
 
 
-def modulo_index_probabilities(maximum: int):
-    quotient, remainder = divmod(UINT32, maximum)
-    return tuple(Fraction(quotient + (1 if i < remainder else 0), UINT32)
-                 for i in range(maximum))
+def uniform_index_probabilities(maximum: int):
+    if not isinstance(maximum, int) or maximum <= 0:
+        raise ValueError("maximum must be a positive integer")
+    # secureRandomIndex uses rejection sampling, so every accepted index
+    # has exactly equal probability (no modulo-reduction bias).
+    return tuple(Fraction(1, maximum) for _ in range(maximum))
 
 
 def row_multiplier(row):
