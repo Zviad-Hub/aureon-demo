@@ -43,6 +43,7 @@ contract AureonGameTreasury is AureonSegmentBase {
     error OnlyStakeVault();
     error InvalidRoundTerms();
     error PrincipalAlreadyRecorded();
+    error InsufficientPrincipalBacking(uint256 balance, uint256 required);
 
     event StakeControllerConfigured(address indexed controller);
     event StakePrincipalRecorded(
@@ -93,6 +94,12 @@ contract AureonGameTreasury is AureonSegmentBase {
         // Controller status OPEN is enum value 1.
         if (playerRef == bytes32(0) || playerWallet == address(0) || amount == 0 || status != 1) {
             revert InvalidRoundTerms();
+        }
+
+        uint256 requiredBacking = totalHeldPrincipal + amount;
+        uint256 currentBalance = token.balanceOf(address(this));
+        if (currentBalance < requiredBacking) {
+            revert InsufficientPrincipalBacking(currentBalance, requiredBacking);
         }
 
         roundPrincipal[roundId] = Principal({
