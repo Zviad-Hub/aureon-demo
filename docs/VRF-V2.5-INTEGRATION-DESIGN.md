@@ -40,6 +40,30 @@ The VRF coordinator verifies the proof. The AUREON consumer must then bind the v
 - Pausing new requests must not erase or mutate pending requests or fulfilled words.
 - Tests must cover callback spoofing, unknown request IDs, duplicate callback, request replay, round/request cross-wiring, changed round terms, failed finalization retry, and two concurrent requests fulfilled/finalized out of order.
 
+## Implemented foundation (2026-12-14)
+
+The first consumer implementation now exists in `contracts/AureonVrfRandomnessConsumer.sol` and uses the Chainlink-maintained VRF v2.5 consumer base and request library. The project pins `@chainlink/contracts` to the stable `2.0.0` package release. The v2.5 request asks for exactly one random word and binds the request to the full frozen Controller round snapshot.
+
+Implemented behavior:
+- Only a `STAKE_CONFIRMED` round can request randomness.
+- A round can have only one request; request IDs and round IDs are stored in both directions.
+- The commitment binds chain ID, consumer, player reference/wallet, stake, protocol hash, game/version, adapter address/code hash, rules hash, configuration hash and maximum reserved outflow.
+- The coordinator callback only stores the single random word and emits an event; it does not call the Controller or move funds.
+- Unknown, malformed-length and duplicate callbacks are ignored and logged.
+- Anyone may trigger finalization, but the consumer derives the seed from the stored word and frozen commitment before calling Controller.
+- If Controller finalization reverts, the word remains stored and the same request can be retried; another request for that round is not allowed.
+- Tests cover request gating, spoofed callback rejection, unknown/duplicate callback handling, two concurrent rounds fulfilled/finalized out of order, and same-word retry after a Controller rejection.
+
+Automated verification: GitHub Actions contract checks and foundation checks both passed; the Hardhat suite reports 119 passing tests.
+
+## Important owner trust boundary
+
+The inherited Chainlink `VRFConsumerBaseV2Plus` exposes `setCoordinator`, callable by the consumer owner or the current coordinator. This is a deliberate migration mechanism. It also means the consumer owner is trusted not to replace the coordinator with a malicious contract: doing so could permit fabricated callback data. The consumer must not be treated as trustless while this owner authority exists. Before real-value use, decide and document who controls this authority, how the key is protected, and whether an independently reviewed delayed/multisig governance arrangement is required. No coordinator migration has been performed.
+
+## What the tests do not prove
+
+The local `MockVRFCoordinatorV2Plus` is only a test double. It does not generate or cryptographically verify VRF proofs. These tests prove AUREON's request binding and state handling around the coordinator interface, not Chainlink's live oracle operation. A Sepolia subscription, consumer authorization, live request, on-chain proof verification, callback and finalization still need a separate testnet exercise. No subscription was created or funded, no contract was deployed, and no live randomness request was sent.
+
 ## Outstanding policy gate
 
 VRF does not decide what happens when a request never fulfills, a chain reorganization affects the request transaction, or a round remains unresolved for an extended period. A separately reviewed timeout/dispute/refund policy is required before real-value play. The user's earlier 12-confirmation preference for Sepolia deposits is not itself a complete game randomness or dispute policy.
