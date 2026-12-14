@@ -174,6 +174,34 @@ describe("AUREON atomic player stake ingress", function () {
     expect((await game.roundPrincipal(roundId)).state).to.equal(0);
   });
 
+  it("blocks stake ingress while paused without moving player funds, then resumes safely", async function () {
+    const { player, game, vault, token, controller, roundId, stakeAmount } = await setup();
+    const playerBefore = await token.balanceOf(player.address);
+    const vaultBefore = await token.balanceOf(await vault.getAddress());
+    const gameBefore = await token.balanceOf(await game.getAddress());
+
+    await token.connect(player).approve(await vault.getAddress(), stakeAmount);
+    await vault.emergencyPause();
+
+    await expect(vault.connect(player).depositRoundStake(roundId, stakeAmount))
+      .to.be.revertedWithCustomError(vault, "StakeIngressPaused");
+
+    expect(await token.balanceOf(player.address)).to.equal(playerBefore);
+    expect(await token.balanceOf(await vault.getAddress())).to.equal(vaultBefore);
+    expect(await token.balanceOf(await game.getAddress())).to.equal(gameBefore);
+    expect((await controller.getRound(roundId)).status).to.equal(1);
+    expect((await game.roundPrincipal(roundId)).state).to.equal(0);
+
+    await vault.resumeAfterReview();
+    await vault.connect(player).depositRoundStake(roundId, stakeAmount);
+
+    expect(await token.balanceOf(player.address)).to.equal(playerBefore - stakeAmount);
+    expect(await token.balanceOf(await vault.getAddress())).to.equal(vaultBefore);
+    expect(await token.balanceOf(await game.getAddress())).to.equal(gameBefore + stakeAmount);
+    expect((await controller.getRound(roundId)).status).to.equal(2);
+    expect((await game.roundPrincipal(roundId)).state).to.equal(1);
+  });
+
   it("rejects replayed deposits after the round is confirmed", async function () {
     const { player, vault, token, controller, roundId, stakeAmount } = await setup();
     await token.connect(player).approve(await vault.getAddress(), stakeAmount);
