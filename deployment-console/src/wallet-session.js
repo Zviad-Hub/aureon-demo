@@ -11,7 +11,11 @@ export function inspectWalletSession(session, expectedAddress = FOUNDER_ADDRESS)
     return { status: "wrong-network", address: "", chain: chains.join(", ") };
   }
 
-  const sepAccount = accounts.find((account) => typeof account === "string" && account.startsWith(SEPOLIA_CHAIN + ":"));
+  const sepAccounts = accounts.filter((account) => typeof account === "string" && account.startsWith(SEPOLIA_CHAIN + ":"));
+  if (sepAccounts.length > 1) {
+    return { status: "multiple-accounts", address: "", chain: SEPOLIA_CHAIN };
+  }
+  const sepAccount = sepAccounts[0];
   if (!sepAccount) {
     return { status: "missing-account", address: "", chain: chains.join(", ") || "Not reported" };
   }
