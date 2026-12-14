@@ -6,5 +6,5 @@ contract MockGameTreasuryBalance {
     uint256 public balance;
     constructor(uint256 initialBalance) { balance = initialBalance; }
     function setBalance(uint256 value) external { balance = value; }
-    function segmentBalance() external view returns (uint256) { return balance; }
+    function availableGameLiquidity() external view returns (uint256) { return balance; }
 }
