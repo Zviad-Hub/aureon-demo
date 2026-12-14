@@ -20,7 +20,7 @@ function config() {
     reels: [["A", "B"], ["A", "B"], ["A", "B"], ["A", "B"], ["A", "B"]],
     evaluator: { model: "fixed-paylines", id: "aureon-evaluator", version: 1 },
     randomness: { protocolId: "UNSELECTED", protocolVersion: "UNSELECTED", stopMappingVersion: "v1" },
-    paytable: { version: "DRAFT", entries: [{ symbol: "A", awardBaseUnits: "0" }] },
+    paytable: { version: "DRAFT", entries: [{ symbol: "A", awardBaseUnits: "0", source: "GAME" }] },
     features: { rules: [], maxTotalSteps: 1 },
     payout: { denomination: "AUC_BASE_UNITS", roundingRuleId: "UNAPPROVED", multiplierScale: "10000" }
   };
