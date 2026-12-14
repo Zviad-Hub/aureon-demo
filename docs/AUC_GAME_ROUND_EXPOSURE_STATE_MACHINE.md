@@ -43,9 +43,9 @@ Let:
 - `O` = finalized Game Treasury obligations not yet discharged;
 - `B` = any separately approved operating buffer.
 
-A new round may reserve exposure `E` only if:
+A new round may reserve exposure `E` only if, after subtracting all accepted pending source-side reallocation reservations `P`:
 
-`G - R - O - B >= E`
+`G - R - O - B - P >= E`
 
 All values are integer token base units. The check and reservation must be atomic. If the inequality is false, reject the wager before taking the player's stake. Never borrow from Player Protection, Jackpot or Company segments to satisfy it.
 
