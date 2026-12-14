@@ -9,6 +9,7 @@ contract MockAureonGameAdapter is IAureonGameAdapter {
     uint32 private _gameVersion;
     bytes32 private _rulesHash;
     bytes32 private _configurationHash;
+    uint256 private _payableAmount;
 
     constructor(bytes32 id, uint32 version, bytes32 rules, bytes32 config) {
         _gameId = id;
@@ -18,6 +19,7 @@ contract MockAureonGameAdapter is IAureonGameAdapter {
     }
 
     function setRulesHash(bytes32 value) external { _rulesHash = value; }
+    function setPayableAmount(uint256 value) external { _payableAmount = value; }
     function gameId() external view returns (bytes32) { return _gameId; }
     function gameVersion() external view returns (uint32) { return _gameVersion; }
     function rulesHash() external view returns (bytes32) { return _rulesHash; }
@@ -25,6 +27,6 @@ contract MockAureonGameAdapter is IAureonGameAdapter {
     function validateRoundConfig(bytes calldata) external pure returns (bool) { return true; }
     function maximumPlayerOutflow(uint256 stake, bytes calldata) external pure returns (uint256) { return stake * 2; }
     function deriveOutcome(bytes32, bytes32, bytes calldata) external pure returns (bytes32, uint256) {
-        return (bytes32(uint256(1)), 0);
+        return (bytes32(uint256(1)), _payableAmount);
     }
 }
