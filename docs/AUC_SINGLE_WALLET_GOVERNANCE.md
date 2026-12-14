@@ -1,13 +1,14 @@
 # AUREON Treasury Ownership and Governance — Decision Pending
 
-Status: **NOT FROZEN — DO NOT DEPLOY THE VAULT OR TOKEN UNTIL THE FOUNDER CONFIRMS THE CUSTODY MODEL**
+Status: **WALLET CONNECTION VERIFIED FOR TESTING — CUSTODY MODEL NOT FROZEN; DO NOT DEPLOY THE VAULT OR TOKEN YET**
 
 ## 1. Current verified facts
 
-- The founder supplied candidate OKX EVM address: `0x0ddb3f8f38c4313e87bdf18df2dd65b69e1336fc`.
-- The candidate visually matched the address shown on the OKX Receive screen.
-- This visual comparison does **not** prove control of the wallet or confirm that the active account is connected to Ethereum Sepolia.
-- The previous demo treasury address and the previously used personal wallet are not approved substitutes for the new candidate.
+- Founder-designated candidate personal allocation address: `0x0ddb3f8f38c4313e87bdf18df2dd65b69e1336fc`.
+- On 14 December 2026, the isolated AUREON console reported this exact address as connected through OKX.
+- The console reported session namespace `eip155:11155111`, matching Ethereum Sepolia (chain ID 11155111).
+- This confirms the wallet connection and reported session network for the read-only console test. It is not a cryptographic signature, proof of exclusive key custody, contract ownership, or deployment authorization.
+- The previous demo treasury address and previously used personal wallet are not approved substitutes for this candidate.
 - No AUC token or Treasury Vault has been deployed.
 
 ## 2. Ownership model remains unresolved
@@ -18,7 +19,7 @@ Before deployment, the founder must explicitly settle:
 - whether the Vault owner is a single founder wallet or a multi-signature wallet;
 - the exact signer set and threshold, if multi-signature is selected;
 - the recovery and ownership-transfer process;
-- the final owner address or deployed multisig address.
+- the final Vault owner address or deployed multisig address.
 
 Do not infer this decision from the candidate personal allocation address. The personal 100,000 AUC recipient and the Treasury Vault owner may be different addresses.
 
