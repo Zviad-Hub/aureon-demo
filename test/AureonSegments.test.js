@@ -134,6 +134,27 @@ describe("AUREON isolated segment foundation", function () {
     expect(await segments.protection.segmentBalance()).to.equal(parse("1"));
   });
 
+  it("blocks allowance-based transferFrom bypasses into protected segments", async function () {
+    const [owner, personal, spender] = await ethers.getSigners();
+    const segments = await deploySegments(owner.address);
+    const vault = await deployVault(owner.address, segments);
+    const Token = await ethers.getContractFactory("AureonToken");
+    const token = await Token.deploy(personal.address, await vault.getAddress());
+    await token.waitForDeployment();
+
+    await token.connect(personal).approve(spender.address, parse("5"));
+    await expect(
+      token.connect(spender).transferFrom(
+        personal.address,
+        await segments.protection.getAddress(),
+        parse("5")
+      )
+    ).to.be.revertedWithCustomError(token, "DirectSegmentTransferDisabled");
+
+    expect(await token.balanceOf(personal.address)).to.equal(parse("100000"));
+    expect(await token.balanceOf(await segments.protection.getAddress())).to.equal(0);
+  });
+
   it("locks segment configuration to the owner and rejects reconfiguration", async function () {
     const [owner, other, personal] = await ethers.getSigners();
     const segments = await deploySegments(owner.address);
