@@ -7,7 +7,7 @@ Last verified: 13 December 2026. This document separates implemented foundations
 - [Cross-segment financial accounting model](./AUC_CROSS_SEGMENT_FINANCIAL_ACCOUNTING_MODEL.md) consolidates the four segment formulas, fixed-supply conservation, event ledger, no-double-counting transitions, reallocation invariants, pause/recovery behavior and reconciliation procedure. It is a design specification only; no new financial ledger or segment outflow has been implemented.
 - [Supabase AUC financial ledger integration boundary](./AUC_SUPABASE_FINANCIAL_LEDGER_INTEGRATION.md) records a read-only snapshot of the existing DEMO_AUC database boundary and defines a separate future AUC event projection, idempotency, RLS/grant rules and chain reconciliation. No live database changes were made.
 - [Smart-contract foundation review](./AUC_CONTRACT_FOUNDATION_REVIEW.md) records source-level configuration, governance, pause, locked-segment and test findings. F-01 segment identity/reciprocal wiring gate has since been implemented and CI-tested on commit 4dffe10; the review is not an independent audit.
-- [Vault pause and recovery gate specification](./AUC_VAULT_RECOVERY_GATE_SPEC.md) defines separate pause/recovery roles, incident evidence hashes, proposed 24-hour recovery delay and solvency reconciliation. Design only; no recovery gate implemented.
+- [Vault pause and recovery gate specification](./AUC_VAULT_RECOVERY_GATE_SPEC.md) defines founder-authorized, time-delayed recovery bound to incident evidence and solvency reconciliation; independent technical reviewers remain off-chain advisers, not signers. Design only; no recovery gate implemented.
 - [Single-wallet Treasury ownership decision](./AUC_TREASURY_MULTISIG_GOVERNANCE.md) records the founder-approved single-OKX-wallet ownership model. No multisig, extra signer wallets or M-of-N threshold are planned.
 
 - [Vault threat model and residual risks](./AUC_VAULT_THREAT_MODEL.md)
@@ -44,7 +44,7 @@ Latest contract-foundation CI: [Run #80](https://github.com/Zviad-Hub/aureon-dem
 - Game-round settlement, wager acceptance and payout execution in AUC.
 - Jackpot campaign registration, randomness verification and award payout.
 - Company Treasury withdrawal logic.
-- Global pause orchestration across game, settlement, claims, jackpot and backend signing; Vault recovery gate with independent approval and timelock.
+- Global pause orchestration across game, settlement, claims, jackpot and backend signing; founder-authorized Vault recovery gate with evidence binding and timelock.
 - Founder single-wallet custody and time-delayed recovery implementation; no multisig or additional signer wallets.
 - Admin Financial Approval Center / Emergency Control Center with real transaction wiring.
 - Any bridge between DEMO_AUC and AUC.
@@ -60,7 +60,7 @@ The four segment contracts are locked-balance shells. Do not send other ERC-20 t
 4. Player Protection funding target derived from actual withdrawable liabilities plus a stress-tested buffer.
 5. Backend claim-signing custody, key rotation and recovery model.
 6. Verifiable game/jackpot randomness provider, four-tier prize schedule, combination rules and game-math specification.
-7. Operational pause authority and founder-authorized recovery procedures; proposed 24-hour recovery delay remains unapproved.
+7. Operational pause authority and founder-authorized recovery procedures; proposed 24-hour recovery delay remains unapproved. Independent technical review is advisory and does not add wallet signers.
 8. Reallocation eligibility accounting for Game exposure, Player Protection liabilities/buffer, Jackpot campaign earmarks and Company obligations; cross-segment reallocation implementation and independent review. Company formula bases, 24-hour epoch anchor and withdrawal policy remain open; see the Company Treasury accounting specification.
 
 ## Remaining technical gates before even a Sepolia deployment
