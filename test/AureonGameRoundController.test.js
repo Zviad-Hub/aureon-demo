@@ -180,6 +180,23 @@ describe("AureonGameRoundController", function () {
     expect(await controller.totals()).to.deep.equal(totalsAfterFirst);
   });
 
+  it("records a positive finalized payable as an exact outstanding obligation", async function () {
+    const p = await openParams();
+    await controller.connect(operator).openRound(p);
+    await vaultCaller.confirm(await controller.getAddress(), p.roundId, p.stakeAmount);
+    await adapter.setPayableAmount(150);
+
+    await controller.connect(randomness).finalizeRound(p.roundId, ethers.id("positive-payable-randomness"));
+
+    const round = await controller.getRound(p.roundId);
+    const [exposure, obligations] = await controller.totals();
+    expect(round.status).to.equal(3); // RESULT_FINALIZED
+    expect(round.payableAmount).to.equal(150);
+    expect(exposure).to.equal(0);
+    expect(obligations).to.equal(150);
+    expect(await controller.availableBalance()).to.equal(575);
+  });
+
   it("rejects zero randomness and preserves the exposure reservation", async function () {
     const p = await openParams();
     await controller.connect(operator).openRound(p);
