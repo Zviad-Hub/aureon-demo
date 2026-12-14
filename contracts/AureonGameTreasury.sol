@@ -46,6 +46,16 @@ contract AureonGameTreasury is AureonSegmentBase {
     error InsufficientPrincipalBacking(uint256 balance, uint256 required);
 
     event StakeControllerConfigured(address indexed controller);
+    /// @notice Game liquidity excluding principal still held, allocated or refundable to players.
+    /// @dev Fails closed if the protected principal subledger is not fully backed.
+    function availableGameLiquidity() external view returns (uint256) {
+        if (!tokenConfigured) revert InvalidStakeController();
+        uint256 protectedPrincipal = totalHeldPrincipal + totalAllocatedPrincipal + totalRefundablePrincipal;
+        uint256 balance = token.balanceOf(address(this));
+        if (balance < protectedPrincipal) revert InsufficientPrincipalBacking(balance, protectedPrincipal);
+        return balance - protectedPrincipal;
+    }
+
     event StakePrincipalRecorded(
         bytes32 indexed roundId,
         bytes32 indexed playerRef,
