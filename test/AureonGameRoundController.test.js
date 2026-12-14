@@ -157,6 +157,29 @@ describe("AureonGameRoundController", function () {
     expect((await controller.totals())[0]).to.equal(0);
   });
 
+  it("cannot finalize a round before Vault stake confirmation or finalize it twice", async function () {
+    const p = await openParams();
+    await controller.connect(operator).openRound(p);
+
+    await expect(controller.connect(randomness).finalizeRound(p.roundId, ethers.id("premature-randomness")))
+      .to.be.reverted;
+
+    await vaultCaller.confirm(await controller.getAddress(), p.roundId, p.stakeAmount);
+    await controller.connect(randomness).finalizeRound(p.roundId, ethers.id("first-randomness"));
+    const finalized = await controller.getRound(p.roundId);
+    const digest = await controller.resultDigests(p.roundId);
+    const totalsAfterFirst = await controller.totals();
+
+    await expect(controller.connect(randomness).finalizeRound(p.roundId, ethers.id("replay-randomness")))
+      .to.be.reverted;
+
+    const afterReplay = await controller.getRound(p.roundId);
+    expect(afterReplay.status).to.equal(finalized.status);
+    expect(afterReplay.payableAmount).to.equal(finalized.payableAmount);
+    expect(await controller.resultDigests(p.roundId)).to.equal(digest);
+    expect(await controller.totals()).to.deep.equal(totalsAfterFirst);
+  });
+
   it("rejects zero randomness and preserves the exposure reservation", async function () {
     const p = await openParams();
     await controller.connect(operator).openRound(p);
