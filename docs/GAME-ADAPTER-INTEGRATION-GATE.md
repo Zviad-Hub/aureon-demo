@@ -16,9 +16,9 @@ It must provide:
 - A reproducible math artifact and independently reproduced maximum-exposure result tied to the exact configuration hash.
 - Gas-bounded execution and adversarial tests for maximum values, malformed config, edge cases and every terminal branch.
 
-## Five-game integration checklist
+## Multi-game integration checklist (no fixed game-count limit)
 
-The five game experiences are not yet proven to be on-chain integrated. For each game, the implementation work must produce all of the following before registry approval:
+The user confirms more than five game experiences have been created. The currently inspected repository contains only one identifiable game source (`index.html`); the remaining game sources must be located and inventoried before integration. The architecture has no five-game cap. For every game, regardless of total count, the implementation work must produce all of the following before registry approval:
 
 1. Exact name/ID and immutable version.
 2. Canonical reel strips or equivalent finite outcome space.
