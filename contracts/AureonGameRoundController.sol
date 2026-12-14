@@ -50,6 +50,7 @@ contract AureonGameRoundController is Ownable {
     error InvalidRandomness();
     error StakeVaultAlreadyConfigured();
     error UnauthorizedStakeVault();
+    error StakeMustUseVault();
 
     event OperatorSet(address indexed account, bool enabled);
     event CustodyVerifierSet(address indexed account, bool enabled);
@@ -149,10 +150,10 @@ contract AureonGameRoundController is Ownable {
         emit ControllerRoundOpened(p.roundId, p.gameId, p.gameVersion, record.adapter, p.stakeAmount, maximumOutflow);
     }
 
-    /// @notice Confirms custody only through the separately configured custody-verifier boundary.
-    /// @dev This role must not be an ordinary game client or an untrusted backend.
-    function confirmStake(bytes32 roundId, uint256 exactStakeAmount) external onlyCustodyVerifier {
-        ledger.confirmStake(roundId, exactStakeAmount);
+    /// @notice Legacy verifier-based confirmation is intentionally disabled.
+    /// @dev Stake confirmation must be reached only through the atomic configured Vault route.
+    function confirmStake(bytes32, uint256) external pure {
+        revert StakeMustUseVault();
     }
 
     /// @notice Called only by the one-time configured Vault after exact token ingress and treasury principal receipt.
