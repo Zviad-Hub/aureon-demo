@@ -49,6 +49,8 @@ jobs:
         run: npx hardhat compile
       - name: Run contract tests
         run: npx hardhat test
+      - name: Rehearse six-contract deployment on local Hardhat only
+        run: npm run deploy:local-rehearsal
       - name: Build isolated OKX deployment console
         run: |
           npm --prefix deployment-console install --no-audit --no-fund
