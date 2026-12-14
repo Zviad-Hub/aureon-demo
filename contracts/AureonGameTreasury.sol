@@ -135,10 +135,7 @@ contract AureonGameTreasury is AureonSegmentBase {
             rulesVersion == bytes32(0) || status != 3 || frozenPayable != exactAmount
         ) revert InvalidSettlementTerms();
 
-        address protection = IAureonSettlementVaultLookup(vault).segmentRecipient(1);
-        if (protection == address(0) || protection.code.length == 0 || protection == address(this)) {
-            revert InvalidSettlementTerms();
-        }
+        if (vault == address(this)) revert InvalidSettlementTerms();
 
         uint256 protectedPrincipal =
             totalHeldPrincipal + totalAllocatedPrincipal + totalRefundablePrincipal;
@@ -151,13 +148,13 @@ contract AureonGameTreasury is AureonSegmentBase {
             revert InsufficientFreeLiquidity(freeLiquidity, exactAmount);
         }
 
-        uint256 protectionBefore = token.balanceOf(protection);
-        token.safeTransfer(protection, exactAmount);
+        uint256 vaultBefore = token.balanceOf(vault);
+        token.safeTransfer(vault, exactAmount);
         uint256 treasuryAfter = token.balanceOf(address(this));
-        uint256 protectionAfter = token.balanceOf(protection);
+        uint256 vaultAfter = token.balanceOf(vault);
         if (
             treasuryAfter > treasuryBefore || treasuryBefore - treasuryAfter != exactAmount ||
-            protectionAfter < protectionBefore || protectionAfter - protectionBefore != exactAmount
+            vaultAfter < vaultBefore || vaultAfter - vaultBefore != exactAmount
         ) revert UnexpectedSettlementTokenDelta();
     }
 
