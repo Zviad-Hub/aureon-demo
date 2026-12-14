@@ -120,6 +120,28 @@ describe("AureonGameTreasury principal ledger", function () {
       .withArgs(0n, amount);
   });
 
+
+  it("does not record principal when the Game Treasury receives less than the frozen stake", async function () {
+    const { player, game, token, controller, vault, vaultSigner } = await setup();
+    const roundId = ethers.id("principal-partial-receipt-round");
+    const amount = parse("25");
+    await controller.setTerms(roundId, ethers.id("partial-receipt-player"), player.address, amount, 1);
+
+    await token.connect(player).approve(await vault.getAddress(), amount);
+    await token.connect(vaultSigner).transferFrom(player.address, await vault.getAddress(), amount);
+    await token.connect(vaultSigner).transfer(await game.getAddress(), amount - 1n);
+
+    await expect(game.connect(vaultSigner).recordStakePrincipal(roundId))
+      .to.be.revertedWithCustomError(game, "InsufficientPrincipalBacking")
+      .withArgs(amount - 1n, amount);
+
+    expect((await game.roundPrincipal(roundId)).state).to.equal(0);
+    expect(await game.totalHeldPrincipal()).to.equal(0n);
+    expect(await game.totalAllocatedPrincipal()).to.equal(0n);
+    expect(await game.totalRefundablePrincipal()).to.equal(0n);
+    expect(await game.totalRefundedPrincipal()).to.equal(0n);
+  });
+
   it("prevents controller rebinding after the one-time binding", async function () {
     const { game, controller } = await setup();
     await expect(game.configureStakeController(await controller.getAddress()))
