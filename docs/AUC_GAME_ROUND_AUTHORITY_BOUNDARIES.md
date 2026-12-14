@@ -113,7 +113,7 @@ Only after the above decisions are specified may the next Solidity step implemen
 - pause/replay/concurrency protections;
 - unit, adversarial, fuzz and invariant tests.
 
-The existing pure arithmetic library remains a calculation helper only. A separate storage-backed `AureonGameRoundLedger` prototype now implements basic round records, exposure/obligation counters and guarded state transitions; its seven Hardhat tests passed as part of a 53-test GitHub Actions run. It remains an internal library exercised through an unrestricted test-only harness, not integrated into `AureonGameTreasury`. It does not authenticate callers, verify custody or randomness, enforce pause/finality policy, perform atomic funding, transfer tokens, or authorize withdrawals. Production integration remains blocked by the decisions above.
+The existing pure arithmetic library remains a calculation helper only. A separate storage-backed `AureonGameRoundLedger` prototype now implements basic round records, exposure/obligation counters and guarded state transitions; its eight Hardhat tests passed as part of a 54-test GitHub Actions run, including a deterministic 20-round aggregate invariant sequence. It remains an internal library exercised through an unrestricted test-only harness, not integrated into `AureonGameTreasury`. It does not authenticate callers, verify custody or randomness, enforce pause/finality policy, perform atomic funding, transfer tokens, or authorize withdrawals. Production integration remains blocked by the decisions above.
 
 ## 10. Deployment boundary
 
