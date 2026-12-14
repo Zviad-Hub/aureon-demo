@@ -14,6 +14,16 @@ contract MockAureonStakeTermsController {
 
     mapping(bytes32 => Terms) public terms;
 
+    struct SettlementTerms {
+        bytes32 playerRef;
+        address playerWallet;
+        uint256 payableAmount;
+        bytes32 rulesVersion;
+        uint8 status;
+    }
+
+    mapping(bytes32 => SettlementTerms) public settlementTerms;
+
     constructor(address treasury, address vault) {
         gameTreasury = treasury;
         stakeVault = vault;
@@ -23,6 +33,34 @@ contract MockAureonStakeTermsController {
         external
     {
         terms[roundId] = Terms(playerRef, playerWallet, stakeAmount, status);
+    }
+
+    function setSettlementTerms(
+        bytes32 roundId,
+        bytes32 playerRef,
+        address playerWallet,
+        uint256 payableAmount,
+        bytes32 rulesVersion,
+        uint8 status
+    ) external {
+        settlementTerms[roundId] = SettlementTerms(
+            playerRef, playerWallet, payableAmount, rulesVersion, status
+        );
+    }
+
+    function getSettlementTerms(bytes32 roundId)
+        external
+        view
+        returns (
+            bytes32 playerRef,
+            address playerWallet,
+            uint256 exactPayableAmount,
+            bytes32 rulesVersion,
+            uint8 status
+        )
+    {
+        SettlementTerms memory t = settlementTerms[roundId];
+        return (t.playerRef, t.playerWallet, t.payableAmount, t.rulesVersion, t.status);
     }
 
     function getStakeTerms(bytes32 roundId)
