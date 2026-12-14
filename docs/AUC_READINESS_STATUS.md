@@ -8,7 +8,7 @@ Last verified: 14 December 2026. This document separates implemented foundations
 - [Supabase AUC financial ledger integration boundary](./AUC_SUPABASE_FINANCIAL_LEDGER_INTEGRATION.md) records a read-only snapshot of the existing DEMO_AUC database boundary and defines a separate future AUC event projection, idempotency, RLS/grant rules and chain reconciliation. No live database changes were made.
 - [Smart-contract foundation review](./AUC_CONTRACT_FOUNDATION_REVIEW.md) records source-level configuration, governance, pause, locked-segment and test findings. F-01 segment identity/reciprocal wiring gate has since been implemented and CI-tested on commit 4dffe10; the review is not an independent audit.
 - [Vault pause and recovery gate specification](./AUC_VAULT_RECOVERY_GATE_SPEC.md) defines founder-authorized, time-delayed recovery bound to incident evidence and solvency reconciliation; independent technical reviewers remain off-chain advisers, not signers. Design only; no recovery gate implemented.
-- [Treasury ownership and governance decision](./AUC_SINGLE_WALLET_GOVERNANCE.md) is unresolved. A prior draft incorrectly asserted single-wallet/no-multisig ownership and included an old demo treasury address; it is superseded. No owner address or custody topology is approved for deployment yet.
+- [Treasury ownership and governance decision](./AUC_SINGLE_WALLET_GOVERNANCE.md): the founder selected direct management through one founder-controlled wallet, without multisig or additional signers. The connected OKX address `0x0ddb3f8f38c4313e87bdf18df2dd65b69e1336fc` passed only a read-only Sepolia connection check and remains a candidate owner address until reconfirmed at deployment. The 100,000 AUC personal allocation recipient is a separate constructor argument and still requires explicit confirmation; no deployment is authorized.
 
 - [Vault threat model and residual risks](./AUC_VAULT_THREAT_MODEL.md)
 - [Game Treasury exposure accounting and reallocation gate](./AUC_GAME_TREASURY_EXPOSURE_ACCOUNTING.md) defines the exact solvency buckets, eligibility equation, atomic liability handoff and required tests; the current Game segment has zero eligible surplus and no outbound method.
@@ -52,7 +52,7 @@ Latest verified contract-foundation CI: [Run #85](https://github.com/Zviad-Hub/a
 - Jackpot campaign registration, randomness verification and award payout.
 - Company Treasury withdrawal logic.
 - Global pause orchestration across game, settlement, claims, jackpot and backend signing; founder-authorized Vault recovery gate with evidence binding and timelock.
-- Founder single-wallet custody and time-delayed recovery implementation; no multisig or additional signer wallets.
+- Founder-controlled single-wallet custody is the selected initial owner model; its on-chain recovery implementation remains incomplete. The personal 100,000 AUC recipient address is still to be confirmed separately.
 - Admin Financial Approval Center / Emergency Control Center with real transaction wiring.
 - Any bridge between DEMO_AUC and AUC.
 - Any Sepolia or Mainnet contract deployment.
@@ -72,7 +72,7 @@ The four segment contracts are locked-balance shells. Do not send other ERC-20 t
 
 ## Remaining technical gates before even a Sepolia deployment
 
-- The OKX console lockfile is committed and reproducible; the latest dependency workflow reports zero known npm advisories. Test the actual OKX Social Login wallet on Sepolia, confirming the expected founder address and chain; test reject, wrong account/network, disconnect and reconnect on the user's device.
+- The OKX console lockfile is committed and reproducible; the latest dependency workflow reports zero known npm advisories. The actual OKX wallet connected read-only on Sepolia and returned the candidate founder address. Before deployment, reconnect and reconfirm the exact owner address and chain; separately confirm the personal allocation recipient; test reject, wrong account/network, disconnect and reconnect on the user's device.
 - Reproduce the exact build from a frozen commit and independently review every deployment address and constructor argument.
 - Complete additional invariant/fuzz testing and independent smart-contract review.
 - Obtain explicit approval for each exact wallet transaction. No batch approval or automatic signing.
