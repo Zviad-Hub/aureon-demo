@@ -1,0 +1,58 @@
+# AUREON Atomic Player Settlement Route — Engineering Decision
+
+Status: design gate; not deployable or production-ready.
+
+## Scope
+
+Define the only acceptable path for a finalized, positive player payable to become a withdrawable AUC claim. This document does not authorize deployment, token transfers, live wagering, or any irreversible financial action.
+
+## Existing verified building blocks
+
+- `AureonGameRoundController` resolves and pins the registered adapter, adapter code hash, rules hash, configuration hash, and frozen round config. It reserves worst-case player outflow before the round.
+- `AureonGameRoundLedger` moves a positive finalized payable into `outstandingObligations`. Its `markFunded` transition requires an exact match to the round's recorded payable and changes the round to `SETTLEMENT_FUNDED`.
+- `AureonPlayerProtectionReserve` accepts a claim record only from its configured Vault, requires the reserve token balance to cover all unpaid liabilities, and pays the full claim only to the wallet frozen in that claim.
+- `AureonTreasuryVault` currently supports delayed, owner-requested releases from the Vault to fixed segment contracts. It does not currently provide an automatic game-settlement forwarding route.
+- `AureonGameTreasury` currently has no outbound transfer or approval function.
+
+## Required atomic sequence
+
+For a positive, finalized payable, one EVM transaction must perform all of the following or revert all of them:
+
+1. The player/round controller loads the stored round and requires status `RESULT_FINALIZED`.
+2. The controller derives the claim ID deterministically from the immutable round ID and settlement domain, and uses the round's stored player reference, bound wallet, rules version, and exact payable. No caller-supplied replacement wallet or amount is accepted.
+3. The fixed Game Treasury authorizes only the exact amount for the fixed Vault/settlement router, with no standing unlimited allowance. The authorization is consumed in the same transaction.
+4. The Vault/settlement router verifies the caller is the one-time configured controller, verifies the source is the fixed Game Treasury segment and the destination is the fixed Player Protection segment, and transfers exactly the payable amount from Game Treasury to Player Protection.
+5. The Player Protection Reserve records the matching claim. Its existing balance-delta/liability checks must remain effective; the claim must be backed by the exact transferred tokens and all earlier unpaid liabilities.
+6. The controller calls `ledger.markFunded(roundId, exactAmount)`, clearing the matching outstanding obligation and marking the round `SETTLEMENT_FUNDED`.
+7. Any failed check, token transfer, claim record, or ledger transition reverts the entire transaction. No partial settlement, alternate recipient, replay, or owner bypass is allowed.
+
+The ordering of steps 4–6 is safe only because EVM transaction atomicity rolls back the token movement, claim storage, and ledger state together. External calls must be protected against reentrancy and must use exact balance-delta checks.
+
+## Zero-payable loss path
+
+A loss has no player payout claim. It must release the round's reserved maximum exposure and reach a terminal loss state without creating a zero-value claim. The current ledger already moves a zero payable to `LOSS_FINALIZED`, but there is no separately verified stake-principal accounting or transfer of the player's stake to the company/game accounting destination.
+
+## Blocking gaps — do not enable real-value play
+
+1. **Stake custody and principal:** `OpenRoundParams.stakeAmount` is emitted but is not stored in the ledger. `confirmStake` is a trusted role assertion; it does not prove a token transfer or escrow. There is no refund path for cancelled, failed, or disputed rounds.
+2. **Treasury authorization:** Game Treasury has no exact-amount, controller-gated approval/transfer method; Vault has no controller-gated settlement-forwarding method or one-time controller binding.
+3. **Atomic integration:** Controller does not yet call Vault/Player Protection and does not expose a settlement method that performs the claim and `markFunded` in one transaction.
+4. **Randomness finality:** The controller trusts a configured randomness-verifier address and nonzero bytes. It does not independently verify a VRF proof or canonical finality.
+5. **Disputes and pause policy:** There is no complete timeout, dispute, refund, or pause state machine for in-flight rounds.
+6. **Economic policy:** The 7%/93% accounting base, order of operations, rounding, and treatment of stake principal must be formally fixed before payout arithmetic is coded. Withdrawal network fee remains separate from the company share per current product policy.
+
+## Required tests before implementation is accepted
+
+- Exact payable moves from Game Treasury to Player Protection and creates one claim for the round's frozen wallet.
+- The same transaction clears exactly the matching controller obligation.
+- A forced revert at each external-call boundary leaves token balances, claim records, round state, and aggregate liabilities unchanged.
+- Wrong caller, wrong source/destination, wrong round, mismatched amount, wrong rules version, duplicate claim, replay, stale controller, and unconfigured dependency all fail closed.
+- No standing unlimited allowance; exact allowance is consumed or reset to zero.
+- Two independent rounds cannot overbook Game Treasury or Player Protection liabilities under interleaved settlement.
+- Reentrancy and fee-on-transfer/non-standard token behavior are rejected.
+- Zero-payable loss, unstaked cancellation, stake refund, and disputed-round paths are independently tested.
+- Full suite and CI pass on the exact commit.
+
+## Release gate
+
+Until all blocking gaps and tests above are resolved, the AUC contracts remain a test foundation only. Do not deploy them for real funds or enable real-value wagering. The current 82-test passing result validates the existing foundation, not this not-yet-implemented route.
