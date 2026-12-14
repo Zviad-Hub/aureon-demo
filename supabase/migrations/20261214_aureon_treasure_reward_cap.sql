@@ -134,6 +134,7 @@ begin
 
   update public.demo_credit_accounts
      set balance = balance + v_reward,
+         withdrawable_balance = withdrawable_balance + v_reward,
          updated_at = pg_catalog.now()
    where user_id = p_user_id
    returning balance into v_balance;
