@@ -99,6 +99,7 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
     error InvalidStakeTerms();
     error ExactAllowanceRequired(uint256 allowance, uint256 required);
     error UnexpectedStakeTokenDelta();
+    error UnexpectedReleaseTokenDelta();
 
     event TokenConfigured(address indexed token);
     event SegmentBudgetsConfigured(uint256 game, uint256 playerProtection, uint256 jackpot, uint256 company);
@@ -378,7 +379,20 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
         pendingReserved -= request.amount;
         segmentPending[request.segment] -= request.amount;
         segmentReleased[request.segment] += request.amount;
+
+        // Verify both sides of every segment release. This keeps the Vault's
+        // accounting tied to the exact token movement, not merely SafeERC20 success.
+        uint256 vaultBefore = token.balanceOf(address(this));
+        uint256 recipientBefore = token.balanceOf(recipient);
         token.safeTransfer(recipient, request.amount);
+        uint256 vaultAfter = token.balanceOf(address(this));
+        uint256 recipientAfter = token.balanceOf(recipient);
+        if (
+            vaultAfter > vaultBefore ||
+            vaultBefore - vaultAfter != request.amount ||
+            recipientAfter < recipientBefore ||
+            recipientAfter - recipientBefore != request.amount
+        ) revert UnexpectedReleaseTokenDelta();
 
         emit TransferExecuted(requestId, request.segment, recipient, request.amount);
     }
