@@ -114,9 +114,10 @@ Rules for `fundFinalizedPlayerLiability`:
 - Require token and reciprocal segment configuration to be complete and valid.
 - Require Vault not paused and no other funding operation in progress.
 - Set a dedicated `fundingInProgress` guard before making external calls. Owner budget requests and executions must reject while this guard is set.
-- Snapshot Vault and Player Protection token balances.
+- Snapshot Game Treasury, Vault and Player Protection token balances.
 - Call the fixed Game Treasury's `releaseFinalizedSettlement(settlementId)`.
 - Validate every returned field: returned ID equals requested ID; wallet is nonzero; amount is nonzero; policy version is recognized; source and destination remain the fixed contracts.
+- Require Game Treasury's AUC balance decrease to equal the returned amount exactly.
 - Require Vault's AUC balance increase to equal the returned amount exactly.
 - Transfer exactly that amount from Vault to the fixed Player Protection contract.
 - Require Player Protection's AUC balance increase to equal the amount exactly.
@@ -206,7 +207,8 @@ Immediately before funding, Game Treasury's obligation `O` includes the finalize
 
 On success:
 - Game Treasury's `O` decreases by exactly `A`.
-- Game Treasury token balance decreases by exactly `A`.
+- Game Treasury token balance decreases by exactly `A`, checked by a pre/post balance snapshot.
+- Vault's temporary balance increases by exactly `A` and then returns to its exact pre-call value.
 - Vault's final token balance is unchanged by the transit.
 - Player Protection token balance increases by exactly `A`.
 - Player Protection outstanding liability `L` increases by exactly `A`.
