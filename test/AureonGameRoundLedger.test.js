@@ -98,9 +98,9 @@ describe("AUREON Game Round Ledger library", function () {
   });
   it("requires nonzero exposure and respects current protected commitments", async function () {
     const {h, owner}=await setup();
-    await expect(h.open(id(1),player,owner.address,rules,snapshot,0)).to.be.revertedWithCustomError(h,"ZeroExposure");
+    await expect(h.open(id(1),player,owner.address,100,rules,snapshot,0)).to.be.revertedWithCustomError(h,"ZeroExposure");
     await h.setFundingContext(100,50,25);
-    await expect(h.open(id(2),player,owner.address,rules,snapshot,26)).to.be.revertedWithCustomError(h,"ExposureUnavailable").withArgs(26,25);
+    await expect(h.open(id(2),player,owner.address,100,rules,snapshot,26)).to.be.revertedWithCustomError(h,"ExposureUnavailable").withArgs(26,25);
   });
   it("preserves aggregate exposure and obligation invariants across a deterministic mixed lifecycle", async function () {
     const {h, owner}=await setup();
