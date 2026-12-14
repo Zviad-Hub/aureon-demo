@@ -70,6 +70,7 @@ describe("AureonGameTreasury principal ledger", function () {
     expect(record.amount).to.equal(amount);
     expect(record.state).to.equal(1);
     expect(await game.totalHeldPrincipal()).to.equal(amount);
+    expect(await game.protectedPrincipalLiability()).to.equal(amount);
     expect(await game.availableGameLiquidity()).to.equal(0n);
     expect(await game.totalAllocatedPrincipal()).to.equal(0n);
     expect(await game.totalRefundablePrincipal()).to.equal(0n);
