@@ -24,7 +24,11 @@ jobs:
           node-version: 20
       - name: Install pinned project dependencies
         run: npm install --no-audit --no-fund
-      - name: Run exact math, feature and config tests
-        run: npm run test:math-and-config
+      - name: Run fixed-reel math tests
+        run: npm run test:game-math
+      - name: Run finite-feature outcome tests
+        run: node --test test/aureon-finite-outcomes.test.js
+      - name: Run canonical config tests
+        run: npm run test:config
       - name: Run Solidity contract tests
         run: npm run test:contracts
