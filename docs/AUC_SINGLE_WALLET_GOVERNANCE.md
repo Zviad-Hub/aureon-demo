@@ -1,56 +1,36 @@
-# AUREON Single-Wallet Treasury Ownership and Governance
+# AUREON Treasury Ownership and Governance — Decision Pending
 
-Status: **FOUNDER DECISION RECORDED — SINGLE OKX WALLET; NO MULTISIG**
+Status: **NOT FROZEN — DO NOT DEPLOY THE VAULT OR TOKEN UNTIL THE FOUNDER CONFIRMS THE CUSTODY MODEL**
 
-## 1. Confirmed founder decision
+## 1. Current verified facts
 
-AUREON will not use a multisignature wallet. The sole owner/administrator for the Treasury Vault will be the founder's personal OKX wallet:
+- The founder supplied candidate OKX EVM address: `0x0ddb3f8f38c4313e87bdf18df2dd65b69e1336fc`.
+- The candidate visually matched the address shown on the OKX Receive screen.
+- This visual comparison does **not** prove control of the wallet or confirm that the active account is connected to Ethereum Sepolia.
+- The previous demo treasury address and the previously used personal wallet are not approved substitutes for the new candidate.
+- No AUC token or Treasury Vault has been deployed.
 
-`0xe911afbf2f2364b7c5038c2b7f0c213af47fb345`
+## 2. Ownership model remains unresolved
 
-No additional admin wallets, co-signers, M-of-N threshold or custom multisig are part of the approved design. The founder's personal 100,000 AUC allocation remains separate from the 99,900,000 AUC held by the Treasury Vault.
+Earlier planning discussed multi-signature control (including a 2-of-3 / 3-admin approach). A later repository draft incorrectly recorded a single-wallet/no-multisig decision and included the old demo treasury address. That draft is superseded and must not be treated as founder authorization.
 
-This is a design decision only. The contracts are not deployed, and the address must be independently verified in OKX at the time of any future transaction.
+Before deployment, the founder must explicitly settle:
+- whether the Vault owner is a single founder wallet or a multi-signature wallet;
+- the exact signer set and threshold, if multi-signature is selected;
+- the recovery and ownership-transfer process;
+- the final owner address or deployed multisig address.
 
-## 2. Ownership model
+Do not infer this decision from the candidate personal allocation address. The personal 100,000 AUC recipient and the Treasury Vault owner may be different addresses.
 
-- The founder's OKX wallet is the single owner for the Vault and any future owner-controlled treasury configuration.
-- No private key, seed phrase, wallet password, recovery code or OTP is to be shared with ChatGPT, GitHub, Supabase or a website.
-- The founder reviews and confirms each exact wallet transaction in OKX.
-- No app, backend, assistant or automation may sign or submit an irreversible financial transaction on the founder's behalf.
-- The founder allocation remains at the founder wallet; it is not automatically moved into the Vault.
+## 3. Mandatory security boundaries
 
-## 3. Security controls that do not require multisig
+- Never request or store a seed phrase, private key, wallet password, recovery code or OTP.
+- A read-only wallet connection is not a signature and is not deployment authorization.
+- The founder must inspect and approve each exact transaction in OKX or the selected multisig interface.
+- No assistant, app, backend or automation may sign or submit an irreversible financial transaction on the founder's behalf.
+- Retain fixed supply, no mint/upgrade path, fixed segment destinations, one-time configuration, timelocks, pause/recovery controls and independently reviewed accounting gates.
+- No mainnet, real-value wagering, deposits, withdrawals or cash-out are authorized by this document.
 
-Single-wallet ownership does not mean unrestricted transfers. Retain and strengthen:
-- fixed token supply and no mint/upgrade path;
-- fixed segment destinations and one-time configuration;
-- immutable segment boundaries and no generic sweep;
-- 48-hour normal and 10-minute emergency request delays where approved;
-- the 1,000,000 AUC emergency per-request cap;
-- source-side solvency, liability, earmark and destination-capacity checks before any future reallocation;
-- request cancellation before execution and complete on-chain event records;
-- pause controls and a documented incident/recovery checklist;
-- independent code review and off-chain review evidence before high-impact recovery actions.
+## 4. Release gate
 
-The emergency delay never bypasses eligibility, protected obligations, pause state or accounting checks.
-
-## 4. Single-wallet risks and mitigations
-
-A single owner key creates concentration risk: loss, compromise or unavailability of the OKX account can block or expose owner-controlled operations. Before real-value use:
-- enable the strongest account and device security supported by OKX;
-- keep recovery methods private and offline where appropriate;
-- verify the destination, network, amount and transaction details on the trusted OKX device;
-- test ownership handover and recovery procedures on Sepolia;
-- consider a time-delayed, narrowly scoped recovery process that still requires the founder's own wallet to authorize it;
-- obtain an independent smart-contract security review.
-
-No recovery process may silently add another owner or signer. Any future change to the single-wallet decision requires the founder's explicit approval.
-
-## 5. Operational rule
-
-The deployment console may connect and display verified transaction details, but it must remain non-signing until the founder explicitly approves a specific transaction in OKX. No automatic signing, hidden approvals or batch authorization.
-
-## 6. Explicitly out of scope
-
-This design does not deploy a wallet or contract, change ownership, sign transactions, transfer tokens, or authorize mainnet use. It records the founder's single-wallet governance choice; it does not establish that single-key custody is risk-free.
+Do not deploy the four segment contracts, Vault or AUC token until the custody model is explicitly confirmed, the exact owner address is independently verified, the complete deployment transaction plan is reviewed, and the founder gives informed approval for the specific Sepolia deployment.
