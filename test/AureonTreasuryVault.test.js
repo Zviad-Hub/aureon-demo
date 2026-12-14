@@ -531,4 +531,17 @@ it("uses two-step ownership transfer and keeps the pending owner powerless until
     expect((await controller.settlementTerms(roundId)).status).to.equal(3);
     expect(await protection.totalUnpaidLiability()).to.equal(0);
   });
+
+  it("rejects a Vault settlement controller that differs from the Game Treasury's frozen controller", async function () {
+    const { game, vault } = await setup();
+    const Controller = await ethers.getContractFactory("MockAureonStakeTermsController");
+    const gameController = await Controller.deploy(await game.getAddress(), await vault.getAddress());
+    const vaultController = await Controller.deploy(await game.getAddress(), await vault.getAddress());
+    await gameController.waitForDeployment();
+    await vaultController.waitForDeployment();
+
+    await game.configureStakeController(await gameController.getAddress());
+    await expect(vault.configureStakeIngress(await vaultController.getAddress()))
+      .to.be.revertedWithCustomError(vault, "InvalidStakeIngressConfiguration");
+  });
 });
