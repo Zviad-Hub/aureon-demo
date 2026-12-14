@@ -13,7 +13,8 @@
     "test:config": "node --test test/aureon-config-validation.test.js",
     "test:math-and-config": "node --test test/aureon-game-math.test.js test/aureon-finite-outcomes.test.js test/aureon-config-validation.test.js",
     "test:game-integration": "hardhat test test/AureonGameAdapterBase.test.js test/AureonGameAdapterInterface.test.js test/AureonGameAdapterRegistry.test.js test/AureonGameRoundController.test.js test/AureonGameRoundLedger.test.js test/AureonGameTreasuryAccounting.test.js test/AureonGameTreasuryPrincipal.test.js test/AureonGameTreasurySafety.test.js test/AureonStakeIngress.test.js test/AureonVrfRandomnessConsumer.test.js test/AureonSettlementEndToEnd.test.js test/AureonPlayerProtectionReserve.test.js test/AureonSegments.test.js test/AureonTreasuryVault.test.js",
-    "test:demo-slot": "node --test test/aureon-demo-slot-contract.test.js"
+    "test:demo-slot": "node --test test/aureon-demo-slot-contract.test.js",
+    "test:treasure": "node --test test/aureon-treasure-reward-cap.test.js"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-chai-matchers": "2.0.8",
