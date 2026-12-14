@@ -76,6 +76,8 @@ A storage-backed, transfer-free `AureonGameRoundLedger` internal library now exi
 - [Round authority boundaries](./AUC_GAME_ROUND_AUTHORITY_BOUNDARIES.md).
 - [Stake custody compatibility review](./AUC_STAKE_CUSTODY_COMPATIBILITY_REVIEW.md).
 - [Player principal custody and refund accounting specification](./AUC_PLAYER_PRINCIPAL_CUSTODY_AND_REFUND_ACCOUNTING_SPEC.md).
+- [Shared AUC platform and game adapter boundary](./AUC_SHARED_PLATFORM_AND_GAME_ADAPTER_INTERFACE.md).
+- [Randomness, finality and failure policy](./AUC_RANDOMNESS_FINALITY_AND_FAILURE_POLICY.md).
 - [Atomic player stake ingress draft](./AUC_ATOMIC_PLAYER_STAKE_INGRESS_DRAFT.md).
 
 ## 7. Current verified boundary
