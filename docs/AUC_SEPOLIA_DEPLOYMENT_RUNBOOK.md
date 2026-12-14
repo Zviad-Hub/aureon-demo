@@ -6,10 +6,10 @@ This runbook defines the exact deployment order and verification checklist for t
 
 ## 1. Safety boundary
 
-**Founder-wallet hold:** the previously used personal wallet is no longer approved for the new AUC deployment. The founder is selecting a better-secured wallet. Until its public address is newly confirmed, keep the founder address unset in local configuration and do not deploy the token or assign the founder allocation. Never reuse the old personal address or the shared demo treasury by default.
+**Founder-wallet hold:** the previously used personal wallet is no longer approved for the new AUC deployment. A new candidate address has been supplied and visually matched against the OKX Receive screen: `0x0ddb3f8f38c4313e87bdf18df2dd65b69e1336fc`. This is not yet a completed wallet verification: the read-only connection must still confirm that the active OKX account exposes this exact address on Ethereum Sepolia (chain ID 11155111). Until that check succeeds, keep the founder address unset in local configuration and do not deploy the token or assign the founder allocation. Never reuse the old personal address or the shared demo treasury by default.
 
 - Target chain: Ethereum Sepolia only (chain ID 11155111).
-- Intended owner and personal allocation recipient: the founder's newly selected, separately confirmed OKX EVM wallet. This address is not yet supplied; do not infer or reuse a prior address.
+- Intended owner and personal allocation recipient: candidate OKX EVM address `0x0ddb3f8f38c4313e87bdf18df2dd65b69e1336fc`, supplied by the founder and matched against the OKX Receive screen. It remains unverified until the connection-only console confirms the same address and Sepolia chain in the active account.
 - Do not export the OKX wallet, reveal a recovery phrase, paste a private key into GitHub, Supabase, browser source, a deployment website, or this chat.
 - Do not use Mainnet. Do not send real ETH or other real-value assets.
 - Do not deploy from a browser page or script that asks for the wallet's private key.
