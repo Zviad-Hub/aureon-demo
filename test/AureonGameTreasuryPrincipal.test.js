@@ -200,4 +200,44 @@ describe("AureonGameTreasury principal ledger", function () {
     expect(await token.balanceOf(await game.getAddress())).to.equal(principal);
     expect(await token.balanceOf(await protection.getAddress())).to.equal(0);
   });
+
+  it("keeps held principal non-withdrawable by the owner and exposes no unapproved disposition route", async function () {
+    const { owner, player, game, token, controller, vaultSigner } = await setup();
+    const roundId = ethers.id("principal-no-owner-sweep");
+    const principal = parse("25");
+    await controller.setTerms(roundId, ethers.id("no-sweep-player"), player.address, principal, 1);
+
+    await token.connect(vaultSigner).transfer(await game.getAddress(), principal);
+    await game.connect(vaultSigner).recordStakePrincipal(roundId);
+
+    const functionNames = game.interface.fragments
+      .filter((fragment) => fragment.type === "function")
+      .map((fragment) => fragment.name);
+
+    for (const forbidden of [
+      "withdraw",
+      "sweep",
+      "rescueToken",
+      "allocatePrincipal",
+      "markPrincipalAllocated",
+      "markPrincipalRefundable",
+      "refundPrincipal"
+    ]) {
+      expect(functionNames, `unexpected principal disposition function: ${forbidden}`)
+        .not.to.include(forbidden);
+    }
+
+    await expect(game.connect(owner).releaseDisabled())
+      .to.be.revertedWithCustomError(game, "DirectReleaseDisabled");
+
+    await expect(game.connect(owner).releaseFinalizedPayout(roundId, 1n))
+      .to.be.revertedWithCustomError(game, "OnlyConfiguredVault");
+
+    expect((await game.roundPrincipal(roundId)).state).to.equal(1); // HELD
+    expect(await game.totalHeldPrincipal()).to.equal(principal);
+    expect(await game.protectedPrincipalLiability()).to.equal(principal);
+    expect(await game.availableGameLiquidity()).to.equal(0n);
+    expect(await token.balanceOf(await game.getAddress())).to.equal(principal);
+  });
+
 });
