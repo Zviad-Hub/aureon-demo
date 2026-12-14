@@ -42,6 +42,7 @@ interface IAureonStakeIngressController {
 
 interface IAureonGamePrincipalRecorder {
     function recordStakePrincipal(bytes32 roundId) external;
+    function stakeController() external view returns (address);
 }
 
 interface IAureonGamePayoutSource {
@@ -285,6 +286,11 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
         }
         try IAureonSegmentVaultBinding(game).token() returns (address gameToken) {
             if (gameToken != address(token)) revert InvalidStakeIngressConfiguration();
+        } catch {
+            revert InvalidStakeIngressConfiguration();
+        }
+        try IAureonGamePrincipalRecorder(game).stakeController() returns (address configuredController) {
+            if (configuredController != controller) revert InvalidStakeIngressConfiguration();
         } catch {
             revert InvalidStakeIngressConfiguration();
         }
