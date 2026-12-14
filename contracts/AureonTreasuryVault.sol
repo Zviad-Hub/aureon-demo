@@ -76,6 +76,13 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
         COMPANY
     }
 
+    struct SettlementTerms {
+        bytes32 playerRef;
+        address playerWallet;
+        uint256 amount;
+        bytes32 rulesVersion;
+    }
+
     struct TransferRequest {
         Segment segment;
         uint256 amount;
@@ -340,17 +347,19 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
             address(stakeController) == address(0) || roundId == bytes32(0)
         ) revert SettlementNotConfigured();
 
+        SettlementTerms memory terms;
+        uint8 status;
         (
-            bytes32 playerRef,
-            address playerWallet,
-            uint256 exactAmount,
-            bytes32 rulesVersion,
-            uint8 status
+            terms.playerRef,
+            terms.playerWallet,
+            terms.amount,
+            terms.rulesVersion,
+            status
         ) = stakeController.getSettlementTerms(roundId);
         // Controller RESULT_FINALIZED is enum value 3.
         if (
-            playerRef == bytes32(0) || playerWallet == address(0) ||
-            exactAmount == 0 || rulesVersion == bytes32(0) || status != 3
+            terms.playerRef == bytes32(0) || terms.playerWallet == address(0) ||
+            terms.amount == 0 || terms.rulesVersion == bytes32(0) || status != 3
         ) revert InvalidSettlementTerms();
 
         address game = segmentRecipient[Segment.GAME];
@@ -360,9 +369,29 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
         }
 
         bytes32 claimId = keccak256(abi.encode(address(this), roundId));
+        _forwardFinalizedPayout(game, protection, roundId, terms.amount);
+        IAureonProtectionClaimRecorder(protection).recordFundedClaim(
+            claimId,
+            terms.playerRef,
+            terms.playerWallet,
+            terms.amount,
+            roundId,
+            terms.rulesVersion
+        );
+        stakeController.markSettlementFunded(roundId, terms.amount);
 
-        // The token only permits segment-to-segment movements through this fixed Vault.
-        // Game Treasury first returns the exact amount here; this Vault forwards it to Protection.
+        emit PlayerSettlementFunded(
+            roundId, claimId, terms.playerWallet, terms.amount, terms.rulesVersion
+        );
+    }
+
+    function _forwardFinalizedPayout(
+        address game,
+        address protection,
+        bytes32 roundId,
+        uint256 exactAmount
+    ) internal {
+        // Segment-to-segment transfers must pass through this fixed Vault.
         uint256 vaultBefore = token.balanceOf(address(this));
         IAureonGamePayoutSource(game).releaseFinalizedPayout(roundId, exactAmount);
         uint256 vaultAfterIngress = token.balanceOf(address(this));
@@ -380,13 +409,6 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
             protectionAfter < protectionBefore ||
             protectionAfter - protectionBefore != exactAmount
         ) revert UnexpectedSettlementTokenDelta();
-
-        IAureonProtectionClaimRecorder(protection).recordFundedClaim(
-            claimId, playerRef, playerWallet, exactAmount, roundId, rulesVersion
-        );
-        stakeController.markSettlementFunded(roundId, exactAmount);
-
-        emit PlayerSettlementFunded(roundId, claimId, playerWallet, exactAmount, rulesVersion);
     }
 
     /// @notice Remaining amount that may still be requested for a single segment.
