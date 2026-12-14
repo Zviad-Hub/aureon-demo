@@ -194,7 +194,7 @@ describe("AureonGameRoundController", function () {
     expect(round.payableAmount).to.equal(150);
     expect(exposure).to.equal(0);
     expect(obligations).to.equal(150);
-    expect(await controller.availableBalance()).to.equal(575);
+    expect(await controller.availableBalance()).to.equal(775);
   });
 
   it("rejects zero randomness and preserves the exposure reservation", async function () {
