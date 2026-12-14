@@ -44,7 +44,7 @@ No values or providers are silently selected by this readiness document.
 
 ## 4. Prototype ledger status and implementation sequence after the decisions are frozen
 
-A storage-backed, transfer-free `AureonGameRoundLedger` internal library now exists with a test-only harness. GitHub Actions compiled the Solidity and passed the seven new lifecycle tests; the complete Hardhat suite passed with 53 tests. This is a tested prototype primitive, not a deployed or integrated Game Treasury: the production `AureonGameTreasury` remains a locked shell. The library deliberately does not authenticate callers, verify stake custody or randomness, enforce pause policy, or move tokens. Its `confirmStake`, `finalize` and `markFunded` entry points are internal state helpers; a production caller must gate them with independently verified evidence, and `markFunded` must execute atomically with the matching Player Protection liability increase.
+A storage-backed, transfer-free `AureonGameRoundLedger` internal library now exists with a test-only harness. GitHub Actions compiled the Solidity and passed the eight new lifecycle tests, including a deterministic 20-round aggregate invariant sequence; the complete Hardhat suite passed with 54 tests. This is a tested prototype primitive, not a deployed or integrated Game Treasury: the production `AureonGameTreasury` remains a locked shell. The library deliberately does not authenticate callers, verify stake custody or randomness, enforce pause policy, or move tokens. Its `confirmStake`, `finalize` and `markFunded` entry points are internal state helpers; a production caller must gate them with independently verified evidence, and `markFunded` must execute atomically with the matching Player Protection liability increase.
 
 
 
