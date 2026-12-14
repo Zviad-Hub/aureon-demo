@@ -5,10 +5,6 @@ export const SEPOLIA_CHAIN = "eip155:11155111";
 export const FOUNDER_ADDRESS = (import.meta.env?.VITE_AUC_FOUNDER_WALLET || "").trim();
 
 export function inspectWalletSession(session, expectedAddress = FOUNDER_ADDRESS) {
-  if (!/^0x[a-fA-F0-9]{40}$/.test(expectedAddress)) {
-    return { status: "founder-wallet-not-configured", address: "", chain: SEPOLIA_CHAIN };
-  }
-
   const namespace = session?.namespaces?.eip155;
   const accounts = Array.isArray(namespace?.accounts) ? namespace.accounts : [];
   const chains = Array.isArray(namespace?.chains) ? namespace.chains : [];
@@ -29,6 +25,15 @@ export function inspectWalletSession(session, expectedAddress = FOUNDER_ADDRESS)
   const address = sepAccount.slice((SEPOLIA_CHAIN + ":").length);
   if (!/^0x[a-fA-F0-9]{40}$/.test(address)) {
     return { status: "invalid-address", address, chain: SEPOLIA_CHAIN };
+  }
+
+  // Allow a harmless connection test before the founder chooses/configures the new wallet.
+  // This state proves only that an address was read; it is never deployment authorization.
+  if (!expectedAddress) {
+    return { status: "address-read-only", address, chain: SEPOLIA_CHAIN };
+  }
+  if (!/^0x[a-fA-F0-9]{40}$/.test(expectedAddress)) {
+    return { status: "founder-wallet-not-configured", address, chain: SEPOLIA_CHAIN };
   }
   if (address.toLowerCase() !== expectedAddress.toLowerCase()) {
     return { status: "wrong-wallet", address, chain: SEPOLIA_CHAIN };
