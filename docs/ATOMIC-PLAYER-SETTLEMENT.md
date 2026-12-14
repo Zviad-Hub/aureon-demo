@@ -1,6 +1,6 @@
 # Atomic Player Settlement Route — Foundation Specification
 
-Status: design specification only. No payout route is implemented by this document.
+Status: implemented in the foundation contracts and covered by automated tests. Not production-ready.
 
 ## Existing foundation
 
@@ -11,17 +11,18 @@ Status: design specification only. No payout route is implemented by this docume
 
 ## Required positive-payout transaction
 
-A positive finalized payout must be funded in one EVM transaction, orchestrated only by the fixed Treasury Vault:
+A positive finalized payout is funded in one EVM transaction by the public `AureonTreasuryVault.fundPlayerSettlement(roundId)` entry point. The caller cannot select a recipient or amount:
 
 1. Vault reads `getSettlementTerms(roundId)` from its one-time configured controller.
 2. Vault requires nonzero player reference, nonzero frozen player wallet, nonzero exact payable amount, and status `RESULT_FINALIZED` (enum value 3). Caller-supplied recipient or amount is never trusted.
 3. Vault derives a unique claim ID, e.g. `keccak256(abi.encode(address(this), roundId))`, and rejects an already-funded round/claim.
-4. Vault asks the fixed Game Treasury segment to transfer exactly the frozen payable amount directly to the fixed Player Protection segment. Game Treasury must independently verify the controller terms, the caller is its configured Vault, the destination is the Vault's configured Player Protection recipient, and post-transfer free liquidity remains backed after excluding all protected principal. Verify both token balance deltas exactly.
-5. Vault asks Player Protection to record the claim using the frozen player reference, wallet, round ID, rules hash and exact amount. The reserve must verify its actual balance covers all unpaid liabilities after adding this claim.
-6. Vault calls the controller's Vault-only settlement-funded transition. The controller/ledger verifies status is `RESULT_FINALIZED` and the exact amount equals the frozen payable amount, then clears that round's outstanding obligation.
-7. Emit one settlement event linking round, claim, wallet, amount and rules hash.
+4. Game Treasury independently verifies the same frozen controller terms, the caller is its configured Vault, the round is `RESULT_FINALIZED`, and the amount is exact. It also checks free liquidity after excluding all held, allocated and refundable principal.
+5. Game Treasury transfers the exact amount to the fixed Vault. Because the AUC token prohibits direct segment-to-segment transfers, the Vault then forwards that amount to the fixed Player Protection segment. Both sides of both token movements are checked with exact balance deltas.
+6. Vault asks Player Protection to record the claim using the frozen player reference, wallet, round ID, rules hash and exact amount. The reserve verifies its actual balance covers all unpaid liabilities after adding this claim.
+7. Vault calls the controller's Vault-only `markSettlementFunded` transition. The controller/ledger verifies status is `RESULT_FINALIZED` and the exact amount equals the frozen payable amount, then clears that round's outstanding obligation.
+8. Emit one settlement event linking round, claim, wallet, amount and rules hash.
 
-All calls and token movement occur in this single transaction. Any failed check reverts every transfer and state change. No allowance is needed: the Game Treasury performs its own fixed-destination transfer. No owner override, arbitrary recipient, caller-supplied payout amount, partial claim, or unlimited approval is permitted.
+All calls and token movement occur in this single transaction. Any failed check reverts every transfer and state change. No allowance is needed. The Vault and Game Treasury are bound to the same one-time configured controller; configuration rejects a mismatch. No owner override, arbitrary recipient, caller-supplied payout amount, partial claim, or unlimited approval is permitted.
 
 ## Losses and principal
 
