@@ -2,8 +2,9 @@ const { expect } = require("chai");
 const { ethers } = require("hardhat");
 
 describe("AUC six-contract deployment topology rehearsal", function () {
-  it("keeps founder owner and personal allocation recipient as explicit independent roles", async function () {
-    const [founderOwner, personalAllocationRecipient] = await ethers.getSigners();
+  it("uses the founder-controlled wallet as both owner and personal allocation recipient", async function () {
+    const [founderOwner] = await ethers.getSigners();
+    const personalAllocationRecipient = founderOwner;
 
     const Game = await ethers.getContractFactory("AureonGameTreasury");
     const game = await Game.deploy(founderOwner.address);
@@ -58,11 +59,10 @@ describe("AUC six-contract deployment topology rehearsal", function () {
     expect(await vault.pendingReserved()).to.equal(0n);
     expect(await token.totalSupply()).to.equal(ethers.parseEther("100000000"));
     expect(await token.balanceOf(personalAllocationRecipient.address)).to.equal(ethers.parseEther("100000"));
-    expect(await token.balanceOf(founderOwner.address)).to.equal(0n);
+    expect(await token.balanceOf(founderOwner.address)).to.equal(ethers.parseEther("100000"));
     expect(await token.balanceOf(await vault.getAddress())).to.equal(ethers.parseEther("99900000"));
 
-    // The owner and personal allocation recipient are separate constructor inputs.
-    // The deployment runbook must not silently assume they are the same EOA.
-    // Budget configuration is intentionally omitted: no allocation split has been approved.
+    // The founder explicitly confirmed the same EOA for ownership and personal allocation.
+    // Budget configuration is intentionally omitted: all 99.9m AUC remains locked in the Vault.
   });
 });
