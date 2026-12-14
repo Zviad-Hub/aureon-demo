@@ -13,9 +13,10 @@ test("accepts the explicitly configured founder address on Sepolia", () => {
   assert.equal(result.address, founder);
 });
 
-test("fails closed when no separate founder wallet is configured", () => {
+test("allows address and chain inspection without treating it as founder verification", () => {
   const result = inspectWalletSession(session([`${SEPOLIA_CHAIN}:${founder}`]), "");
-  assert.equal(result.status, "founder-wallet-not-configured");
+  assert.equal(result.status, "address-read-only");
+  assert.equal(result.address, founder);
 });
 
 test("rejects a different wallet address", () => {
