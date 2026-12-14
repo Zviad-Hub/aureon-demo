@@ -25,11 +25,12 @@ The wallet, stake, paytable version and maximum exposure cannot be changed after
 2. `EXPOSURE_RESERVED` — the Game Treasury atomically reserves the round's maximum possible payout. The reservation is unique to this round.
 3. `STAKE_CONFIRMED` — the exact stake is received/confirmed under the selected deposit model. If stake confirmation fails, the round cannot proceed.
 4. `RANDOMNESS_PENDING` — the round is committed to the selected verifiable randomness protocol. The result cannot be selected or changed by the browser or operator.
-5. `RESULT_FINALIZED` — the proof and deterministic paytable calculation are validated. The exact outcome and payout are immutable.
-6. `SETTLED` — the exposure reservation is released exactly once; any payable amount becomes a separately recorded Player Protection liability. The Game Treasury does not pay directly from Player Protection.
-7. `VOID_PENDING_REFUND` — a defined timeout or protocol failure has occurred and the round is awaiting the pre-published refund procedure.
-8. `REFUNDED` — the stake refund is confirmed and the round is terminal.
-9. `CANCELLED` — cancellation before stake acceptance; no wager or payout liability exists.
+5. `RESULT_FINALIZED` — the proof and deterministic paytable calculation are validated. The exact outcome and payout are immutable. A payable win converts the round's reserved maximum exposure into an exact finalized unpaid Game Treasury obligation: decrease `R` by the full reserved maximum and increase `O` by the exact payable amount; the unused difference becomes free only after finality.
+6. `SETTLEMENT_FUNDED` — the exact payable obligation is atomically transferred through the fixed Vault path into Player Protection, and the matching player liability is recorded in the same transaction. Game Treasury `O` decreases by exactly that amount; Player Protection liability increases by the same amount.
+7. `LOSS_FINALIZED` — a verified final loss has no payable award; release the round's exposure exactly once after proof and finality checks.
+8. `VOID_PENDING_REFUND` — a defined timeout or protocol failure has occurred and the round is awaiting the pre-published refund procedure. Keep all required refund funds protected.
+9. `REFUNDED` — the exact stake refund is confirmed and the round is terminal; release any remaining reservation exactly once.
+10. `CANCELLED` — cancellation before stake acceptance only; no wager or payout liability exists.
 
 No transition may skip the proof, finality or accounting checks. A round that has accepted a stake must never be silently deleted or treated as cancelled.
 
@@ -58,8 +59,8 @@ The precise definition of `G`, `O` and `B` must account for the selected settlem
 - Reusing a round ID with a different player, wallet, stake, game version, randomness reference or result must revert.
 - The settlement proof must bind chain ID, contract address, round ID, immutable terms, result and payout.
 - A payout cannot exceed the round's reserved maximum exposure.
-- A finalized win creates one Player Protection liability; a loss releases only the unused exposure according to the published accounting policy.
-- State is marked settled before external token interactions; failed external calls revert the full transaction.
+- A finalized win creates a Game Treasury unpaid obligation first; only the atomic Vault handoff creates the Player Protection liability. A loss releases exposure only after proof and finality.
+- The funding handoff marks its unique settlement ID consumed before external token interactions; failed external calls revert the full transaction. The round remains finalized but unfunded unless the atomic handoff succeeds.
 - Expired or timed-out randomness requests follow a published deterministic void/refund policy. The operator cannot reroll until a preferred result appears.
 
 ## 5. Randomness trust boundary
