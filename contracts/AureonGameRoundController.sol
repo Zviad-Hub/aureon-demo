@@ -7,7 +7,7 @@ import {IAureonGameAdapter} from "./interfaces/IAureonGameAdapter.sol";
 import {AureonGameRoundLedger} from "./libraries/AureonGameRoundLedger.sol";
 
 interface IAureonGameBalanceSource {
-    function segmentBalance() external view returns (uint256);
+    function availableGameLiquidity() external view returns (uint256);
 }
 
 /// @notice Registry-resolving, exposure-reserving round controller scaffold.
@@ -142,7 +142,7 @@ contract AureonGameRoundController is Ownable {
             p.protocolHash,
             snapshot,
             maximumOutflow,
-            gameTreasury.segmentBalance(),
+            gameTreasury.availableGameLiquidity(),
             operatingBuffer,
             pendingReallocation
         );
@@ -212,7 +212,7 @@ contract AureonGameRoundController is Ownable {
     }
 
     function availableBalance() external view returns (uint256) {
-        return ledger.availableBalance(gameTreasury.segmentBalance(), operatingBuffer, pendingReallocation);
+        return ledger.availableBalance(gameTreasury.availableGameLiquidity(), operatingBuffer, pendingReallocation);
     }
 
     function totals() external view returns (uint256 exposure, uint256 obligations) {
