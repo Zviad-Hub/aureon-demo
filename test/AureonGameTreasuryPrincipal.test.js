@@ -49,7 +49,7 @@ describe("AureonGameTreasury principal ledger", function () {
   }
 
   it("records one immutable principal only from the configured Vault and only for an OPEN round", async function () {
-    const { player, game, controller, vaultSigner, outsider } = await setup();
+    const { player, game, token, controller, vaultSigner, outsider } = await setup();
     const roundId = ethers.id("principal-round-1");
     const playerRef = ethers.id("principal-player");
     const amount = parse("25");
