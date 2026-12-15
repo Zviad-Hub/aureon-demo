@@ -209,6 +209,7 @@ function render(){
 }
 async function loadBalance(){
  try{
+  if(!client){msg('AUREON-ის სერვერთან კავშირი ვერ შეიქმნა.');return;}
   const {data,error}=await client.auth.getSession();
   if(error||!data?.session){msg('შედი AUREON-ის ანგარიშში თამაშის დასაწყებად.');return;}
   const d=await api('nardi_balance');
