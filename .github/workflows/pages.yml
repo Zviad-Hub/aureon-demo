@@ -36,7 +36,7 @@ jobs:
           npx hardhat compile
           npx hardhat test
           npm run export:deployment-artifacts
-          rm -rf node_modules
+          rm -rf node_modules artifacts cache package-lock.json
       - name: Test and build isolated OKX deployment console
         working-directory: deployment-console
         run: |
