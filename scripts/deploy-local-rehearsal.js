@@ -1,9 +1,23 @@
 const hre = require("hardhat");
 
+const gasReport = [];
+
+async function recordGas(label, txPromise) {
+  const tx = await txPromise;
+  const receipt = await tx.wait();
+  gasReport.push({
+    label,
+    gasUsed: receipt.gasUsed.toString(),
+    effectiveGasPriceWei: receipt.gasPrice?.toString() ?? null
+  });
+  return receipt;
+}
+
 async function deploy(name, args) {
   const Factory = await hre.ethers.getContractFactory(name);
   const instance = await Factory.deploy(...args);
   await instance.waitForDeployment();
+  await recordGas(`deploy ${name}`, instance.deploymentTransaction());
   return instance;
 }
 
@@ -31,10 +45,10 @@ async function main() {
   const token = await deploy("AureonToken", [personalAllocationRecipient.address, vaultAddress]);
   const tokenAddress = await token.getAddress();
 
-  await (await vault.configureToken(tokenAddress)).wait();
-  for (const segment of segments) {
-    await (await segment.configureVault(vaultAddress)).wait();
-    await (await segment.configureToken(tokenAddress)).wait();
+  await recordGas("configure Vault token", vault.configureToken(tokenAddress));
+  for (let i = 0; i < segments.length; i++) {
+    await recordGas(`configure segment ${i} Vault`, segments[i].configureVault(vaultAddress));
+    await recordGas(`configure segment ${i} token`, segments[i].configureToken(tokenAddress));
   }
 
   const expectedSupply = hre.ethers.parseEther("100000000");
@@ -87,7 +101,13 @@ async function main() {
       lockedVaultReserve: "99900000",
       segmentBudgetsConfigured: false
     },
-    passedChecks: checks.length
+    passedChecks: checks.length,
+    localGasRehearsal: {
+      transactions: gasReport,
+      transactionCount: gasReport.length,
+      totalGasUsed: gasReport.reduce((sum, entry) => sum + BigInt(entry.gasUsed), 0n).toString(),
+      note: "Gas units measured on local Hardhat only; multiply by live Sepolia fee data for an estimate, not a guaranteed fee."
+    }
   };
   process.stdout.write(JSON.stringify(manifest, null, 2) + "\n");
 }
