@@ -15,6 +15,12 @@ test("deployment requires an explicit click for every individual transaction", (
   assert.doesNotMatch(source, /for\s*\([^)]*eth_sendTransaction/);
 });
 
+test("OKX receives explicit zero value and fee fields for Sepolia transactions", () => {
+  assert.match(source, /const tx = \{ from, data, value: "0x0" \}/);
+  assert.match(source, /tx\.gas = "0x" \+ gasLimit\.toString\(16\)/);
+  assert.match(source, /tx\.gasPrice = "0x" \+ gasPrice\.toString\(16\)/);
+});
+
 test("no private key, seed phrase, or unattended signing is used", () => {
   for (const forbidden of ["privateKey", "mnemonic", "seedPhrase", "personal_sign", "eth_signTypedData", "openModalAndSign"]) {
     assert.equal(source.includes(forbidden), false, `unexpected signing secret or unattended signature API: ${forbidden}`);
