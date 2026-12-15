@@ -155,8 +155,8 @@ Unit, integration, invariant and fuzz tests must prove:
 ## 10. Explicit open decisions
 
 Before implementation, formally approve:
-1. the precise 7% incoming and 7% winnings calculation bases and order;
-2. the precise event bases and calculation order for applying the confirmed 93% player pool and 1% of the company share across deposits/incoming funds, accepted/settled stakes and winnings; the losing-round contract path is only a partial implementation;
+1. the exact definition and on-chain path for incoming wallet top-ups, including when their 7% company allocation is recognized and how it reconciles with the already implemented 7% finalized losing-stake and 7% gross finalized-winning-payable paths;
+2. the final event taxonomy and calculation order for the 93% player pool and 1%-of-company jackpot carve-out across deposits/top-ups, accepted/settled stakes and winnings; finalized win and loss settlement paths are implemented, but the separate top-up path is not;
 3. the separate 1% withdrawal-fee basis and accounting destination;
 4. the 24-hour epoch anchor, late-event and correction policy;
 5. company operating buffer methodology and target;
