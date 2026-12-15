@@ -30,8 +30,8 @@ interface IAureonStakeTermsController {
         );
 }
 
-/// @notice Isolated per-round record of player principal received by the Game Treasury.
-/// @dev Does not decide whether principal is consumed, returned or allocated after a normal game result.
+/// @notice Isolated per-round principal custody and approved losing-stake allocation ledger.
+/// @dev Winning, void and refund dispositions remain separate gated policies.
 contract AureonGameTreasury is AureonSegmentBase {
     using SafeERC20 for IERC20;
     enum PrincipalState {
