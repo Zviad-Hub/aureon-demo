@@ -863,6 +863,16 @@ Deno.serve(async (req: Request) => {
 
 
 
+
+    if (action === "blackjack_resume") {
+      const {data:round,error:roundError}=await admin.from("aureon_blackjack_rounds")
+        .select("round_id,state,stake,status,payout").eq("user_id",userId).eq("status","active")
+        .order("created_at",{ascending:false}).limit(1).maybeSingle();
+      if(roundError)return json({error:"აქტიური Blackjack ხელის აღდგენა ვერ მოხერხდა."},500);
+      if(!round)return json({ok:true,active:false});
+      return json({ok:true,active:true,roundId:round.round_id,stake:Number(round.stake),state:bjPublic(round.state,false),status:"active"});
+    }
+
     if (action === "get_blackjack_state") {
       const {data:account,error:accountError}=await admin.from("demo_credit_accounts")
         .select("balance,withdrawable_balance").eq("user_id",userId).maybeSingle();
