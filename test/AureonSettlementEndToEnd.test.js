@@ -103,6 +103,14 @@ describe("AUREON real-controller settlement end-to-end", function () {
     const playerRef = ethers.id("AUREON_E2E_PLAYER_1");
     const stake = parse("10");
     const payout = parse("15");
+    const secondPayout = parse("20");
+    const companyShare = (gross) => (gross * 700n) / 10_000n;
+    const jackpotShare = (companyGross) => (companyGross * 100n) / 10_000n;
+    const playerNet = (gross) => gross - companyShare(gross);
+    const firstCompany = companyShare(payout);
+    const secondCompany = companyShare(secondPayout);
+    const firstJackpot = jackpotShare(firstCompany);
+    const secondJackpot = jackpotShare(secondCompany);
 
     await controller.openRound({
       roundId,
@@ -156,7 +164,6 @@ describe("AUREON real-controller settlement end-to-end", function () {
 
     await adapter.setPayableAmount(payout);
     await vrfConsumer.finalizeFromVrf(firstRequestId);
-    const secondPayout = parse("20");
     await adapter.setPayableAmount(secondPayout);
     await vrfConsumer.finalizeFromVrf(secondRequestId);
 
@@ -169,7 +176,9 @@ describe("AUREON real-controller settlement end-to-end", function () {
     expect((await controller.totals())[1]).to.equal(payout + secondPayout);
 
     // Any caller may trigger either fixed-destination payout; each round funds its own claim.
-    await vault.connect(outsider).fundPlayerSettlement(roundId);
+    await expect(vault.connect(outsider).fundPlayerSettlement(roundId))
+      .to.emit(vault, "WinningRoundRevenueSplit")
+      .withArgs(roundId, payout, playerNet(payout), firstCompany, firstCompany - firstJackpot, firstJackpot);
     await vault.connect(outsider).fundPlayerSettlement(secondRoundId);
 
     expect((await controller.getRound(roundId)).status).to.equal(6);
@@ -183,8 +192,12 @@ describe("AUREON real-controller settlement end-to-end", function () {
     expect(await token.balanceOf(await game.getAddress())).to.equal(
       (await game.protectedPrincipalLiability()) + (await game.availableGameLiquidity())
     );
-    expect(await token.balanceOf(await protection.getAddress())).to.equal(payout + secondPayout);
-    expect(await protection.totalUnpaidLiability()).to.equal(payout + secondPayout);
+    expect(await token.balanceOf(await protection.getAddress())).to.equal(playerNet(payout) + playerNet(secondPayout));
+    expect(await protection.totalUnpaidLiability()).to.equal(playerNet(payout) + playerNet(secondPayout));
+    expect(await token.balanceOf(await company.getAddress())).to.equal(
+      firstCompany - firstJackpot + secondCompany - secondJackpot
+    );
+    expect(await token.balanceOf(await jackpot.getAddress())).to.equal(firstJackpot + secondJackpot);
     expect(await protection.totalFunded()).to.equal(
       (await protection.totalClaimed()) + (await protection.totalUnpaidLiability())
     );
@@ -203,23 +216,23 @@ describe("AUREON real-controller settlement end-to-end", function () {
     expect(claim.boundWallet).to.equal(player.address);
     expect(claim.roundId).to.equal(roundId);
     expect(claim.rulesVersion).to.equal(rulesHash);
-    expect(claim.grossFunded).to.equal(payout);
+    expect(claim.grossFunded).to.equal(playerNet(payout));
     expect(claim.claimed).to.equal(false);
     expect(secondClaim.playerRef).to.equal(secondPlayerRef);
     expect(secondClaim.boundWallet).to.equal(secondPlayer.address);
     expect(secondClaim.roundId).to.equal(secondRoundId);
     expect(secondClaim.rulesVersion).to.equal(rulesHash);
-    expect(secondClaim.grossFunded).to.equal(secondPayout);
+    expect(secondClaim.grossFunded).to.equal(playerNet(secondPayout));
     expect(secondClaim.claimed).to.equal(false);
 
     const playerBeforeClaim = await token.balanceOf(player.address);
     const secondPlayerBeforeClaim = await token.balanceOf(secondPlayer.address);
     await protection.connect(player).claim(claimId);
     await protection.connect(secondPlayer).claim(secondClaimId);
-    expect(await token.balanceOf(player.address)).to.equal(playerBeforeClaim + payout);
-    expect(await token.balanceOf(secondPlayer.address)).to.equal(secondPlayerBeforeClaim + secondPayout);
+    expect(await token.balanceOf(player.address)).to.equal(playerBeforeClaim + playerNet(payout));
+    expect(await token.balanceOf(secondPlayer.address)).to.equal(secondPlayerBeforeClaim + playerNet(secondPayout));
     expect(await protection.totalUnpaidLiability()).to.equal(0);
-    expect(await protection.totalClaimed()).to.equal(payout + secondPayout);
+    expect(await protection.totalClaimed()).to.equal(playerNet(payout) + playerNet(secondPayout));
     expect(await protection.totalFunded()).to.equal(
       (await protection.totalClaimed()) + (await protection.totalUnpaidLiability())
     );
@@ -277,11 +290,15 @@ describe("AUREON real-controller settlement end-to-end", function () {
     expect(await game.totalCompanyLossAllocations()).to.equal(parse("0.7"));
     expect(await token.balanceOf(await game.getAddress())).to.equal(parse("94.3"));
     expect(await game.availableGameLiquidity()).to.equal(parse("74.3"));
-    expect(await token.balanceOf(await company.getAddress())).to.equal(parse("0.693"));
-    expect(await token.balanceOf(await jackpot.getAddress())).to.equal(parse("0.007"));
-    expect(await vault.totalCompanyAllocationGross()).to.equal(parse("0.7"));
-    expect(await vault.totalCompanyTreasuryNet()).to.equal(parse("0.693"));
-    expect(await vault.totalJackpotCompanyShare()).to.equal(parse("0.007"));
+    const totalCompanyGross = firstCompany + secondCompany + parse("0.7");
+    const totalJackpot = firstJackpot + secondJackpot + parse("0.007");
+    expect(await token.balanceOf(await company.getAddress())).to.equal(
+      firstCompany - firstJackpot + secondCompany - secondJackpot + parse("0.693")
+    );
+    expect(await token.balanceOf(await jackpot.getAddress())).to.equal(totalJackpot);
+    expect(await vault.totalCompanyAllocationGross()).to.equal(totalCompanyGross);
+    expect(await vault.totalCompanyTreasuryNet()).to.equal(totalCompanyGross - totalJackpot);
+    expect(await vault.totalJackpotCompanyShare()).to.equal(totalJackpot);
     expect(await token.balanceOf(await protection.getAddress())).to.equal(protectionBalanceBeforeLossSettlement);
     expect(await protection.totalUnpaidLiability()).to.equal(0);
     await expect(vault.connect(outsider).allocateLosingRound(lossRoundId))
