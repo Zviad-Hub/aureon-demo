@@ -128,7 +128,7 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
    <div class="result" id="dashboardResult" role="status">მონაცემების ჩასატვირთად დააჭირე „განახლება“.</div>
   </section>
   <section class="panel" id="players">
-   <h2>მომხმარებლები</h2><p>რეგისტრირებული მოთამაშეები და მათი მიმდინარე AUC ბალანსები.</p>
+   <h2>მომხმარებლების სია</h2><p>ცალკე სია — მხოლოდ მომხმარებლის ელფოსტა და ნიკნეიმი.</p>
    <div id="playerCount" class="activity-count">იტვირთება…</div><div id="playerList" class="result">მომხმარებლები ჯერ არ ჩატვირთულა.</div>
   </section>
   <section class="panel" id="games">
@@ -294,7 +294,7 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
    $('dashboardStats').innerHTML=cards.map(([label,value])=>'<div class="result"><div>'+esc(label)+'</div><strong style="display:block;color:var(--gold);font-size:22px;margin-top:5px">'+fmt(value)+'</strong></div>').join('');
    const players=data.players||[];
    $('playerCount').textContent='მომხმარებელი: '+players.length;
-   $('playerList').innerHTML=players.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th align="left">მომხმარებელი</th><th align="right">სულ AUC</th><th align="right">FREE SPIN</th><th align="right">გატანადი</th><th align="left">ბოლო შესვლა</th></tr></thead><tbody>'+players.map(p=>'<tr><td><strong>'+esc(p.username||'მოთამაშე')+'</strong><div class="activity-sub">'+esc(p.email||'')+'</div><div class="activity-sub">'+esc(String(p.user_id||''))+'</div></td><td align="right">'+fmt(p.balance)+'</td><td align="right">'+fmt(p.free_spin_balance)+'</td><td align="right">'+fmt(p.withdrawable_balance)+'</td><td>'+esc(p.last_sign_in_at?new Date(p.last_sign_in_at).toLocaleString():'ჯერ არ შესულა')+'</td></tr>').join('')+'</tbody></table></div>':'მომხმარებლები ვერ მოიძებნა.';
+   $('playerList').innerHTML=players.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th align="left">ელფოსტა</th><th align="left">ნიკნეიმი</th></tr></thead><tbody>'+players.map(p=>'<tr><td>'+esc(p.email||'ელფოსტა მითითებული არ არის')+'</td><td><strong>'+esc(p.username||'ნიკნეიმი მითითებული არ არის')+'</strong></td></tr>').join('')+'</tbody></table></div>':'მომხმარებლები ვერ მოიძებნა.';
    const games=data.recentGames||[];
    $('gameCount').textContent='ნაჩვენებია ბოლო '+games.length+' თამაში';
    $('gameList').innerHTML=games.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th align="left">დრო</th><th align="left">თამაში</th><th align="left">მომხმარებელი</th><th align="right">ფსონი</th><th align="right">მოგება</th><th>სტატუსი</th></tr></thead><tbody>'+games.map(g=>'<tr><td>'+esc(new Date(g.created_at).toLocaleString())+'</td><td>'+esc(g.game||'თამაში')+'</td><td>'+esc(g.user_email||g.user_id||'')+'</td><td align="right">'+fmt(g.stake)+'</td><td align="right">'+fmt(g.payout)+'</td><td>'+esc(g.status==='active'?'მიმდინარე':g.status==='finished'?'დასრულებული':g.status)+'</td></tr>').join('')+'</tbody></table></div>':'თამაშების ჩანაწერები ჯერ არ არის.';
