@@ -253,6 +253,7 @@ describe("AureonGameTreasury principal ledger", function () {
     const roundId = ethers.id("principal-loss-allocation-93-7");
     const playerRef = ethers.id("loss-allocation-player");
     const stake = parse("100");
+    const vaultBalanceBeforeStake = await token.balanceOf(await vault.getAddress());
 
     await token.connect(vaultSigner).transfer(await game.getAddress(), stake);
     await controller.setTerms(roundId, playerRef, player.address, stake, 1);
@@ -269,7 +270,7 @@ describe("AureonGameTreasury principal ledger", function () {
     expect(await token.balanceOf(await game.getAddress())).to.equal(parse("93"));
     expect(await game.availableGameLiquidity()).to.equal(parse("93"));
     expect(await token.balanceOf(await company.getAddress())).to.equal(parse("7"));
-    expect(await token.balanceOf(await vault.getAddress())).to.equal(0);
+    expect(await token.balanceOf(await vault.getAddress())).to.equal(vaultBalanceBeforeStake - stake);
 
     await expect(vault.allocateLosingRound(roundId))
       .to.be.revertedWithCustomError(game, "PrincipalAlreadyDisposed");
