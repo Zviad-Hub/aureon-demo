@@ -8,9 +8,9 @@
 <style>
 :root{color-scheme:dark;--gold:#f5c542;--pale:#fff1b0;--bg:#090b16;--panel:#15152a;--line:#76571f}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#30205a 0,transparent 48%),radial-gradient(ellipse at 50% 100%,#18274b 0,transparent 60%),#080a14;color:#f8edcf;font-family:'Noto Sans Georgian',system-ui,sans-serif;padding:calc(14px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom));}
-.app{width:100%;max-width:760px;margin:auto;display:flex;flex-direction:column;gap:14px}
-header{display:flex;align-items:center;justify-content:center;min-height:50px;position:relative}
+body{min-height:100svh;background:radial-gradient(ellipse at 50% 0%,#30205a 0,transparent 48%),radial-gradient(ellipse at 50% 100%,#18274b 0,transparent 60%),#080a14;color:#f8edcf;font-family:'Noto Sans Georgian',system-ui,sans-serif;padding:calc(8px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));overflow-x:hidden;}
+.app{width:100%;max-width:900px;min-height:calc(100svh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin:auto;display:flex;flex-direction:column;gap:clamp(7px,1.5vh,13px)}
+header{display:flex;align-items:center;justify-content:center;min-height:clamp(38px,7vh,54px);position:relative}
 h1{font:900 clamp(25px,6vw,42px) Cinzel,serif;letter-spacing:.12em;background:linear-gradient(90deg,#9b6c19,#fff2b0,#e5aa28,#fff1b0,#9b6c19);background-clip:text;color:transparent;text-shadow:0 4px 18px #f5c54233;text-align:center}
 .menu-toggle{position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:10001;width:44px;height:44px;border:1px solid #8d7045;border-radius:12px;background:linear-gradient(145deg,#1b2b43,#101827);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 0 18px #d6ad5520;cursor:pointer}
 .menu-toggle span{width:19px;height:2px;border-radius:2px;background:#f2d58e}
@@ -23,20 +23,20 @@ h1{font:900 clamp(25px,6vw,42px) Cinzel,serif;letter-spacing:.12em;background:li
 body.menu-open{overflow:hidden}
 .account{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 15px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(110deg,#1c1731,#101522);box-shadow:0 8px 25px #0006}
 .account small{display:block;color:#d8b76e;font-size:11px}.account strong{font-size:22px;color:var(--pale);font-variant-numeric:tabular-nums}.status{font-size:11px;color:#c9b783;text-align:right}
-.table{padding:clamp(14px,3vw,24px);border:5px solid #987020;border-radius:24px;background:radial-gradient(ellipse at center,#17654d,#0b3a32 55%,#082720);box-shadow:0 0 0 2px #ffedaa66 inset,0 18px 50px #0009;display:grid;gap:18px;min-height:350px}
-.hand{display:grid;gap:9px;min-height:112px}.hand-label{font-size:12px;color:#f4d98e;letter-spacing:.08em;text-transform:uppercase;display:flex;justify-content:space-between}
-.cards{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;min-height:86px}
+.table{padding:clamp(12px,2.2vw,20px);border:4px solid #987020;border-radius:26px;background:radial-gradient(ellipse at center,#17654d,#0b3a32 55%,#082720);box-shadow:0 0 0 2px #ffedaa66 inset,0 14px 35px #0008;display:grid;grid-template-rows:minmax(76px,1fr) auto minmax(100px,1.15fr);gap:clamp(7px,1.3vh,12px);min-height:clamp(250px,43svh,370px);flex:1 1 auto}
+.hand{display:grid;align-content:start;gap:7px;min-height:0}.hand.player-zone{align-content:center;justify-items:center;padding:12px 18px 14px;border:1px solid #d9b66a88;border-radius:40%;background:radial-gradient(ellipse at center,#1c7558aa,#0b3a32aa 72%,transparent 100%);box-shadow:inset 0 0 24px #f5d27b12}.hand.player-zone .hand-label{width:100%;max-width:520px}.hand-label{font-size:12px;color:#f4d98e;letter-spacing:.08em;text-transform:uppercase;display:flex;justify-content:space-between}
+.cards{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;min-height:70px}
 .card{width:clamp(52px,12vw,70px);height:clamp(76px,17vw,102px);border-radius:9px;background:linear-gradient(145deg,#fff,#e7e2d6);color:#17151a;box-shadow:0 4px 10px #0008;display:flex;flex-direction:column;justify-content:space-between;padding:6px;font:700 18px Georgia,serif}
 .card.red{color:#bd1d31}.card .mid{font-size:clamp(23px,5vw,31px);align-self:center}.card.back{background:repeating-linear-gradient(45deg,#292454 0 5px,#55438a 5px 8px);border:3px solid #d9b66a;color:#fce8a7;align-items:center;justify-content:center;font-size:27px}
 .total{font-size:13px;color:#f6e7b8}.message{min-height:25px;text-align:center;font-weight:700;color:#ffe69b;font-size:14px}
-.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.btn{min-height:48px;border:1px solid #d7aa42;border-radius:12px;background:linear-gradient(#fff1b0,#d89b1e);color:#271a0a;font:700 14px 'Noto Sans Georgian',sans-serif;cursor:pointer;box-shadow:0 4px 0 #76500b}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px;flex:0 0 auto}
+.btn{min-height:clamp(42px,6.5vh,50px);border:1px solid #d7aa42;border-radius:12px;background:linear-gradient(#fff1b0,#d89b1e);color:#271a0a;font:700 14px 'Noto Sans Georgian',sans-serif;cursor:pointer;box-shadow:0 4px 0 #76500b}
 .btn.secondary{background:linear-gradient(#293958,#141d31);border-color:#6f7892;color:#f7e8c1;box-shadow:0 4px 0 #090e1a}
 .btn:disabled{opacity:.4;cursor:not-allowed}
-.betbar{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.betbar{display:flex;flex:0 0 auto;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
 .betbar label{font-size:12px;color:#e9cf8d}.betbar input{width:100px;padding:10px;border:1px solid #9d7834;border-radius:9px;background:#111827;color:#fff0bd;font-size:16px;text-align:center}
-.note{text-align:center;color:#b8ad91;font-size:10px;line-height:1.6}
-@media(max-width:420px){.table{min-height:320px;gap:14px}.controls{gap:8px}.btn{font-size:12px;min-height:45px}.account strong{font-size:19px}}
+.note{text-align:center;flex:0 0 auto;color:#b8ad91;font-size:10px;line-height:1.6}
+@media(max-height:760px){.table{min-height:clamp(220px,39svh,300px)}.hand{gap:5px}.cards{min-height:58px}.card{height:clamp(68px,12svh,88px)}.app{gap:7px}.note{font-size:9px}}@media(max-width:600px){.app{max-width:100%}.table{min-height:clamp(260px,43svh,360px)}.hand.player-zone{border-radius:40%;padding:10px 12px}.controls{gap:8px}.btn{font-size:12px}.account strong{font-size:19px}}@media(max-width:420px){.table{gap:8px;padding:11px;border-width:3px}.cards{gap:6px}.card{width:clamp(46px,12vw,58px);height:76px}.betbar input{padding:8px}.note{font-size:9px}}
 </style>
 </head>
 <body>
@@ -54,7 +54,7 @@ body.menu-open{overflow:hidden}
 <section class="table">
  <div class="hand"><div class="hand-label"><span>დილერი</span><span class="total" id="dealerTotal"></span></div><div class="cards" id="dealerCards"></div></div>
  <div class="message" id="message">თამაშის დასაწყებად აირჩიე ფსონი.</div>
- <div class="hand"><div class="hand-label"><span>მოთამაშე</span><span class="total" id="playerTotal"></span></div><div class="cards" id="playerCards"></div></div>
+ <div class="hand player-zone"><div class="hand-label"><span>მოთამაშე</span><span class="total" id="playerTotal"></span></div><div class="cards" id="playerCards"></div></div>
 </section>
 <div class="betbar"><label for="bet">ფსონი AUC</label><input id="bet" type="number" min="2" max="500" step="2" value="10"></div>
 <div class="controls">
@@ -122,6 +122,8 @@ async function init(){
  const cfg=window.AUREON_SUPABASE_CONFIG||{};
  if(!window.supabase||!cfg.url||!cfg.anonKey){status('კონფიგურაცია ვერ ჩაიტვირთა');msg('AUREON კავშირი მიუწვდომელია.');return}
  const key='aureon_player_tab_id_v1';let id=sessionStorage.getItem(key);if(!id){id=crypto.randomUUID();sessionStorage.setItem(key,id)}
+ // If the game was opened in a new tab from the signed-in AUREON page, securely copy that tab's session into this tab's isolated sessionStorage.
+ try{if(!sessionStorage.getItem('aureon-player-auth-v1-'+id)&&window.opener&&!window.opener.closed){const parentId=window.opener.sessionStorage.getItem(key);if(parentId){const parentKey='aureon-player-auth-v1-'+parentId;const parentSession=window.opener.sessionStorage.getItem(parentKey);if(parentSession){id=parentId;sessionStorage.setItem(key,id);sessionStorage.setItem('aureon-player-auth-v1-'+id,parentSession);}}}}catch(e){console.warn('AUREON opener session transfer unavailable',e)}
  aureon=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+id,storage:window.sessionStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
  const {data:{session}}=await aureon.auth.getSession();
  if(!session?.user){status('შედი AUREON ანგარიშში');$('deal').disabled=true;msg('თამაშისთვის ჯერ შედი AUREON ანგარიშში.');return}
