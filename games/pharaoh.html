@@ -997,7 +997,7 @@
       else{Sound.winSmall();spawnParticles(10,'gold');}
       showWinBanner(totalWin);
     }
-    if(data.jackpot){bonusPending=true;updateUI();setTimeout(()=>triggerJackpotBonus(data.jackpot,roundId),900);}    else if(data.pyramidAvailable){bonusPending=true;updateUI();setTimeout(()=>openPyramidBonus(roundId),900);}
+    if(data.jackpot){bonusPending=true;updateUI();setTimeout(()=>triggerJackpotBonus(roundId),900);}    else if(data.pyramidAvailable){bonusPending=true;updateUI();setTimeout(()=>openPyramidBonus(roundId),900);}
     setTimeout(()=>{
       isSpinning=false;spinBtn.classList.remove('spinning');updateUI();
       if(autoplay&&!bonusPending)setTimeout(spin,800);
@@ -1005,7 +1005,7 @@
   }
 
 
-  function triggerJackpotBonus(bonus,roundId){
+  function triggerJackpotBonus(roundId){
     const modal=$('jackpot-modal'),cardsEl=$('bonus-cards'),resultEl=$('bonus-result');
     cardsEl.innerHTML='';resultEl.textContent='';
     const emblems={
@@ -1014,32 +1014,36 @@
       gold:{id:'gold',icon:'🥇',color:'#ffd700'},
       pharaoh:{id:'pharaoh',icon:'👑',color:'#c8102e'}
     };
-    const deck=(bonus.deck||[]).map(id=>emblems[id]);
-    const selected=[];let claiming=false;
+    let revealed=0,pending=false,complete=false;
     modal.classList.remove('hidden');Sound.jackpot();screenShake();spawnCoins(16);
-    deck.forEach((emblem,index)=>{
+    for(let index=0;index<12;index++){
       const card=document.createElement('div');card.className='bonus-card';
       card.innerHTML='<span class="back">🏺</span>';
       card.addEventListener('click',async()=>{
-        if(card.classList.contains('revealed')||claiming)return;
-        card.classList.add('revealed',emblem.id);
-        card.innerHTML=`<span style="font-size:28px;color:${emblem.color}">${emblem.icon}</span>`;
-        selected.push(index);Sound.cardFlip();
-        if(selected.length===3){
-          claiming=true;cardsEl.querySelectorAll('.bonus-card').forEach(x=>x.style.pointerEvents='none');
-          try{
-            const result=await invokeAureon({action:'claim_pharaoh_jackpot',roundId,selectedIndices:selected});
-            aureonBalance=Number(result.balance??aureonBalance);jackpotPools=result.jackpotPools||jackpotPools;updateUI();
+        if(card.classList.contains('revealed')||pending||complete)return;
+        pending=true;card.style.pointerEvents='none';
+        try{
+          const result=await invokeAureon({action:'reveal_pharaoh_jackpot_card',roundId,cardIndex:index});
+          const emblem=emblems[result.symbol];
+          if(!emblem)throw new Error('ჯეკპოტის ბარათის პასუხი არასწორია.');
+          card.classList.add('revealed',emblem.id);
+          card.innerHTML=`<span style="font-size:28px;color:${emblem.color}">${emblem.icon}</span>`;
+          revealed=Number(result.revealedCount||revealed+1);pending=false;Sound.cardFlip();
+          aureonBalance=Number(result.balance??aureonBalance);jackpotPools=result.jackpotPools||jackpotPools;updateUI();
+          if(result.complete){
+            complete=true;cardsEl.querySelectorAll('.bonus-card').forEach(x=>x.style.pointerEvents='none');
             if(result.awarded){
               resultEl.innerHTML=`<span style="color:${emblems[result.level]?.color||'#ffd700'}">🎉 ჯეკპოტი — +${Number(result.amount).toLocaleString('en-US')} AUC</span>`;
               spawnParticles(32,'gold');spawnCoins(28);screenShake();showToast(`ჯეკპოტი! +${result.amount} AUC`);Sound.winBig();
             }else{resultEl.textContent='ვერ იპოვე სამი ერთნაირი სიმბოლო — სცადე ხელახლა!';Sound.error();}
-          }catch(error){resultEl.textContent=error.message;Sound.error();}
-          setTimeout(()=>{modal.classList.add('hidden');resultEl.textContent='';bonusPending=false;updateUI();if(autoplay)setTimeout(spin,800);},2600);
+            setTimeout(()=>{modal.classList.add('hidden');resultEl.textContent='';bonusPending=false;updateUI();if(autoplay)setTimeout(spin,800);},2600);
+          }
+        }catch(error){
+          pending=false;card.style.pointerEvents='';showToast(error.message);Sound.error();
         }
       });
       cardsEl.appendChild(card);
-    });
+    }
   }
 
 
