@@ -215,7 +215,7 @@ async function rpc(method, params = []) {
   // Pass Sepolia explicitly with every request. The chain is already selected
   // in openModal; calling setDefaultChain again can trigger provider lookup
   // before the request is dispatched on some OKX Connect UI sessions.
-  return walletUi.request({ method, params }, SEPOLIA_CHAIN, { modals: ["before", "error"] });
+  return walletUi.request({ method, params }, SEPOLIA_CHAIN);
 }
 function padAddress(address) {
   if (!/^0x[a-fA-F0-9]{40}$/.test(address)) throw new Error("Invalid constructor or configuration address.");
