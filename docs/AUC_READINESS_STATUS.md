@@ -14,12 +14,12 @@ Last verified: 15 December 2026. This document separates implemented foundations
 - [Game Treasury exposure accounting and reallocation gate](./AUC_GAME_TREASURY_EXPOSURE_ACCOUNTING.md) defines the exact solvency buckets, eligibility equation, atomic liability handoff and required tests; the current Game segment has zero eligible surplus and no outbound method.
 - [Jackpot campaign accounting and reallocation gate](./AUC_JACKPOT_CAMPAIGN_ACCOUNTING_AND_REALLOCATION.md) defines per-campaign earmarks, unpaid-award reservations, the no-double-counting rule and the future eligible-surplus formula; the current Jackpot shell has no campaign ledger or payout, so eligible surplus remains zero.
 - [Company Treasury accounting and withdrawal gates](./AUC_COMPANY_TREASURY_ACCOUNTING_AND_WITHDRAWAL_GATES.md) defines finalized inflows, expense/withdrawal reservations, 24-hour cycle requirements and future surplus eligibility; the current Company shell has no ledger or withdrawal path, so eligible surplus remains zero.
-- [Player Protection liability accounting and solvency model](./AUC_PLAYER_PROTECTION_LIABILITY_ACCOUNTING.md) defines the canonical outstanding-liability convention, reserve solvency equation, atomic funding/claim lifecycle and reallocation gate; the current Player Protection segment has no liability ledger or claim function, so eligible surplus remains zero.
+- [Player Protection liability accounting and solvency model](./AUC_PLAYER_PROTECTION_LIABILITY_ACCOUNTING.md) documents the target solvency model. The current Player Protection contract now records Vault-funded claims, tracks aggregate unpaid liability, checks backing and pays each frozen wallet once; the full per-player liability/buffer and reallocation model remains incomplete, so eligible surplus remains zero.
 - OKX console reproducible dependency lockfile is now committed at `deployment-console/package-lock.json`; GitHub Actions generated it from the pinned manifest, then verified `npm ci`, console tests and production build in [lockfile workflow run #1](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49159822117).
 - The OKX console dependency tree pins `@stablelib/ed25519@2.1.0` to address the reported signature-malleability advisory; [lockfile/security workflow run](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49160075983) verified `npm ci`, all 8 console tests, production build and an npm audit with **0 known advisories**.
 
 - [Atomic Game Treasury → Vault → Player Protection funding interface](./AUC_ATOMIC_GAME_TO_PLAYER_PROTECTION_FUNDING.md) now has a partial contract implementation: `AureonTreasuryVault.fundPlayerSettlement` verifies a `RESULT_FINALIZED` round, moves the exact frozen payable from Game Treasury through the Vault into Player Protection, records a unique funded claim, and marks the source round funded atomically. The Player Protection contract can pay that claim once to its frozen wallet. This is a contract-level foundation only; production game settlement, deposit funding, withdrawal fee accounting, backend reconciliation and audit remain incomplete.
-- [Automatic player withdrawal implementation plan](./AUC_AUTOMATIC_PLAYER_WITHDRAWAL_IMPLEMENTATION_PLAN.md) defines the no-founder-approval policy, the dedicated atomic Game Treasury → Vault → Player Protection funding dependency, liability invariants and claim tests. Design only; no payout path is implemented.
+- [Automatic player withdrawal implementation plan](./AUC_AUTOMATIC_PLAYER_WITHDRAWAL_IMPLEMENTATION_PLAN.md) retains the no-founder-approval policy. A basic direct player claim and atomic finalized-game funding route now exist in contracts; production deposit integration, fee accounting, signer/relayer and backend reconciliation remain incomplete.
 - [Automatic player withdrawal authorization policy](./AUC_PLAYER_CLAIM_AUTHORIZATION.md) records that ordinary finalized and funded player claims must not require founder OKX approval or routine admin approval. The bounded claim signer and payout contract remain design-only and are not implemented.
 
 ## Implemented and automatically verified
@@ -39,7 +39,7 @@ Last verified: 15 December 2026. This document separates implemented foundations
 - Isolated OKX connection-only console. It requests only EVM Sepolia and does not sign or send transactions.
 
 Latest verified contract-foundation CI: [Run #85](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49245224345) — completed successfully on 14 December 2026; the allowance-based transferFrom bypass regression test passed along with the full contract suite, verifier checks and OKX console build.
-- A separate locked-shell ABI regression test was committed after run #85; it verifies that Player Protection exposes no claim, sweep or outbound entrypoint. That newer test has not yet been covered by a reported CI run.
+- The current Player Protection ABI intentionally exposes a restricted `claim(claimId)` function for the wallet frozen in a Vault-funded claim; it does not expose owner sweep or arbitrary recipient/amount controls.
 - Contract compilation and the complete Hardhat test suite passed.
 - Read-only verifier syntax and fail-closed checks passed.
 - Isolated OKX connection-console production build completed and its artifact was uploaded.
@@ -57,18 +57,18 @@ Latest verified contract-foundation CI: [Run #85](https://github.com/Zviad-Hub/a
 - Any bridge between DEMO_AUC and AUC.
 - Any Sepolia or Mainnet contract deployment.
 
-The four segment contracts are locked-balance shells. Do not send other ERC-20 tokens or native ETH to them; they have no recovery function. The allowance-based transferFrom bypass regression test passed in CI #85.
+Jackpot Treasury and Company Treasury remain locked-balance shells without campaign/revenue ledgers or outbound payout functions. Game Treasury and Player Protection have limited round-principal and funded-claim paths, but are not production-ready. Do not send unrelated ERC-20 tokens or native ETH to any segment; no general recovery function exists. The allowance-based transferFrom bypass regression test passed in CI #85.
 
 ## Open founder/business decisions — do not guess or hardcode
 
 1. Exact one-time budget for each of the four segments. Automated fixture values are examples only.
-2. Exact 7% incoming / 7% winnings accounting bases, order of calculation, 93% player allocation, and whether the jackpot contribution is carved from the company share.
-3. Exact separate 1% withdrawal-fee basis and handling; it is not guaranteed to equal network gas cost.
+2. Implement the founder-approved 7% company share on incoming funds and winnings, with the 93% player distribution cap; define the exact event bases, calculation order, rounding and immutable formula version in code and tests. The 1% jackpot contribution is carved from the company share and must be tracked separately.
+3. Implement the separately approved 1% withdrawal fee as its own accounting category, distinct from the 7% company share; define the fee recipient/accounting destination and failed/returned-withdrawal treatment before enabling it.
 4. Player Protection funding target derived from actual withdrawable liabilities plus a stress-tested buffer.
 5. Detailed custody, key rotation and recovery controls for the isolated automatic player-claim signer; ordinary withdrawals must not require founder or routine admin approval.
 6. Verifiable game/jackpot randomness provider, four-tier prize schedule, combination rules and game-math specification.
 7. Operational pause authority and founder-authorized recovery procedures; proposed 24-hour recovery delay remains unapproved. Independent technical review is advisory and does not add wallet signers.
-8. Reallocation eligibility accounting for Game exposure, Player Protection liabilities/buffer, Jackpot campaign earmarks and Company obligations; cross-segment reallocation implementation and independent review. Company formula bases, 24-hour epoch anchor and withdrawal policy remain open; see the Company Treasury accounting specification.
+8. Reallocation eligibility accounting for Game exposure, Player Protection liabilities/buffer, Jackpot campaign earmarks and Company obligations; cross-segment reallocation implementation and independent review. The continuous 24-hour accounting cycle is approved; its UTC anchor, event cut-off and reconciliation implementation must be fixed and tested.
 
 ## Remaining technical gates before even a Sepolia deployment
 
