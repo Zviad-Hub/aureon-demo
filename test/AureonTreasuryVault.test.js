@@ -442,7 +442,7 @@ it("uses two-step ownership transfer and keeps the pending owner powerless until
 
 
   it("atomically funds a finalized payout claim and clears the controller obligation", async function () {
-    const { personal, game, protection, vault, token } = await setup();
+    const { personal, game, protection, jackpot, company, vault, token } = await setup();
     const Controller = await ethers.getContractFactory("MockAureonStakeTermsController");
     const controller = await Controller.deploy(await game.getAddress(), await vault.getAddress());
     await controller.waitForDeployment();
@@ -475,10 +475,15 @@ it("uses two-step ownership transfer and keeps the pending owner powerless until
         rulesVersion
       );
 
+    const companyGross = (payout * 700n) / 10_000n;
+    const jackpotContribution = (companyGross * 100n) / 10_000n;
+    const playerNet = payout - companyGross;
     expect(await token.balanceOf(await game.getAddress())).to.equal(parse("40"));
-    expect(await token.balanceOf(await protection.getAddress())).to.equal(payout);
+    expect(await token.balanceOf(await protection.getAddress())).to.equal(playerNet);
+    expect(await token.balanceOf(await company.getAddress())).to.equal(companyGross - jackpotContribution);
+    expect(await token.balanceOf(await jackpot.getAddress())).to.equal(jackpotContribution);
     expect((await controller.settlementTerms(roundId)).status).to.equal(6);
-    expect(await protection.totalUnpaidLiability()).to.equal(payout);
+    expect(await protection.totalUnpaidLiability()).to.equal(playerNet);
 
     const claimId = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(
       ["address", "bytes32"], [await vault.getAddress(), roundId]
@@ -486,13 +491,13 @@ it("uses two-step ownership transfer and keeps the pending owner powerless until
     const claim = await protection.claims(claimId);
     expect(claim.playerRef).to.equal(playerRef);
     expect(claim.boundWallet).to.equal(personal.address);
-    expect(claim.grossFunded).to.equal(payout);
+    expect(claim.grossFunded).to.equal(playerNet);
     expect(claim.rulesVersion).to.equal(rulesVersion);
 
     await expect(vault.fundPlayerSettlement(roundId))
       .to.be.revertedWithCustomError(vault, "InvalidSettlementTerms");
-    expect(await token.balanceOf(await protection.getAddress())).to.equal(payout);
-    expect(await protection.totalUnpaidLiability()).to.equal(payout);
+    expect(await token.balanceOf(await protection.getAddress())).to.equal(playerNet);
+    expect(await protection.totalUnpaidLiability()).to.equal(playerNet);
   });
 
   it("reverts the entire settlement when Game Treasury has only protected player principal", async function () {
