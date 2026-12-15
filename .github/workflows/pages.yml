@@ -30,7 +30,13 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: deployment-console/package-lock.json
-      - name: Test and build isolated OKX connection console
+      - name: Compile contracts and export reviewed deployment artifacts
+        run: |
+          npm install --no-audit --no-fund
+          npx hardhat compile
+          npm run export:deployment-artifacts
+          rm -rf node_modules
+      - name: Test and build isolated OKX deployment console
         working-directory: deployment-console
         run: |
           npm ci --no-audit --no-fund
