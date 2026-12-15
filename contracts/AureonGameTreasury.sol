@@ -39,7 +39,8 @@ contract AureonGameTreasury is AureonSegmentBase {
         HELD,
         ALLOCATED,
         REFUNDABLE,
-        REFUNDED
+        REFUNDED,
+        LOSS_ALLOCATED
     }
 
     struct Principal {
@@ -55,6 +56,8 @@ contract AureonGameTreasury is AureonSegmentBase {
     uint256 public totalAllocatedPrincipal;
     uint256 public totalRefundablePrincipal;
     uint256 public totalRefundedPrincipal;
+    uint256 public totalGameFundLossAllocations;
+    uint256 public totalCompanyLossAllocations;
 
     error StakeControllerAlreadyConfigured();
     error InvalidStakeController();
@@ -66,8 +69,17 @@ contract AureonGameTreasury is AureonSegmentBase {
     error OnlyConfiguredVault();
     error InsufficientFreeLiquidity(uint256 available, uint256 required);
     error UnexpectedSettlementTokenDelta();
+    error InvalidLossFinalization();
+    error PrincipalAlreadyDisposed();
 
     event StakeControllerConfigured(address indexed controller);
+    event LosingPrincipalAllocated(
+        bytes32 indexed roundId,
+        bytes32 indexed playerRef,
+        uint256 stakeAmount,
+        uint256 gameFundAmount,
+        uint256 companyAmount
+    );
     /// @notice Total principal liability that must remain backed by Game Treasury token balance.
     /// @dev Includes every non-refunded state, including future ALLOCATED and REFUNDABLE transitions.
     function protectedPrincipalLiability() public view returns (uint256) {
@@ -161,6 +173,67 @@ contract AureonGameTreasury is AureonSegmentBase {
             treasuryAfter > treasuryBefore || treasuryBefore - treasuryAfter != exactAmount ||
             vaultAfter < vaultBefore || vaultAfter - vaultBefore != exactAmount
         ) revert UnexpectedSettlementTokenDelta();
+    }
+
+    /// @notice Allocates a finalized losing stake: 93% remains as Game Treasury liquidity and 7% goes to the Vault for the fixed Company Treasury.
+    /// @dev Only the configured Vault may call. The controller must report LOSS_FINALIZED (status 4),
+    ///      the frozen principal must still be HELD, and all accounting/token movement is atomic.
+    function settleLosingPrincipal(bytes32 roundId)
+        external
+        returns (uint256 stakeAmount, uint256 gameFundAmount, uint256 companyAmount)
+    {
+        if (!vaultConfigured || msg.sender != vault) revert OnlyConfiguredVault();
+        if (!tokenConfigured || address(stakeController) == address(0) || roundId == bytes32(0)) {
+            revert InvalidLossFinalization();
+        }
+
+        Principal storage principal = roundPrincipal[roundId];
+        if (principal.state != PrincipalState.HELD) revert PrincipalAlreadyDisposed();
+
+        (
+            bytes32 playerRef,
+            address playerWallet,
+            uint256 payableAmount,
+            bytes32 rulesVersion,
+            uint8 status
+        ) = stakeController.getSettlementTerms(roundId);
+
+        // Controller LOSS_FINALIZED is enum value 4. A losing round has no player payable.
+        if (
+            playerRef != principal.playerRef || playerWallet != principal.playerWallet ||
+            payableAmount != 0 || rulesVersion == bytes32(0) || status != 4
+        ) revert InvalidLossFinalization();
+
+        stakeAmount = principal.amount;
+        uint256 protectedBefore = protectedPrincipalLiability();
+        uint256 balanceBefore = token.balanceOf(address(this));
+        if (balanceBefore < protectedBefore) {
+            revert InsufficientPrincipalBacking(balanceBefore, protectedBefore);
+        }
+
+        // Integer arithmetic: company receives floor(7%); the exact remainder stays in Game Treasury.
+        companyAmount = (stakeAmount * 700) / 10_000;
+        gameFundAmount = stakeAmount - companyAmount;
+
+        principal.state = PrincipalState.LOSS_ALLOCATED;
+        totalHeldPrincipal -= stakeAmount;
+        totalGameFundLossAllocations += gameFundAmount;
+        totalCompanyLossAllocations += companyAmount;
+
+        uint256 vaultBefore = token.balanceOf(vault);
+        if (companyAmount != 0) {
+            token.safeTransfer(vault, companyAmount);
+            uint256 balanceAfter = token.balanceOf(address(this));
+            uint256 vaultAfter = token.balanceOf(vault);
+            if (
+                balanceAfter > balanceBefore || balanceBefore - balanceAfter != companyAmount ||
+                vaultAfter < vaultBefore || vaultAfter - vaultBefore != companyAmount
+            ) revert UnexpectedSettlementTokenDelta();
+        }
+
+        emit LosingPrincipalAllocated(
+            roundId, principal.playerRef, stakeAmount, gameFundAmount, companyAmount
+        );
     }
 
     /// @notice Records exact principal after the Vault has forwarded the matching AUC in this transaction.
