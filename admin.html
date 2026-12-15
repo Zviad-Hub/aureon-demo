@@ -111,7 +111,7 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
  </section>
  <section class="panel" id="adminTools" hidden>
   <p id="adminIdentity"></p>
-  <nav class="admin-nav"><a href="#overview">Overview</a><a href="#analytics">Analytics</a><a href="#withdrawals">Withdrawals</a><a href="#activity">Activity</a><a href="#system">System checks</a></nav>
+  <nav class="admin-nav"><a href="#overview">Overview</a><a href="#players">მომხმარებლები</a><a href="#games">ბოლო თამაშები</a><a href="#analytics">Analytics</a><a href="#withdrawals">Withdrawals</a><a href="#activity">Activity</a><a href="#system">System checks</a></nav>
   <section class="panel" id="overview">
    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
     <h2 style="margin:0">AUREON — Control Center</h2>
@@ -126,6 +126,14 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
     <div class="chart-card"><div class="chart-title">ფინანსური მიმოხილვა · AUC (DEMO)</div><div class="donut-wrap"><div class="donut" id="financeDonut"><div class="donut-center"><strong id="financeTotal">0</strong>AUC</div></div><div class="donut-legend" id="financeLegend">ფსონები: —<br>მოგებები: —</div></div></div>
    </div>
    <div class="result" id="dashboardResult" role="status">მონაცემების ჩასატვირთად დააჭირე „განახლება“.</div>
+  </section>
+  <section class="panel" id="players">
+   <h2>მომხმარებლები</h2><p>რეგისტრირებული მოთამაშეები და მათი მიმდინარე AUC ბალანსები.</p>
+   <div id="playerCount" class="activity-count">იტვირთება…</div><div id="playerList" class="result">მომხმარებლები ჯერ არ ჩატვირთულა.</div>
+  </section>
+  <section class="panel" id="games">
+   <h2>ბოლო ნათამაშები</h2><p>ბოლო დასრულებული და მიმდინარე თამაშები ყველა მომხმარებლის მიხედვით.</p>
+   <div id="gameCount" class="activity-count">იტვირთება…</div><div id="gameList" class="result">თამაშების ისტორია ჯერ არ ჩატვირთულა.</div>
   </section>
   <section class="panel" id="withdrawals">
    <h2>გატანის მოთხოვნები</h2>
@@ -284,6 +292,12 @@ table td{padding:9px 6px;border-top:1px solid rgba(86,129,177,.15)}
     ['თამაშის მოძრაობები',s.totalGameMovements]
    ];
    $('dashboardStats').innerHTML=cards.map(([label,value])=>'<div class="result"><div>'+esc(label)+'</div><strong style="display:block;color:var(--gold);font-size:22px;margin-top:5px">'+fmt(value)+'</strong></div>').join('');
+   const players=data.players||[];
+   $('playerCount').textContent='მომხმარებელი: '+players.length;
+   $('playerList').innerHTML=players.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th align="left">მომხმარებელი</th><th align="right">სულ AUC</th><th align="right">FREE SPIN</th><th align="right">გატანადი</th><th align="left">ბოლო შესვლა</th></tr></thead><tbody>'+players.map(p=>'<tr><td><strong>'+esc(p.username||'მოთამაშე')+'</strong><div class="activity-sub">'+esc(p.email||'')+'</div><div class="activity-sub">'+esc(String(p.user_id||''))+'</div></td><td align="right">'+fmt(p.balance)+'</td><td align="right">'+fmt(p.free_spin_balance)+'</td><td align="right">'+fmt(p.withdrawable_balance)+'</td><td>'+esc(p.last_sign_in_at?new Date(p.last_sign_in_at).toLocaleString():'ჯერ არ შესულა')+'</td></tr>').join('')+'</tbody></table></div>':'მომხმარებლები ვერ მოიძებნა.';
+   const games=data.recentGames||[];
+   $('gameCount').textContent='ნაჩვენებია ბოლო '+games.length+' თამაში';
+   $('gameList').innerHTML=games.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th align="left">დრო</th><th align="left">თამაში</th><th align="left">მომხმარებელი</th><th align="right">ფსონი</th><th align="right">მოგება</th><th>სტატუსი</th></tr></thead><tbody>'+games.map(g=>'<tr><td>'+esc(new Date(g.created_at).toLocaleString())+'</td><td>'+esc(g.game||'თამაში')+'</td><td>'+esc(g.user_email||g.user_id||'')+'</td><td align="right">'+fmt(g.stake)+'</td><td align="right">'+fmt(g.payout)+'</td><td>'+esc(g.status==='active'?'მიმდინარე':g.status==='finished'?'დასრულებული':g.status)+'</td></tr>').join('')+'</tbody></table></div>':'თამაშების ჩანაწერები ჯერ არ არის.';
    const requests=data.withdrawals||[];
     $('withdrawalList').innerHTML=requests.length?'<div class="withdrawal-table-wrap"><table class="withdrawal-table"><thead><tr><th>თარიღი</th><th>მოთამაშე</th><th>ტიპი</th><th style="text-align:right">მოთხოვნა</th><th style="text-align:right">სუფთა</th><th>სტატუსი</th><th>საფულე</th><th>მართვა</th></tr></thead><tbody>'+requests.map(r=>'<tr><td class="withdrawal-date">'+esc(new Date(r.created_at).toLocaleString())+'</td><td><div class="withdrawal-email">'+esc(r.user_email||r.user_id)+'</div></td><td class="withdrawal-type">'+esc(r.request_type==='game_winnings'?'თამაშის წმინდა მოგება':'დეპოზიტის დაბრუნება')+'</td><td class="withdrawal-amount">'+fmt(r.credits_requested)+' AUC</td><td class="withdrawal-amount">'+fmt(r.credits_net)+' AUC</td><td><span class="withdrawal-status '+esc(r.status)+'">'+esc(r.status)+'</span></td><td class="withdrawal-wallet">'+esc(r.wallet_address)+'</td><td>'+(r.status==='pending'?'<div class="withdrawal-actions"><button type="button" data-withdrawal-action="approved" data-request-id="'+esc(r.id)+'">დამტკიცება</button><button type="button" class="secondary" data-withdrawal-action="rejected" data-request-id="'+esc(r.id)+'">უარყოფა</button></div>':'<div class="withdrawal-audit"><strong>'+(r.status==='approved'?'ავტომატურად დამტკიცდა':r.status==='paid'?'გადახდილია':r.status==='rejected'?'უარყოფილია':r.status==='cancelled'?'გაუქმებულია':'დამუშავებულია')+'</strong><details class="withdrawal-audit-details"><summary>დეტალები</summary><div>'+esc(r.processed_at?new Date(r.processed_at).toLocaleString():'დრო მიუწვდომელია')+'<br>ადმინისტრატორი: '+esc(r.processed_by_email||r.processed_by||'მიუწვდომელია')+(r.admin_note?'<span class="withdrawal-audit-note">შენიშვნა: '+esc(r.admin_note)+'</span>':'')+'</div></details></div>')+'</td></tr>').join('')+'</tbody></table></div>':'მოთხოვნები ჯერ არ არის.';
    const activity=data.recentActivity||[];
