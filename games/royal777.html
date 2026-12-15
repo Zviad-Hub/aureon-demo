@@ -87,7 +87,7 @@ const COLS=['#ff4d4d','#4dd2ff','#7dff6b','#ffb13d','#d77bff','#ffe14d','#ff7bb8
 const BETS=[5,10,20,25,50,100,250,500,1000];
 const r2=n=>Math.round(n*100)/100,f=n=>r2(n).toFixed(2);
 let bi=0,busy=false,auto=false,fs=0,mute=false,timer=null;
-const BETS=[5,10,20,25,50,100,250,500,1000];
+
 let aureon=null,currentUser=null,authReady=false,balance=0,lastBet=5;
 function setAuthStatus(t,ok=false){$('authStatus').textContent=t;$('loginLink').hidden=ok;}
 async function loadAureonState(){
