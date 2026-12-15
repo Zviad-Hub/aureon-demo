@@ -256,20 +256,28 @@ describe("AUREON real-controller settlement end-to-end", function () {
     const lossRound = await controller.getRound(lossRoundId);
     expect(lossRound.status).to.equal(4); // LOSS_FINALIZED
     expect(lossRound.payableAmount).to.equal(0);
-    expect((await game.roundPrincipal(lossRoundId)).state).to.equal(1); // HELD
+    expect((await game.roundPrincipal(lossRoundId)).state).to.equal(1); // HELD before loss allocation
     expect(await game.totalHeldPrincipal()).to.equal(stake * 3n);
     expect(await game.protectedPrincipalLiability()).to.equal(stake * 3n);
     expect(await game.availableGameLiquidity()).to.equal(parse("65"));
-    expect(await token.balanceOf(await game.getAddress())).to.equal(
-      (await game.protectedPrincipalLiability()) + (await game.availableGameLiquidity())
-    );
-    const gameBalanceBeforeLossSettlement = await token.balanceOf(await game.getAddress());
     const protectionBalanceBeforeLossSettlement = await token.balanceOf(await protection.getAddress());
     await expect(vault.connect(outsider).fundPlayerSettlement(lossRoundId))
       .to.be.revertedWithCustomError(vault, "InvalidSettlementTerms");
-    expect(await token.balanceOf(await game.getAddress())).to.equal(gameBalanceBeforeLossSettlement);
+
+    // The finalized 10 AUC losing stake is split atomically: 9.3 AUC remains
+    // in Game Treasury and 0.7 AUC is forwarded to the fixed Company Treasury.
+    await vault.connect(outsider).allocateLosingRound(lossRoundId);
+    expect((await game.roundPrincipal(lossRoundId)).state).to.equal(5); // LOSS_ALLOCATED
+    expect(await game.totalHeldPrincipal()).to.equal(stake * 2n);
+    expect(await game.protectedPrincipalLiability()).to.equal(stake * 2n);
+    expect(await game.totalGameFundLossAllocations()).to.equal(parse("9.3"));
+    expect(await game.totalCompanyLossAllocations()).to.equal(parse("0.7"));
+    expect(await token.balanceOf(await game.getAddress())).to.equal(parse("94.3"));
+    expect(await game.availableGameLiquidity()).to.equal(parse("74.3"));
+    expect(await token.balanceOf(await company.getAddress())).to.equal(parse("0.7"));
     expect(await token.balanceOf(await protection.getAddress())).to.equal(protectionBalanceBeforeLossSettlement);
     expect(await protection.totalUnpaidLiability()).to.equal(0);
-    expect(await game.totalHeldPrincipal()).to.equal(stake * 3n);
+    await expect(vault.connect(outsider).allocateLosingRound(lossRoundId))
+      .to.be.revertedWithCustomError(game, "PrincipalAlreadyDisposed");
   });
 });
