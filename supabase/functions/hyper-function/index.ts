@@ -655,36 +655,34 @@ Deno.serve(async (req: Request) => {
         winningLines: savedOutcome.winningLines || [],
         winAmount: Number(settled.win_amount || 0),
         balance: Number(settled.balance || 0),
-        jackpot: savedOutcome.jackpot || null,
+        jackpot: !!savedOutcome.jackpot,
         pyramidAvailable: !!savedOutcome.pyramid,
         jackpotPools,
         replayed: settled.replayed === true,
       });
     }
 
-    if (action === "claim_pharaoh_jackpot") {
+    if (action === "reveal_pharaoh_jackpot_card") {
       const roundId = body?.roundId;
-      const selectedIndices = body?.selectedIndices;
+      const cardIndex = Number(body?.cardIndex);
       if (typeof roundId !== "string" ||
           !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(roundId) ||
-          !Array.isArray(selectedIndices) || selectedIndices.length !== 3 ||
-          selectedIndices.some((n: unknown) => !Number.isInteger(n) || (n as number) < 0 || (n as number) > 11) ||
-          new Set(selectedIndices).size !== 3) {
-        return json({ error: "ჯეკპოტის არჩევანი არასწორია." }, 400);
+          !Number.isInteger(cardIndex) || cardIndex < 0 || cardIndex > 11) {
+        return json({ error: "ჯეკპოტის ბარათის არჩევანი არასწორია." }, 400);
       }
-      const { data: claim, error: claimError } = await admin.rpc("claim_aureon_pharaoh_jackpot", {
+      const { data: reveal, error: revealError } = await admin.rpc("reveal_aureon_pharaoh_jackpot_card", {
         p_user_id: userId,
         p_round_id: roundId,
-        p_selected_indices: selectedIndices,
+        p_card_index: cardIndex,
       });
-      if (claimError || !claim) {
-        console.error("PHARAOH jackpot claim:", claimError);
-        return json({ error: "ჯეკპოტის ჯილდო ვერ ჩაირიცხა." }, 400);
+      if (revealError || !reveal) {
+        console.error("PHARAOH jackpot reveal:", revealError);
+        return json({ error: "ჯეკპოტის ბარათი ვერ გაიხსნა." }, 400);
       }
       let jackpotPools: Record<string, number> = {};
       try { jackpotPools = await readPharaohJackpotPools(); }
       catch (poolError) { console.error("PHARAOH jackpot pools:", poolError); }
-      return json({ ok: true, ...claim, jackpotPools });
+      return json({ ok: true, ...reveal, jackpotPools });
     }
 
     if (action === "claim_pharaoh_pyramid") {
