@@ -27,12 +27,6 @@ test("every console source file remains connection-only with no signing or trans
   assert.match(source, /\.openModal\(/);
 });
 
-test("OKX initialization supplies the documented lower-camel-case dappMetaData option", () => {
-  assert.match(source, /dappMetaData:\s*\{/);
-  assert.match(source, /name:\s*"AUREON Deployment Console"/);
-  assert.doesNotMatch(source, /DAppMetaData\s*:/);
-});
-
 test("connect control stays disabled until the OKX SDK initializes", () => {
   assert.match(source, /connectBtn\.disabled = true;/);
   assert.match(source, /else connectBtn\.disabled = false;/);
@@ -46,4 +40,9 @@ test("founder wallet configuration is rendered as text, not interpolated HTML", 
 test("read-only OKX connection can be tested before a founder address is configured", () => {
   assert.match(source, /address-read-only/);
   assert.doesNotMatch(source, /if \(!\/^0x\[a-fA-F0-9\]\{40\}\$\/.test\(FOUNDER_ADDRESS\)\)/);
+});
+
+test("OKX SDK metadata uses the documented lower-camel-case option", () => {
+  assert.match(source, /dappMetaData:\s*\{\s*name:\s*"AUREON Deployment Console"/);
+  assert.doesNotMatch(source, /DAppMetaData:/);
 });
