@@ -63,7 +63,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media (prefers-reduced-motion:reduce){.logo,.spin:not(:disabled),.fs,.frame::before,.frame::after{animation:none}}
 .accountbar{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid #b98220;border-radius:12px;background:linear-gradient(110deg,#2b0b16,#171018);box-shadow:0 4px 16px #0007}.accountbar small{display:block;color:#d9b36a;font-size:10px}.accountbar b{font-size:20px;color:#fff1b0;font-variant-numeric:tabular-nums}.accountstatus{font-size:10px;color:#d9b36a;text-align:right;max-width:46%}.accountbar a{font-size:10px;color:#fff1b0}
 /* AUREON shared hamburger navigation */
-.menu-toggle{position:relative;justify-self:end;z-index:10001;width:44px;height:44px;min-width:44px;min-height:44px;border:1px solid #8d7045;border-radius:12px;background:linear-gradient(145deg,#1b2b43,#101827);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 0 18px #d6ad5520;cursor:pointer}
+.menu-toggle{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));justify-self:end;z-index:10001;width:44px;height:44px;min-width:44px;min-height:44px;border:1px solid #8d7045;border-radius:12px;background:linear-gradient(145deg,#1b2b43,#101827);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 0 18px #d6ad5520;cursor:pointer}
 .menu-toggle span{display:block;width:19px;height:2px;border-radius:2px;background:#f2d58e;transition:transform .2s,opacity .2s}
 .menu-overlay{position:fixed;inset:0;z-index:10000;overflow:hidden}
 .menu-overlay[hidden]{display:none}
