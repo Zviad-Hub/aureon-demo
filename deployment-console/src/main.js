@@ -1,5 +1,6 @@
 import { OKXUniversalConnectUI } from "@okxconnect/ui";
 import { inspectWalletSession, SEPOLIA_CHAIN, FOUNDER_ADDRESS } from "./wallet-session.js";
+import { AUC_DEPLOYMENT_PLAN } from "./deployment-plan.js";
 import "./style.css";
 const app = document.querySelector("#app");
 
@@ -21,6 +22,18 @@ app.innerHTML = `
       </div>
       <p class="notice">Connection only. No funds move. Never enter a recovery phrase or private key here.</p>
     </section>
+    <section class="panel plan-panel" aria-labelledby="plan-title">
+      <div class="tag">DEPLOYMENT BLUEPRINT · READ ONLY</div>
+      <h2 id="plan-title">AUC foundation sequence</h2>
+      <p class="intro">This is the reviewed deployment order. This console currently verifies wallet connection only; it does not deploy contracts or request signatures.</p>
+      <div class="detail"><span>Network</span><strong id="plan-network"></strong></div>
+      <div class="detail"><span>Fixed supply</span><strong id="plan-supply"></strong></div>
+      <div class="detail"><span>Personal allocation</span><strong id="plan-personal"></strong></div>
+      <div class="detail"><span>Locked Vault reserve</span><strong id="plan-reserve"></strong></div>
+      <ol id="deployment-order" class="deployment-order"></ol>
+      <div class="notice-block"><strong>Initial reserve lock</strong><ul id="reserve-policy"></ul></div>
+      <p class="notice">Next gate: verify the founder address in OKX, review exact contract bytecode and constructor arguments, and complete a read-only Sepolia preflight. No transaction is authorized by connecting the wallet.</p>
+    </section>
     <footer>Separate development tool · Does not affect the live AUREON game</footer>
   </main>`;
 
@@ -29,7 +42,16 @@ const walletEl = document.querySelector("#wallet");
 const connectBtn = document.querySelector("#connect");
 const disconnectBtn = document.querySelector("#disconnect");
 const expectedWalletEl = document.querySelector("#expected-wallet");
+document.querySelector("#plan-network").textContent = AUC_DEPLOYMENT_PLAN.network.name + " · Chain ID " + AUC_DEPLOYMENT_PLAN.network.chainId;
+document.querySelector("#plan-supply").textContent = AUC_DEPLOYMENT_PLAN.token.totalSupply + " AUC · " + AUC_DEPLOYMENT_PLAN.token.decimals + " decimals";
+document.querySelector("#plan-personal").textContent = AUC_DEPLOYMENT_PLAN.token.personalAllocation + " AUC";
+document.querySelector("#plan-reserve").textContent = AUC_DEPLOYMENT_PLAN.token.lockedVaultReserve + " AUC";
+const orderList = document.querySelector("#deployment-order");
+AUC_DEPLOYMENT_PLAN.deploymentOrder.forEach((name) => { const item = document.createElement("li"); item.textContent = name; orderList.append(item); });
+const reserveList = document.querySelector("#reserve-policy");
+AUC_DEPLOYMENT_PLAN.initialReservePolicy.forEach((rule) => { const item = document.createElement("li"); item.textContent = rule; reserveList.append(item); });
 expectedWalletEl.textContent = FOUNDER_ADDRESS || "Not configured — separate personal wallet required";
+// Keep the button disabled until the SDK has initialized successfully.
 connectBtn.disabled = true;
 
 function setStatus(message, kind = "") {
@@ -73,9 +95,7 @@ function renderSession(session) {
 async function init() {
   try {
     walletUi = await OKXUniversalConnectUI.init({
-      dappMetaData: {
-        name: "AUREON Deployment Console"
-      },
+      dappMetaData: { name: "AUREON Deployment Console" },
       actionsConfiguration: { modals: ["before", "error"] },
       language: "en_US",
       restoreConnection: true

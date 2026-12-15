@@ -9,6 +9,9 @@ on:
       - "test/**"
       - "hardhat.config.js"
       - "package.json"
+      - "scripts/**"
+      - "deployment-console/**"
+      - ".env.example"
       - ".github/workflows/contracts.yml"
   pull_request:
     paths:
@@ -16,10 +19,12 @@ on:
       - "test/**"
       - "hardhat.config.js"
       - "package.json"
+      - "deployment-console/**"
       - ".github/workflows/contracts.yml"
 
 jobs:
   hardhat:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -30,7 +35,30 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Syntax-check read-only deployment verifier
+        run: node --check scripts/verify-sepolia.js
+      - name: Verify deployment checker fails closed without addresses
+        run: |
+          if node scripts/verify-sepolia.js; then
+            echo "Verifier unexpectedly passed without deployment configuration"
+            exit 1
+          else
+            echo "PASS: verifier refuses to run without explicit public deployment addresses"
+          fi
       - name: Compile contracts
         run: npx hardhat compile
       - name: Run contract tests
         run: npx hardhat test
+      - name: Rehearse six-contract deployment on local Hardhat only
+        run: npm run deploy:local-rehearsal
+      - name: Build isolated OKX deployment console
+        run: |
+          npm --prefix deployment-console install --no-audit --no-fund
+          npm --prefix deployment-console test
+          npm --prefix deployment-console run build
+      - name: Upload connection console build
+        uses: actions/upload-artifact@v4
+        with:
+          name: aureon-okx-connection-console
+          path: deployment-console/dist/
+          if-no-files-found: error

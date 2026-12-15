@@ -1,9 +1,16 @@
 # AUC Tokenomics — Working Draft
 
-Status: **PROPOSAL ONLY — all numbers require founder approval**
+Status: **SUPPLY DIRECTION APPROVED; GAME ECONOMICS AND DISTRIBUTION RULES STILL REQUIRE FORMALIZATION**
 
-## Purpose
-AUC is intended to support useful activity across the AUREON ecosystem, rather than exist only as a game score. Candidate utility areas:
+## Approved supply direction
+- Maximum and one-time total supply: 100,000,000 AUC.
+- Personal allocation: 100,000 AUC to the founder's OKX wallet.
+- Treasury allocation: 99,900,000 AUC to the AUREON Treasury Vault.
+- No further minting function.
+- Initial deployment target: Sepolia testnet only. Testnet AUC has no promised monetary value.
+
+## Intended utility areas (not guarantees)
+Candidate utility areas:
 - access to eligible AUREON digital services and features;
 - optional in-platform payments where lawful and technically appropriate;
 - rewards for defined ecosystem contributions, under transparent rules;
@@ -12,36 +19,37 @@ AUC is intended to support useful activity across the AUREON ecosystem, rather t
 
 No utility, return, price, liquidity or exchange listing is guaranteed.
 
-## Supply policy
-Preferred design direction: a **fixed, capped supply** established once at deployment, with no discretionary unlimited minting.
+## Treasury segments
+Each segment must have a separate balance and accounting trail:
+- Game Treasury.
+- Player Protection Reserve.
+- Jackpot Treasury.
+- Company Treasury.
+- Network/Gas Reserve (native network asset, not AUC).
 
-The exact total supply is intentionally **TBD**. Unit count is a design choice and does not itself determine economic value. We should decide supply only after utility, distribution, demand assumptions and legal review are documented.
+The first four may hold AUC in separate contracts. Ethereum gas is paid in the network's native asset (Sepolia ETH on testnet), not AUC. The Gas Reserve must therefore be accounted for separately. The Vault requires a one-time immutable budget for each of the four AUC segments before it can release funds. The combined budgets cannot exceed the Vault's AUC balance; any unallocated remainder stays locked. Exact amounts remain undecided and must not be guessed.
 
-## Illustrative allocation framework (not approved)
-| Allocation bucket | Draft share | Guardrail |
-|---|---:|---|
-| Ecosystem development and user utility | 35% | Released against published programs and budgets |
-| Community growth and rewards | 20% | Transparent eligibility; anti-sybil controls |
-| Treasury / long-term operations | 15% | Multi-signature custody and public reporting |
-| Liquidity provisioning | 10% | Only after legal, market and risk review |
-| Core contributors | 10% | Long vesting and cliff; no immediate unlock |
-| Partnerships and integrations | 5% | Milestone-based agreements |
-| Contingency reserve | 5% | Multi-signature approval and public disclosure |
-| **Total** | **100%** | Draft only |
+## Game economics — not yet safe to encode
+The founder previously agreed to a 7% company share from incoming stakes and a 7% share from winnings, with 93% player allocation. A further 1% of the company's 7% was discussed as a jackpot contribution. Before implementation, the exact calculation base, order of operations, whether jackpot is carved out of the 7% or another pool, treatment of refunds/void rounds, and rounding must be reconciled in a formal paytable and accounting specification.
 
-## Suggested vesting principles
-- Team/contributor allocation: proposed 12-month cliff followed by 36-month linear vesting.
-- Treasury and ecosystem allocation: released only under published budgets/milestones.
-- Community rewards: capped programs, published eligibility and claim windows.
-- No undisclosed insider allocation or retroactive discretionary minting.
+The 1% withdrawal fee was discussed as separate from the company share. It must be defined precisely and must not be represented as a guaranteed network gas cost.
 
-## Required economic model before launch
+## Player Protection
+- The reserve must cover confirmed withdrawable player liabilities.
+- Any additional buffer must be chosen after stress modelling, not guessed.
+- Player Protection funds must not fund company expenses, jackpots, or general game operations.
+- New wagers must be blocked if the game cannot safely cover its maximum potential payout and existing liabilities.
+
+## Welcome credits and jackpots
+- The proposed 500 welcome credits are non-withdrawable off-chain DEMO_AUC/play credits, not real AUC.
+- Any winnings that become withdrawable require a separately funded and legally reviewed mechanism.
+- Jackpot tiers, odds, symbol combinations, caps, funding and payout rules require a verifiable game-math specification and independent RNG review.
+- Admin review may verify eligibility and payout conditions but must not select or alter the winner.
+
+## Required model before any real-value launch
 1. Define each utility and why users need AUC.
-2. Estimate realistic user activity and token velocity.
-3. Set fees, sinks and rewards without promising profit.
-4. Model circulating supply, unlocks and treasury runway.
-5. Stress-test low adoption, high volatility and liquidity loss.
-6. Publish allocation wallet addresses and vesting contracts after review.
-
-## Decisions still open
-Total supply, allocation percentages, vesting details, utility priority, fee policy, governance, chain and launch date. The illustrative percentages above must not be encoded into a production contract until approved.
+2. Model circulating supply, unlocks, treasury runway and expected token velocity.
+3. Define fees, sinks and rewards without promising profit.
+4. Stress-test low adoption, high volatility and liquidity loss.
+5. Publish allocation wallet addresses and any vesting contracts after review.
+6. Obtain legal, regulatory and independent security review.

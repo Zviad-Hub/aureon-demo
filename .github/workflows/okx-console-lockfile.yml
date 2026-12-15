@@ -1,0 +1,61 @@
+name: Generate OKX Console Lockfile
+
+on:
+  push:
+    branches: [token/auc-sepolia-foundation]
+    paths:
+      - ".github/workflows/okx-console-lockfile.yml"
+      - "deployment-console/package.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  lockfile:
+    name: Generate and verify reproducible OKX console dependencies
+    if: github.ref == 'refs/heads/token/auc-sepolia-foundation'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out AUC foundation branch
+        uses: actions/checkout@v4
+        with:
+          ref: token/auc-sepolia-foundation
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Generate lockfile from pinned manifest
+        working-directory: deployment-console
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Verify clean reproducible install
+        working-directory: deployment-console
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Report dependency security advisories
+        working-directory: deployment-console
+        run: |
+          npm audit --json > audit-report.json || true
+          node --input-type=commonjs -e 'const a=require("./audit-report.json"); const v=a.metadata?.vulnerabilities ?? {}; console.log("npm audit summary:", JSON.stringify(v)); for (const [name, item] of Object.entries(a.vulnerabilities ?? {})) console.log(JSON.stringify({name, severity:item.severity, direct:item.isDirect, fix:item.fixAvailable, advisories:item.via.filter(x=>typeof x==="object").map(x=>({title:x.title,url:x.url,range:x.range}))}));'
+
+      - name: Run console tests and production build
+        working-directory: deployment-console
+        run: |
+          npm test
+          npm run build
+
+      - name: Commit generated lockfile to foundation branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add deployment-console/package-lock.json
+          if git diff --cached --quiet; then
+            echo "Lockfile is already up to date."
+          else
+            git commit -m "build: add reproducible OKX console lockfile"
+            git push origin HEAD:token/auc-sepolia-foundation
+          fi

@@ -2,7 +2,7 @@ export const SEPOLIA_CHAIN = "eip155:11155111";
 
 // Never default the real founder allocation/owner to the old shared DEMO treasury.
 // Supply the founder's separately confirmed personal wallet at build time.
-export const FOUNDER_ADDRESS = (import.meta.env?.VITE_AUC_FOUNDER_WALLET || "").trim();
+export const FOUNDER_ADDRESS = (import.meta.env?.VITE_AUC_FOUNDER_WALLET || "0x0ddb3f8f38c4313e87bdf18df2dd65b69e1336fc").trim();
 
 export function inspectWalletSession(session, expectedAddress = FOUNDER_ADDRESS) {
   const namespace = session?.namespaces?.eip155;
