@@ -48,12 +48,12 @@ button:disabled{opacity:.4;cursor:not-allowed}
 </head>
 <body>
 <div class="app">
-  <div class="status" id="st"></div>
+  <div class="status" id="st">AUREON-ის ანგარიშს ვამოწმებ…</div>
   <div class="board" id="bd"></div>
   <div class="row bet">
-    <div class="off">ბალანსი <b id="bal">—</b></div>
-    <button id="bm" disabled>−</button><b id="bv">გამორთულია</b><button id="bp" disabled>+</button>
-    
+    <div class="off">AUC <b id="bal">—</b></div>
+    <button id="bm">−</button><b id="bv">1</b><button id="bp">+</button>
+    <button id="top">+100</button>
   </div>
   <div class="row act">
     <button id="start">▶ დაწყება</button>
@@ -63,13 +63,13 @@ button:disabled{opacity:.4;cursor:not-allowed}
   </div>
   <div class="row" id="dlg" style="display:none">
     <div class="off" id="dlgm"></div>
-    <button id="se">↑ სე ×3</button>
+    <button id="se" style="display:none">↑ სე ×3</button>
     <button id="yes">✔ მოგყვები</button>
     <button id="no">✖ უარი (წააგებ)</button>
   </div>
   <div class="row ctl">
     <div class="dice" id="dc"></div>
-    <button id="roll">🎲 გააგორე</button>
+    <button id="roll" disabled>🎲 გააგორე</button>
   </div>
 </div>
 <script src="../supabase-config.js"></script>
@@ -78,12 +78,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 (function(){
 'use strict';
 const P=1,C=-1;
-let pts=Array(24).fill(0),bar={1:0,'-1':0},off={1:0,'-1':0};
-let turn=P,dice=[],selected=null,started=false,over=false,busy=false,rolling=false;
-let sessionId=null,version=0,lastPoint=null,lastTap=0;
 const $=id=>document.getElementById(id);
-const idx=(p,d)=>p===P?d-1:24-d;
-const count=(p,d)=>pts[idx(p,d)]*p;
 const cfg=window.AUREON_SUPABASE_CONFIG||{};
 const tabKey='aureon_player_tab_id_v1';
 let tabId=sessionStorage.getItem(tabKey);
@@ -91,6 +86,13 @@ if(!tabId){tabId=crypto.randomUUID();sessionStorage.setItem(tabKey,tabId);}
 const client=(window.supabase&&cfg.url&&cfg.anonKey)
  ? window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+tabId,storage:sessionStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}})
  : null;
+
+let pts=Array(24).fill(0),bar={1:0,'-1':0},off={1:0,'-1':0};
+let turn=P,dice=[],started=false,over=false,busy=false,rolling=false;
+let sessionId=null,version=0,balance=0,bet=1,stake=0,payout=0;
+let cubeMultiplier=1,cubeOwner=0,pendingBy=null,pendingMultiplier=null;
+let selected=null,lastPoint=null,lastTap=0;
+
 function msg(t){$('st').textContent=t;}
 async function api(action,payload={}){
  if(!client)throw new Error('AUREON-ის სერვერთან კავშირი ვერ შეიქმნა.');
@@ -100,146 +102,226 @@ async function api(action,payload={}){
  return data;
 }
 function applyServer(data){
- sessionId=data.sessionId;version=data.version;
- const s=data.state;
- pts=s.pts;bar=s.bar;off=s.off;turn=s.turn;dice=s.dice||[];
- over=!!s.over;started=true;selected=null;rolling=false;render();
+ if(data.sessionId)sessionId=data.sessionId;
+ if(Number.isInteger(data.version))version=data.version;
+ if(data.state){
+  const s=data.state;
+  pts=s.pts;bar=s.bar;off=s.off;turn=s.turn;dice=s.dice||[];
+  over=!!s.over;started=true;selected=null;
+  cubeMultiplier=Number(s.cubeMultiplier||1);cubeOwner=Number(s.cubeOwner||0);
+  pendingBy=s.pendingBy??null;pendingMultiplier=s.pendingMultiplier??null;
+ }
+ if(Number.isFinite(Number(data.balance)))balance=Number(data.balance);
+ if(Number.isFinite(Number(data.stake)))stake=Number(data.stake);
+ if(Number.isFinite(Number(data.payout)))payout=Number(data.payout);
+ rolling=false;
+ render();
 }
-function moves(p){
+function idx(p,d){return p===P?d-1:24-d;}
+function count(p,d){return pts[idx(p,d)]*p;}
+function allHome(p){
+ if(bar[p])return false;
+ for(let d=1;d<=24;d++)if(count(p,d)>0&&((p===P&&d>6)||(p===C&&d<19)))return false;
+ return true;
+}
+function farthest(p){
+ let f=0;
+ for(let d=1;d<=24;d++)if(count(p,d)>0)f=p===P?Math.max(f,d):Math.max(f,25-d);
+ return f;
+}
+function legalFrom(from){
  const out=[];
- const home=p=>{if(bar[p])return false;for(let d=1;d<=24;d++){const v=count(p,d);if((p===P&&d>6&&v>0)||(p===C&&d<19&&v>0))return false;}return true;};
- const farthest=p=>{let f=0;for(let d=1;d<=24;d++)if(count(p,d)>0)f=p===P?Math.max(f,d):Math.max(f,25-d);return f;};
- const sources=bar[p]?[25]:Array.from({length:24},(_,i)=>i+1).filter(d=>count(p,d)>0);
- for(const from of sources)for(const die of [...new Set(dice)]){
-  const to=from===25?(p===P?25-die:die):(p===P?from-die:from+die);
-  if(to>=1&&to<=24){const v=pts[idx(p,to)];if(v*p>=-1)out.push({from,to,die});continue;}
-  if(bar[p])continue;
-  const inHome=p===P?from>=1&&from<=6:from>=19&&from<=24;if(!inHome)continue;
-  const exact=p===P?from===die:25-from===die,overshoot=p===P?from<die:25-from<die;
-  if(exact||(overshoot&&from===farthest(p)))out.push({from,to:0,die});
+ if(turn!==P||!dice.length)return out;
+ const sourceList=bar[P]?[25]:Array.from({length:24},(_,i)=>i+1).filter(d=>count(P,d)>0);
+ if(!sourceList.includes(from))return out;
+ for(const die of [...new Set(dice)]){
+  const to=from===25?25-die:from-die;
+  if(to>=1&&to<=24){
+   if(pts[idx(P,to)]*P>=-1&&!out.some(m=>m.to===to))out.push({from,to,die});
+   continue;
+  }
+  if(from===25||!allHome(P))continue;
+  const exact=from===die,overshoot=from<die;
+  if((exact||(overshoot&&from===farthest(P)))&&!out.some(m=>m.to===0))out.push({from,to:0,die});
  }
  return out;
 }
-function legalFrom(from){return moves(P).filter(m=>m.from===from);}
-function drawDie(v,used=false){
- const pip={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]}[v]||[];
- let h='';for(let i=1;i<=9;i++)h+=pip.includes(i)?'<i class="pip"></i>':'<i></i>';
- return '<div class="die'+(used?' used':'')+'">'+h+'</div>';
+function sources(){
+ const list=bar[P]?[25]:Array.from({length:24},(_,i)=>i+1).filter(d=>count(P,d)>0);
+ return list.filter(d=>legalFrom(d).length);
+}
+const PIPS={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
+function dieHTML(v,used=false){
+ let h='';for(let i=1;i<=9;i++)h+=PIPS[v].includes(i)?'<i class="pip"></i>':'<i></i>';
+ return '<div class="die'+(used?' used':'')+(v===1?' one':'')+'">'+h+'</div>';
 }
 function checkerHTML(p,n,can){
  const cls=p===P?'W':'B',shown=Math.min(n,5);let h='';
- for(let k=0;k<shown;k++)h+='<div class="ck '+cls+(k===shown-1&&can?' can':'')+'">'+(k===shown-1&&n>5?n:'')+'</div>';
+ for(let k=0;k<shown;k++){
+  const last=k===shown-1;
+  h+='<div class="ck '+cls+(last&&can?' can':'')+'">'+(last&&n>5?n:'')+'</div>';
+ }
  return h;
 }
 function render(){
- const bd=$('bd'),myTurn=started&&turn===P&&dice.length>0&&!over;
- const src=myTurn?(bar[P]?[25]:Array.from({length:24},(_,i)=>i+1).filter(d=>count(P,d)>0)).filter(d=>legalFrom(d).length):[];
- const tg=myTurn&&selected!==null?legalFrom(selected):[];
- const order=[];for(let n=13;n<=18;n++)order.push([n,'top']);for(let n=19;n<=24;n++)order.push([n,'top']);for(let n=12;n>=7;n--)order.push([n,'bot']);for(let n=6;n>=1;n--)order.push([n,'bot']);
+ const bd=$('bd'),myTurn=started&&turn===P&&dice.length>0&&!over&&!busy;
+ const src=myTurn?sources():[];
+ const targets=myTurn&&selected!==null?legalFrom(selected):[];
+ const order=[];
+ for(let n=13;n<=18;n++)order.push([n,'top']);
+ for(let n=19;n<=24;n++)order.push([n,'top']);
+ for(let n=12;n>=7;n--)order.push([n,'bot']);
+ for(let n=6;n>=1;n--)order.push([n,'bot']);
  let h='';
  order.forEach(([n,pos])=>{
   const v=pts[n-1],p=v>0?P:C;
   const col=pos==='top'?(n<=18?n-12:n-11):(n>=7?13-n:14-n);
-  const can=src.includes(n);
-  h+='<div class="pt '+(n%2?'a':'b')+' '+pos+(tg.some(x=>x.to===n)?' tgt':'')+(selected===n?' sel':'')+'" style="grid-column:'+col+'" data-n="'+n+'"><div class="tri"></div>'+(v?checkerHTML(p,Math.abs(v),can):'')+'</div>';
+  h+='<div class="pt '+(n%2?'a':'b')+' '+pos+(targets.some(m=>m.to===n)?' tgt':'')+(selected===n?' sel':'')+'" style="grid-column:'+col+'" data-n="'+n+'"><div class="tri"></div>'+(v?checkerHTML(p,Math.abs(v),src.includes(n)): '')+'</div>';
  });
  h+='<div class="mid" id="mid"><div class="box">'+checkerHTML(C,bar[C]||0,false)+'</div><div class="box">'+checkerHTML(P,bar[P]||0,myTurn&&bar[P]>0)+'</div></div>';
  bd.innerHTML=h;
  bd.querySelectorAll('.pt').forEach(el=>el.addEventListener('click',()=>clickPoint(+el.dataset.n)));
- $('mid').addEventListener('click',()=>{if(myTurn&&bar[P]>0){selected=25;render();}});
- const pips=[...dice];$('dc').innerHTML=pips.map(v=>drawDie(v)).join('');
- bd.classList.toggle('offok',tg.some(m=>m.to===0));
- $('roll').disabled=busy||!started||over||turn!==P||dice.length>0;
- $('start').disabled=busy||started&&!over;
- $('new').disabled=busy||!over&&!started;
- $('dbl').disabled=true;
- $('bm').disabled=true;$('bp').disabled=true;
- $('bal').textContent='—';$('bv').textContent='გამორთულია';
- $('cube').textContent='×1';
- $('dlg').style.display='none';
+ $('mid').addEventListener('click',()=>{
+  if(myTurn&&bar[P]>0){selected=25;render();}
+ });
+ $('dc').innerHTML=dice.map(v=>dieHTML(v)).join('');
+ bd.classList.toggle('offok',targets.some(m=>m.to===0));
+ $('bal').textContent=balance.toLocaleString('en-US');
+ $('bv').textContent=String(bet);
+ $('bm').disabled=started&&!over||busy||bet<=1;
+ $('bp').disabled=started&&!over||busy||bet>=100;
+ $('top').disabled=started&&!over||busy||balance<1;
+ $('start').disabled=busy||started&&!over||balance<bet;
+ $('new').disabled=busy||(!over&&!started);
+ $('roll').disabled=busy||!started||over||turn!==P||dice.length>0||pendingBy!==null;
+ $('cube').textContent='×'+cubeMultiplier+(cubeOwner?(cubeOwner===P?' · შენ':' · კომპ.'):'');
+ $('dbl').textContent=cubeMultiplier===1?'დაუ ×2':'სე ×3';
+ $('dbl').disabled=busy||!started||over||turn!==P||dice.length>0||pendingBy!==null||cubeMultiplier>=3||(cubeOwner!==0&&cubeOwner!==P);
+ const ask=pendingBy===C;
+ $('dlg').style.display=ask?'flex':'none';
+ if(ask){
+  $('dlgm').textContent='კომპიუტერი გთავაზობს '+(pendingMultiplier===3?'სეს':'დაუს')+' — ფსონი ×'+pendingMultiplier;
+  $('yes').disabled=busy;
+  $('no').disabled=busy;
+  $('se').style.display=pendingMultiplier===2&&cubeMultiplier===1?'':'none';
+  $('se').disabled=busy;
+ }
 }
-async function start(){
- if(busy)return;
- busy=true;render();msg('AUREON-ის ანგარიშს ვამოწმებ…');
+async function loadBalance(){
  try{
   const {data,error}=await client.auth.getSession();
-  if(error||!data?.session)throw new Error('თამაშისთვის ჯერ შედი AUREON-ის ანგარიშში.');
-  const result=await api('nardi_start');applyServer(result);
-  msg('თამაში დაიწყო — შენი სვლაა. გააგორე კამათელი.');
+  if(error||!data?.session){msg('შედი AUREON-ის ანგარიშში თამაშის დასაწყებად.');return;}
+  const d=await api('nardi_balance');
+  balance=Number(d.balance||0);render();
+  msg('აირჩიე AUC ფსონი და დააჭირე „დაწყება“.');
+ }catch(e){msg(e.message||'AUREON-ის ბალანსი ვერ ჩაიტვირთა.');}
+}
+async function start(){
+ if(busy||started&&!over)return;
+ if(!client){msg('AUREON-ის სერვერთან კავშირი ვერ შეიქმნა.');return;}
+ if(balance<bet){msg('არასაკმარისი AUC ბალანსი.');return;}
+ busy=true;render();msg('AUREON-ის ფსონი მოწმდება…');
+ try{
+  const d=await api('nardi_start',{stake:bet});
+  applyServer(d);msg('თამაში დაიწყო — შენი სვლაა. გააგორე კამათელი.');
  }catch(e){msg(e.message||'თამაშის დაწყება ვერ მოხერხდა.');}
  finally{busy=false;render();}
 }
 async function runAI(){
- if(busy||over||turn!==C)return;
- busy=true;render();msg('კომპიუტერი ფიქრობს…');
+ if(busy||over||turn!==C&&pendingBy!==P)return;
+ busy=true;render();msg(pendingBy===P?'კომპიუტერი პასუხობს…':'კომპიუტერი ფიქრობს…');
  try{
-  await new Promise(r=>setTimeout(r,260));
-  const result=await api('nardi_ai',{sessionId});applyServer(result);
-  if(over)msg(result.state.winner===P?'🎉 გაიმარჯვე!':'კომპიუტერმა მოიგო.');
-  else msg('შენი სვლაა — გააგორე კამათელი.');
+  await new Promise(r=>setTimeout(r,280));
+  const d=await api('nardi_ai',{sessionId});applyServer(d);
+  if(pendingBy===C)msg('კომპიუტერი გთავაზობს ფსონის გაზრდას.');
+  else if(over)msg(d.state.winner===P?'🎉 გაიმარჯვე! მოგება ჩაირიცხა AUREON-ის ანგარიშზე.':'კომპიუტერმა მოიგო.');
+  else if(turn===P)msg('შენი სვლაა — გააგორე კამათელი.');
+  else msg('კომპიუტერის სვლაა…');
  }catch(e){msg(e.message||'კომპიუტერის სვლა ვერ შესრულდა.');}
  finally{busy=false;render();}
 }
 async function roll(){
- if(busy||!started||over||turn!==P||dice.length)return;
+ if(busy||!started||over||turn!==P||dice.length||pendingBy!==null)return;
  busy=true;rolling=true;render();msg('კამათელი იგორება…');
- let countAnim=0;
+ let n=0;
  const timer=setInterval(()=>{
-  $('dc').innerHTML=drawDie(1+Math.floor(Math.random()*6))+drawDie(1+Math.floor(Math.random()*6));
-  if(++countAnim>=6){
+  $('dc').innerHTML=dieHTML(1+Math.floor(Math.random()*6))+dieHTML(1+Math.floor(Math.random()*6));
+  if(++n>=6){
    clearInterval(timer);
    (async()=>{
     try{
-     const result=await api('nardi_roll',{sessionId});applyServer(result);
-     if(over){msg(result.state.winner===P?'🎉 გაიმარჯვე!':'კომპიუტერმა მოიგო.');}
+     const d=await api('nardi_roll',{sessionId});applyServer(d);
+     if(over)msg(d.state.winner===P?'🎉 გაიმარჯვე!':'კომპიუტერმა მოიგო.');
      else if(turn===C){msg('სვლა არ გაქვს — კომპიუტერის ჯერია.');busy=false;await runAI();}
-     else if(!moves(P).length){msg('სვლა არ გაქვს.');}
+     else if(!sources().length){msg('სვლა არ გაქვს.');}
      else msg('შენი სვლაა — აირჩიე ქვა.');
     }catch(e){rolling=false;msg(e.message||'კამათლის გაგორება ვერ მოხერხდა.');}
-    finally{busy=false;render();}
+    finally{busy=false;rolling=false;render();}
    })();
   }
- },95);
+ },100);
 }
 async function sendMove(m){
  if(busy)return;
- busy=true;render();msg('სვლა მოწმდება სერვერზე…');
+ busy=true;render();msg('სვლა მოწმდება AUREON-ის სერვერზე…');
  try{
-  const result=await api('nardi_move',{sessionId,from:m.from,to:m.to,die:m.die});applyServer(result);
-  if(over)msg(result.state.winner===P?'🎉 გაიმარჯვე! ყველა ქვა გაიტანე.':'კომპიუტერმა მოიგო.');
-  else if(turn===C){msg('კომპიუტერის სვლაა…');busy=false;await runAI();}
+  const d=await api('nardi_move',{sessionId,from:m.from,to:m.to,die:m.die});applyServer(d);
+  if(over)msg(d.state.winner===P?'🎉 გაიმარჯვე! მოგება ჩაირიცხა AUREON-ის ანგარიშზე.':'კომპიუტერმა მოიგო.');
+  else if(turn===C){busy=false;await runAI();}
   else msg('აირჩიე შემდეგი ქვა.');
  }catch(e){msg(e.message||'სვლა ვერ შესრულდა.');}
  finally{busy=false;render();}
 }
 function clickPoint(n){
  if(busy||turn!==P||!dice.length||over)return;
- const available=legalFrom(n),now=Date.now();
- if(selected===n&&lastPoint===n&&now-lastTap<430){
-  lastPoint=null;lastTap=0;
-  if(available.length){sendMove(available[0]);return;}
+ const options=legalFrom(n),now=Date.now();
+ if(lastPoint===n&&now-lastTap<430&&options.length){
+  lastPoint=null;lastTap=0;sendMove(options[0]);return;
  }
  lastPoint=n;lastTap=now;
- if(selected===null){if(available.length){selected=n;render();}return;}
+ if(selected===null){if(options.length){selected=n;render();}return;}
  const chosen=legalFrom(selected).find(m=>m.to===n);
  if(chosen){sendMove(chosen);return;}
- if(available.length)selected=n;else selected=null;
+ if(options.length)selected=n;else selected=null;
  render();
+}
+async function offerDouble(){
+ if(busy)return;
+ busy=true;render();msg('დაუს შეთავაზება იგზავნება…');
+ try{
+  const d=await api('nardi_offer_double',{sessionId});applyServer(d);busy=false;await runAI();
+ }catch(e){msg(e.message||'ფსონის გაზრდა ვერ მოხერხდა.');}
+ finally{busy=false;render();}
+}
+async function respondDouble(accept){
+ if(busy)return;
+ busy=true;render();msg(accept?'დაუს მიღება…':'დაუს უარყოფა…');
+ try{
+  const d=await api('nardi_respond_double',{sessionId,accept});applyServer(d);
+  if(over)msg(d.state.winner===P?'🎉 გაიმარჯვე!':'კომპიუტერმა მოიგო.');
+  else {busy=false;await runAI();}
+ }catch(e){msg(e.message||'პასუხი ვერ შესრულდა.');}
+ finally{busy=false;render();}
+}
+async function counterSe(){
+ if(busy)return;
+ busy=true;render();msg('სე შეთავაზება იგზავნება…');
+ try{
+  const d=await api('nardi_counter_se',{sessionId});applyServer(d);busy=false;await runAI();
+ }catch(e){msg(e.message||'სე ვერ შესრულდა.');}
+ finally{busy=false;render();}
 }
 $('roll').addEventListener('click',roll);
 $('start').addEventListener('click',start);
 $('new').addEventListener('click',()=>{if(over||!started)start();});
-$('dbl').addEventListener('click',()=>msg('ფსონების სისტემა ჯერ არ არის ჩართული.'));
-$('bal').parentElement.addEventListener('click',()=>{if(busy||selected===null||turn!==P||!dice.length)return;const m=legalFrom(selected).find(x=>x.to===0);if(m)sendMove(m);});
-$('bm').addEventListener('click',()=>{});
-$('bp').addEventListener('click',()=>{});
-initBoard();
-function initBoard(){
- pts=Array(24).fill(0);pts[23]=2;pts[12]=5;pts[7]=3;pts[5]=5;pts[0]=-2;pts[11]=-5;pts[16]=-3;pts[18]=-5;
- bar={1:0,'-1':0};off={1:0,'-1':0};dice=[];render();
- msg('შედი AUREON-ის ანგარიშში და დააჭირე „დაწყება“.');
-}
+$('bm').addEventListener('click',()=>{if(!started||over){bet=Math.max(1,Math.floor(bet/2));render();}});
+$('bp').addEventListener('click',()=>{if(!started||over){bet=Math.min(100,bet*2);render();}});
+$('top').addEventListener('click',()=>{if(!started||over){bet=Math.max(1,Math.min(100,balance));render();}});
+$('dbl').addEventListener('click',offerDouble);
+$('yes').addEventListener('click',()=>respondDouble(true));
+$('no').addEventListener('click',()=>respondDouble(false));
+$('se').addEventListener('click',counterSe);
+loadBalance();
 })();
 </script>
 </body>
-</html>
