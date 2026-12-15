@@ -45,13 +45,14 @@ describe("AureonGameTreasury principal ledger", function () {
       await vault.getAddress()
     );
     await game.configureStakeController(await controller.getAddress());
+    await vault.configureStakeIngress(await controller.getAddress());
 
     const vaultAddress = await vault.getAddress();
     await network.provider.send("hardhat_setBalance", [vaultAddress, "0x1000000000000000000"]);
     await network.provider.send("hardhat_impersonateAccount", [vaultAddress]);
     const vaultSigner = await ethers.getSigner(vaultAddress);
 
-    return { owner, player, outsider, game, protection, vault, token, controller, vaultSigner };
+    return { owner, player, outsider, game, protection, jackpot, company, vault, token, controller, vaultSigner };
   }
 
   it("records one immutable principal only from the configured Vault and only for an OPEN round", async function () {
