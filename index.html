@@ -674,7 +674,7 @@ body.game-view .worlds{display:grid}
  </div>
  <div class="home-section-head">
   <div><div class="home-kicker">CHOOSE YOUR WORLD</div><h2>თამაშების კატეგორიები</h2></div>
-  <div class="home-count" id="homeCount">1 თამაში ხელმისაწვდომია</div>
+  <div class="home-count" id="homeCount">3 თამაში ხელმისაწვდომია</div>
  </div>
  <nav class="home-categories" aria-label="თამაშების კატეგორიები">
   <button class="home-category active" type="button" data-home-filter="all" aria-pressed="true"><span>✧</span> ყველა თამაში</button>
@@ -697,6 +697,10 @@ body.game-view .worlds{display:grid}
   <article class="home-card" data-cats="slots new" data-search="royal 777 royal777 slot სლოტი ხილი">
    <div class="home-card-art art-egt"><span class="art-label">AUREON SLOT · TEST</span><span class="art-main">🎰</span><span class="art-side">7</span><span class="art-base">ROYAL 777</span></div>
    <div class="home-card-info"><div class="home-card-meta"><span class="home-live-dot"></span> TEST · NO REAL PAYMENTS</div><h3>ROYAL 777</h3><p>5×3 სლოტი · 10 მოგების ხაზი · სატესტო რეჟიმი</p><a class="home-play" href="./games/royal777.html">თამაშის დაწყება <span>→</span></a></div>
+  </article>
+  <article class="home-card" data-cats="slots new" data-search="aureon pharaoh egyptian slot ფარაონი ეგვიპტური სლოტი">
+   <div class="home-card-art art-egt"><span class="art-label">AUREON ORIGINAL · TEST</span><span class="art-main">𓂀</span><span class="art-side">👑</span><span class="art-base">PHARAOH</span></div>
+   <div class="home-card-info"><div class="home-card-meta"><span class="home-live-dot"></span> TEST · NO REAL PAYMENTS</div><h3>AUREON PHARAOH</h3><p>5×3 სლოტი · 25 მოგების ხაზი · ეგვიპტური სამყარო</p><a class="home-play" href="./games/pharaoh.html">თამაშის დაწყება <span>→</span></a></div>
   </article>
   <article class="home-card" data-cats="egt slots" data-search="egt games slots egt სლოტები">
    <div class="home-card-art art-egt"><span class="art-label">GAME PROVIDER</span><span class="art-main egt-word">EGT</span><span class="art-side">♛</span><span class="art-base">SLOTS COLLECTION</span></div>
@@ -1912,7 +1916,7 @@ loadGameState();renderGrid(randomGrid());update();if(portalOpen)$('portalChoice'
   cards.forEach(card=>{
    const cats=(card.dataset.cats||'').split(/\s+/);
    const match=(active==='all'||cats.includes(active))&&(!q||((card.dataset.search||'')+' '+card.innerText).toLocaleLowerCase().includes(q));
-   card.hidden=!match;if(match){visible++;if(card.querySelector('[data-launch-game]'))ready++;}
+   card.hidden=!match;if(match){visible++;if(card.querySelector('[data-launch-game], a.home-play[href]'))ready++;}
   });
   if(empty)empty.hidden=visible!==0;
   if(title)title.textContent=labels[active]||labels.all;
