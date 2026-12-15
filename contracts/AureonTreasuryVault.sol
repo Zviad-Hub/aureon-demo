@@ -585,7 +585,7 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
 
         // Reuse the same exact-delta company/jackpot router used for finalized losing rounds.
         address company = segmentRecipient[Segment.COMPANY];
-        _forwardLossCompanyAmount(company, companyGross, vaultBefore + playerNet);
+        _forwardLossCompanyAmount(company, companyGross, vaultBefore);
     }
 
     /// @notice Remaining amount that may still be requested for a single segment.
