@@ -54,21 +54,20 @@ A database balance, admin edit or UI event alone is not sufficient proof of fina
 
 Company Treasury must not count a Vault budget release as earned company revenue. It is a funding movement, not a revenue event. The reporting layer must distinguish initial allocations, finalized operating revenue, expenses, withdrawals and cross-segment reallocation.
 
-## 4. Revenue formula — intentionally unresolved
+## 4. Revenue formula — partial contract implementation
 
-The following founder-discussed economics must remain configuration-free until a single formal accounting formula is approved:
+The following contract paths now implement the founder-approved 7% / 93% split using exact integer AUC base units:
 
-- 7% of incoming player activity;
-- 7% of winnings;
-- 93% player distribution;
-- a 1% jackpot contribution carved from the company share; the current contract branch now routes 1% of the company allocation from finalized losing rounds to Jackpot Treasury, but incoming-fund and winnings allocation paths remain unimplemented;
-- a separate 1% withdrawal fee.
+- **Finalized losing stake:** 7% of the frozen stake principal is company gross allocation; the remaining 93% stays in Game Treasury as free game liquidity after the principal liability is released.
+- **Finalized winning payable:** the adapter's frozen `payableAmount` is treated as the gross winnings amount; 7% is company gross allocation and 93% is funded as the player's claim in Player Protection.
+- **Jackpot carve-out:** 1% of each company gross allocation is routed to Jackpot Treasury; the remaining 99% goes to Company Treasury. This is 1% of the 7% company share, not 1% of the gross stake or winnings.
+- All transfers are atomic and check exact token balance deltas. Settlement is marked funded against the full gross payable amount, while the player's protected claim is the 93% net amount.
 
-The implementation specification must define the exact base for every percentage, including whether “incoming” means deposits, accepted stakes or settled stakes, and whether “winnings” means gross awards or net profit. It must define calculation order, interaction with the 93% player allocation, jackpot carve-out, void/refund treatment, bonuses, promotional credits, failed deposits, rounding, dust and corrections.
+**Not yet implemented:** a distinct player wallet top-up/deposit contract path and its 7% incoming-funds rule. The existing stake-ingress function transfers the full stake into Game Treasury and records it as protected principal; it must not be skimmed at ingress before the round result is finalized. The separate 1% withdrawal fee is also not implemented in the AUC contracts and must remain a distinct accounting category, not Company Treasury revenue or assumed exact gas reimbursement.
 
-The separate withdrawal fee must remain a distinct ledger category. It must not be silently treated as Company Treasury revenue, jackpot funding or exact network-gas reimbursement. Actual network fees may vary and must be reported separately from any fixed fee charged to a user.
+The winning rule above explicitly uses the finalized adapter payable as the gross winnings base (not net profit). Loss and win calculations floor the 7% company amount to integer base units; the exact remainder stays with the player/Game Treasury respectively. The jackpot amount is then floored from the company allocation, and the remaining company amount goes to Company Treasury.
 
-No contract, backend function or UI may infer or hardcode these percentages while the bases and ordering remain unresolved.
+Void/refund treatment, bonuses and promotional credits, failed deposits, dust accumulation, corrections and the exact incoming top-up base still require a versioned policy and tests before live use.
 
 ## 5. 24-hour accounting periods
 
