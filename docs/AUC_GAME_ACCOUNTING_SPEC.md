@@ -1,6 +1,6 @@
 # AUREON Game Accounting — Formula Boundaries and Reconciliation Specification
 
-Status: **WORKING DESIGN — PERCENTAGES ARE NOT IMPLEMENTED; FINAL ECONOMIC BASES REQUIRE FOUNDER APPROVAL**
+Status: **FOUNDER-APPROVED LOSS ALLOCATION RULE IMPLEMENTED IN THE SEPOLIA PREPARATION BRANCH; OTHER FEE BASES REMAIN UNAPPROVED**
 
 ## 1. Objective
 
@@ -47,12 +47,12 @@ Never use floating-point arithmetic for token amounts. Store integer base units 
 
 ## 5. Distinguish the economic bases
 
-The previously discussed 7% values must not be treated as one ambiguous “7% fee.” The approved direction was to charge a 7% company share in relation to incoming stakes/deposits and a 7% company share in relation to winnings, with a 93% player allocation also discussed. Before coding, the founder must approve the precise base and order for each item.
+The founder-approved rule in this version applies only to an individually finalized losing game round: 7% of that round's accepted stake is allocated to the fixed Company Treasury segment and the remaining 93% stays in Game Treasury as operating/player-payout liquidity. This is not a 93% RTP or a promise that 93% of wagers will be returned to players. It does not authorize a 7% deduction from deposits, winning-round payouts, or player withdrawals. Those bases remain unapproved and must not be inferred from this rule.
 
 The specification must separately define:
 
 ### A. Incoming funds / accepted stake
-Choose and document whether the 7% base is:
+For deposits and accepted stakes outside a finalized losing round, no 7% company allocation is currently approved. The losing-round rule uses the frozen gross stake recorded for that round, not a separate deposit amount. For any future deposit/stake charge, choose and document whether the base is:
 - gross deposit received;
 - net deposit after a separately defined payment/network charge;
 - accepted stake for a game round;
@@ -61,7 +61,7 @@ Choose and document whether the 7% base is:
 A deposit and a wager are not the same event. A deposited balance may be wagered more than once; charging the same “incoming” percentage on both deposit and every stake would create materially different economics. Do not conflate them.
 
 ### B. Winnings
-Choose and document whether the 7% base is:
+For winning rounds, no additional 7% deduction is currently approved. Any future winnings rule must define whether its base is:
 - gross prize amount before any deduction;
 - net winnings (payout minus the stake);
 - a defined prize component only;
@@ -70,7 +70,7 @@ Choose and document whether the 7% base is:
 Also define whether the player-facing paytable displays gross or net payout, whether the stake is returned as part of a payout, and how losing, winning, tie, bonus and void rounds are handled.
 
 ### C. Player allocation
-Define exactly what “93% player allocation” means:
+For losing rounds, 93% means the exact remainder of the gross stake after the company allocation; it remains in Game Treasury liquidity. It is not a guaranteed player credit, payout rate, or RTP. For any other context, define exactly what “93% player allocation” means:
 - a share of a specific gross pool;
 - the portion remaining after a fee;
 - a paytable return target / RTP concept;
@@ -154,4 +154,4 @@ Property/invariant tests should prove that finalized allocations never exceed th
 
 ## 10. Current implementation boundary
 
-No 7%, 93%, jackpot percentage or withdrawal fee is encoded by this document. The existing game remains DEMO_AUC. The AUC segment contracts remain locked-balance shells. The formula is not approved for production until the founder explicitly confirms the bases, order and examples and the independent legal/security reviews are completed.
+Implemented in the AUC contract branch: after the Controller records a zero-payable `LOSS_FINALIZED` result, anyone may trigger the shared Vault route. Game Treasury verifies the frozen player/stake terms and `HELD` principal, calculates `companyAmount = floor(stakeAmount * 700 / 10_000)`, leaves `stakeAmount - companyAmount` in Game Treasury, and sends the company amount through the fixed Vault to the fixed Company Treasury. The principal state changes once to `LOSS_ALLOCATED`; a replay is rejected. All transfers and ledger updates are atomic. Rounding dust stays in Game Treasury, so the company never receives more than 7%. For example, a 100 AUC losing stake becomes 93 AUC Game Treasury liquidity and 7 AUC Company Treasury allocation. The Company Treasury is a separate contract segment; this implementation does not add an owner withdrawal function or authorize an immediate transfer to a personal wallet. The existing public demo remains DEMO_AUC and is not converted to real AUC play. Deposits, winning-round charges, jackpot contribution and withdrawal fee remain separate unresolved policies. This branch change is not a production authorization; independent security/legal review, complete CI and testnet rehearsal remain required.
