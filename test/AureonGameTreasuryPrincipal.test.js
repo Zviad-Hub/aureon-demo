@@ -240,4 +240,50 @@ describe("AureonGameTreasury principal ledger", function () {
     expect(await token.balanceOf(await game.getAddress())).to.equal(principal);
   });
 
+
+  it("allocates exactly 93% of a finalized losing stake to Game Treasury and 7% to Company Treasury once", async function () {
+    const { player, game, company, vault, token, controller, vaultSigner } = await setup();
+    const roundId = ethers.id("principal-loss-allocation-93-7");
+    const playerRef = ethers.id("loss-allocation-player");
+    const stake = parse("100");
+
+    await token.connect(vaultSigner).transfer(await game.getAddress(), stake);
+    await controller.setTerms(roundId, playerRef, player.address, stake, 1);
+    await game.connect(vaultSigner).recordStakePrincipal(roundId);
+    await controller.setSettlementTerms(roundId, playerRef, player.address, 0, ethers.id("loss-rules-v1"), 4);
+
+    await vault.allocateLosingRound(roundId);
+
+    expect((await game.roundPrincipal(roundId)).state).to.equal(5); // LOSS_ALLOCATED
+    expect(await game.totalHeldPrincipal()).to.equal(0);
+    expect(await game.protectedPrincipalLiability()).to.equal(0);
+    expect(await game.totalGameFundLossAllocations()).to.equal(parse("93"));
+    expect(await game.totalCompanyLossAllocations()).to.equal(parse("7"));
+    expect(await token.balanceOf(await game.getAddress())).to.equal(parse("93"));
+    expect(await game.availableGameLiquidity()).to.equal(parse("93"));
+    expect(await token.balanceOf(await company.getAddress())).to.equal(parse("7"));
+    expect(await token.balanceOf(await vault.getAddress())).to.equal(0);
+
+    await expect(vault.allocateLosingRound(roundId))
+      .to.be.revertedWithCustomError(game, "PrincipalAlreadyDisposed");
+    expect(await token.balanceOf(await game.getAddress())).to.equal(parse("93"));
+    expect(await token.balanceOf(await company.getAddress())).to.equal(parse("7"));
+  });
+
+  it("does not allocate principal before a zero-payable LOSS_FINALIZED result", async function () {
+    const { player, game, company, vault, token, controller, vaultSigner } = await setup();
+    const roundId = ethers.id("principal-loss-allocation-not-final");
+    const stake = parse("100");
+    await token.connect(vaultSigner).transfer(await game.getAddress(), stake);
+    await controller.setTerms(roundId, ethers.id("not-final-player"), player.address, stake, 1);
+    await game.connect(vaultSigner).recordStakePrincipal(roundId);
+    await controller.setSettlementTerms(roundId, ethers.id("not-final-player"), player.address, 0, ethers.id("rules"), 3);
+
+    await expect(vault.allocateLosingRound(roundId))
+      .to.be.revertedWithCustomError(vault, "InvalidLossAllocation");
+    expect((await game.roundPrincipal(roundId)).state).to.equal(1); // HELD
+    expect(await game.totalHeldPrincipal()).to.equal(stake);
+    expect(await token.balanceOf(await game.getAddress())).to.equal(stake);
+    expect(await token.balanceOf(await company.getAddress())).to.equal(0);
+  });
 });
