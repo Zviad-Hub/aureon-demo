@@ -90,6 +90,13 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
         bytes32 rulesVersion;
     }
 
+    struct LossAllocation {
+        address playerWallet;
+        uint256 stakeAmount;
+        uint256 gameFundAmount;
+        uint256 companyAmount;
+    }
+
     struct TransferRequest {
         Segment segment;
         uint256 amount;
@@ -414,53 +421,76 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
             address(stakeController) == address(0) || roundId == bytes32(0)
         ) revert InvalidLossAllocation();
 
+        address playerWallet = _requireFinalizedLoss(roundId);
+        _settleLosingRound(roundId, playerWallet);
+    }
+
+    function _requireFinalizedLoss(bytes32 roundId) internal view returns (address playerWallet) {
+        SettlementTerms memory terms;
+        uint8 status;
         (
-            bytes32 playerRef,
-            address playerWallet,
-            uint256 payableAmount,
-            bytes32 rulesVersion,
-            uint8 status
+            terms.playerRef,
+            terms.playerWallet,
+            terms.amount,
+            terms.rulesVersion,
+            status
         ) = stakeController.getSettlementTerms(roundId);
         // Controller LOSS_FINALIZED is enum value 4.
         if (
-            playerRef == bytes32(0) || playerWallet == address(0) ||
-            payableAmount != 0 || rulesVersion == bytes32(0) || status != 4
+            terms.playerRef == bytes32(0) || terms.playerWallet == address(0) ||
+            terms.amount != 0 || terms.rulesVersion == bytes32(0) || status != 4
         ) revert InvalidLossAllocation();
+        return terms.playerWallet;
+    }
 
+    function _settleLosingRound(bytes32 roundId, address playerWallet) internal {
         address game = segmentRecipient[Segment.GAME];
         address company = segmentRecipient[Segment.COMPANY];
         if (game.code.length == 0 || company.code.length == 0 || game == company) {
             revert InvalidLossAllocation();
         }
 
+        LossAllocation memory allocation;
+        allocation.playerWallet = playerWallet;
         uint256 vaultBefore = token.balanceOf(address(this));
-        (uint256 stakeAmount, uint256 gameFundAmount, uint256 companyAmount) =
-            IAureonGameLossAllocator(game).settleLosingPrincipal(roundId);
+        (
+            allocation.stakeAmount,
+            allocation.gameFundAmount,
+            allocation.companyAmount
+        ) = IAureonGameLossAllocator(game).settleLosingPrincipal(roundId);
 
         if (
-            stakeAmount == 0 || gameFundAmount + companyAmount != stakeAmount ||
-            companyAmount != (stakeAmount * 700) / 10_000
+            allocation.stakeAmount == 0 ||
+            allocation.gameFundAmount + allocation.companyAmount != allocation.stakeAmount ||
+            allocation.companyAmount != (allocation.stakeAmount * 700) / 10_000
         ) revert InvalidLossAllocation();
 
+        _forwardLossCompanyAmount(company, allocation.companyAmount, vaultBefore);
+        emit LosingRoundAllocated(
+            roundId,
+            allocation.playerWallet,
+            allocation.stakeAmount,
+            allocation.gameFundAmount,
+            allocation.companyAmount
+        );
+    }
+
+    function _forwardLossCompanyAmount(address company, uint256 amount, uint256 vaultBefore) internal {
         uint256 vaultAfterIngress = token.balanceOf(address(this));
         if (
             vaultAfterIngress < vaultBefore ||
-            vaultAfterIngress - vaultBefore != companyAmount
+            vaultAfterIngress - vaultBefore != amount
         ) revert UnexpectedSettlementTokenDelta();
 
         uint256 companyBefore = token.balanceOf(company);
-        if (companyAmount != 0) token.safeTransfer(company, companyAmount);
+        if (amount != 0) token.safeTransfer(company, amount);
         uint256 vaultAfterForward = token.balanceOf(address(this));
         uint256 companyAfter = token.balanceOf(company);
         if (
             vaultAfterForward != vaultBefore ||
             companyAfter < companyBefore ||
-            companyAfter - companyBefore != companyAmount
+            companyAfter - companyBefore != amount
         ) revert UnexpectedSettlementTokenDelta();
-
-        emit LosingRoundAllocated(
-            roundId, playerWallet, stakeAmount, gameFundAmount, companyAmount
-        );
     }
 
     function _forwardFinalizedPayout(
