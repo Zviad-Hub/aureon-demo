@@ -119,7 +119,7 @@ function renderProgress() {
   deploySummary.textContent = count === total
     ? "All 15 transactions confirmed. Verify the final on-chain balances before any further use."
     : count + " of 15 transactions confirmed · " + Object.keys(progress.contracts).length + " of 6 contracts deployed";
-  resetBtn.disabled = busy || (count === 0 && Object.keys(progress.contracts).length === 0);
+  resetBtn.disabled = busy || count > 0 || !!progress.pending || progress.hashes.length > 0;
   const next = getNextStep();
   if (progress.pending) {
     stepTitle.textContent = "Transaction pending confirmation";
@@ -253,7 +253,7 @@ function formatEth(wei) {
   return fraction ? whole.toString() + "." + fraction : whole.toString();
 }
 function applyConfirmedStep(step, hash, receipt) {
-  if (receipt.status !== "0x1") throw new Error("Transaction reverted on Sepolia. Hash: " + hash);
+  if (receipt.status !== "0x1") { progress.pending = null; saveProgress(); throw new Error("Transaction reverted on Sepolia. Hash: " + hash); }
   if (step.type === "deploy") {
     if (!receipt.contractAddress || !/^0x[a-fA-F0-9]{40}$/.test(receipt.contractAddress)) throw new Error("Deployment receipt has no contract address.");
     progress.contracts[contractKey(step.name)] = receipt.contractAddress;
@@ -337,8 +337,8 @@ async function runNextStep() {
 
 deployBtn.addEventListener("click", runNextStep);
 resetBtn.addEventListener("click", () => {
-  if (busy) return;
-  if (!window.confirm("Clear this tab's local progress only? This does not undo any blockchain transactions.")) return;
+  if (busy || progress.completed.length > 0 || progress.pending || progress.hashes.length > 0) return;
+  if (!window.confirm("Clear this tab's empty local deployment session?")) return;
   sessionStorage.removeItem(PROGRESS_KEY);
   progress = loadProgress();
   setDeployStatus("Local progress cleared. Existing blockchain transactions are not reversed.");
