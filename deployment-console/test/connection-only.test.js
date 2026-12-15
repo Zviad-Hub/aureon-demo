@@ -48,3 +48,9 @@ test("founder wallet configuration is rendered as text, not interpolated HTML", 
   assert.match(source, /expectedWalletEl\.textContent = FOUNDER_ADDRESS/);
   assert.doesNotMatch(source, /<code>\$\{FOUNDER_ADDRESS/);
 });
+
+test("restored sessions cannot bypass the Sepolia RPC map handshake", () => {
+  assert.match(source, /restoreConnection: false/);
+  assert.match(source, /rpcMap: \{ "11155111": "https:\/\/ethereum-sepolia-rpc\.publicnode\.com" \}/);
+  assert.match(source, /fresh openModal handshake with the explicit RPC map/);
+});
