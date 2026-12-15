@@ -1,6 +1,6 @@
 # AUREON Atomic Game-to-Player-Protection Funding Interface
 
-Status: **DESIGN SPECIFICATION ONLY — NO FUNDING OR PLAYER PAYOUT FUNCTION IS IMPLEMENTED**
+Status: **PARTIALLY IMPLEMENTED — ATOMIC GAME-SETTLEMENT FUNDING AND DIRECT PLAYER CLAIM EXIST; PRODUCTION FLOW REMAINS INCOMPLETE**
 
 ## 1. Purpose and binding product rule
 
@@ -8,7 +8,7 @@ This specification defines the proposed route for moving a finalized, payable ga
 
 Ordinary withdrawals of finalized and funded player liabilities must not require the founder's OKX signature or routine admin approval. The player initiates their own claim. The founder's single OKX wallet remains the only owner wallet for owner-controlled Treasury actions; the game settlement controller and restricted claim-authorization service are not owner wallets.
 
-The current Game Treasury and Player Protection contracts are locked-balance shells. The current Vault supports only one-time, delayed initial segment budgets. None of the flow below exists in current contract code.
+The current branch implements part of this flow: the Vault reads frozen settlement terms from the Controller, requires `RESULT_FINALIZED`, asks Game Treasury to release the exact payable amount, forwards it to Player Protection, records a unique claim for the frozen wallet, and marks the round funded in the same transaction. Player Protection then permits that wallet to claim the exact amount once. The controller's randomness/custody roles are still trusted boundaries, and this is not a complete production game or deposit flow.
 
 ## 2. Required end-to-end atomic flow
 
@@ -216,8 +216,8 @@ No numerical fee, buffer, odds, budget or payout formula is invented by this spe
 
 ## 10. Current implementation status
 
-- Current Game Treasury and Player Protection contracts remain locked-balance shells.
-- Current Vault has only one-time, timelocked initial segment releases; it does not implement this dedicated settlement handoff.
-- No Game Treasury exposure ledger, finalized settlement ledger, Player Protection liability ledger, claim signer or AUC payout path is implemented.
+- `AureonTreasuryVault.fundPlayerSettlement` implements the atomic finalized-game-payout handoff; `AureonPlayerProtectionReserve.recordFundedClaim` records the funded obligation and `claim` pays the frozen wallet once.
+- `AureonGameTreasury` maintains protected stake principal and checks finalized payable terms, but the game controller still documents custody and randomness as trusted integration boundaries and is not production wagering infrastructure.
+- Deposit-backed liability funding, full per-player accounting/buffers, withdrawal-fee calculation, claim signer/relayer, production backend reconciliation, jackpot and company payout paths remain incomplete.
 - Existing Supabase game and withdrawal paths remain DEMO_AUC-only.
 - Nothing is deployed to Sepolia or Mainnet. This design does not authorize deployment or real-value use.
