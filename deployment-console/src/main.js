@@ -13,6 +13,7 @@ const ARTIFACT_NAMES = [
   "AureonToken"
 ];
 const PROGRESS_KEY = "aureon-auc-sepolia-deployment-v1";
+const SEPOLIA_RPC_URL = "https://ethereum-sepolia-rpc.publicnode.com";
 let walletUi;
 let artifacts = {};
 let busy = false;
@@ -384,10 +385,25 @@ connectBtn.addEventListener("click", async () => {
   setStatus("Waiting for OKX wallet connection…");
   try {
     const session = await walletUi.openModal({
-      namespaces: { eip155: { chains: [SEPOLIA_CHAIN], defaultChain: "11155111", rpcMap: { "11155111": "https://ethereum-sepolia-rpc.publicnode.com" } } }
+      namespaces: {
+        eip155: {
+          chains: [SEPOLIA_CHAIN],
+          defaultChain: "11155111",
+          // OKX documents numeric keys, while the underlying WalletConnect
+          // provider resolves custom RPCs by CAIP-2 key. Supply both forms.
+          rpcMap: {
+            "11155111": SEPOLIA_RPC_URL,
+            "eip155:11155111": SEPOLIA_RPC_URL
+          }
+        }
+      }
     });
-    if (session) renderSession(session);
-    else setStatus("Connection was not completed.");
+    if (session) {
+      // Explicitly seed the SDK's per-chain HTTP provider. Its provider layer
+      // otherwise may have a valid session but no Sepolia RPC instance.
+      walletUi.setDefaultChain(SEPOLIA_CHAIN, SEPOLIA_RPC_URL);
+      renderSession(session);
+    } else setStatus("Connection was not completed.");
   } catch (error) {
     setStatus("Connection cancelled or failed: " + (error?.message || "unknown error"), "warning");
   } finally {

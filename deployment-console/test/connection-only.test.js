@@ -51,7 +51,9 @@ test("founder wallet configuration is rendered as text, not interpolated HTML", 
 
 test("restored sessions cannot bypass the Sepolia RPC map handshake", () => {
   assert.match(source, /restoreConnection: false/);
-  assert.match(source, /rpcMap: \{ "11155111": "https:\/\/ethereum-sepolia-rpc\.publicnode\.com" \}/);
+  assert.match(source, /"11155111": SEPOLIA_RPC_URL/);
+  assert.match(source, /"eip155:11155111": SEPOLIA_RPC_URL/);
+  assert.match(source, /walletUi\.setDefaultChain\(SEPOLIA_CHAIN, SEPOLIA_RPC_URL\)/);
   assert.match(source, /fresh openModal handshake with the explicit RPC map/);
   assert.doesNotMatch(source, /walletUi\.setDefaultChain\(SEPOLIA_CHAIN\)/);
   assert.match(source, /walletUi\.request\(\{ method, params \}, SEPOLIA_CHAIN/);
