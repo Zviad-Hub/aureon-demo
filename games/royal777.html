@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ROYAL 777 — AUREON TEST</title>
+<meta name="claude:search" content="Royal 777 is a luxurious classic fruit slot machine in the style of EGT casino slots. Five reels, ten paylines, cherries, bells, lucky sevens and scatter stars with free spins. Gold frame with blinking lights, coin shower on big wins, sound effects, mobile friendly. Also known as a fruit machine or one-armed bandit.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Sans+Georgian:wght@500;700&display=swap">
+<style>
+:root{--gold:#f5c542;--gold2:#fff1b0;--deep:#9a620a;--wine:#4a0b1c;--ink:#12060a;--c:min(calc((100vw - 56px)/5),88px);color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Noto Sans Georgian',system-ui,sans-serif;color:#fbe9b7;min-height:100vh;display:flex;justify-content:center;overflow-x:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;
+background:radial-gradient(900px 600px at 50% -5%,#8a1535 0,transparent 62%),radial-gradient(700px 500px at 50% 105%,#5a0f26,transparent 70%),repeating-linear-gradient(45deg,#ffffff07 0 2px,transparent 2px 16px),var(--ink)}
+.app{width:100%;max-width:560px;padding:10px 12px 18px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.logo{font-family:Cinzel,serif;font-weight:900;font-size:clamp(30px,9vw,46px);letter-spacing:.14em;background:linear-gradient(100deg,#a56a12 20%,#fff6c9 38%,#f5c542 50%,#fff6c9 62%,#a56a12 80%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4.5s ease-in-out infinite;filter:drop-shadow(0 3px 8px #0009)}
+@keyframes shine{0%,30%{background-position:100% 0}80%,100%{background-position:-60% 0}}
+.frame{position:relative;padding:14px;border-radius:20px;background:linear-gradient(145deg,#ffe58a,#b5780f 28%,#fff2b3 50%,#9a620a 72%,#f5c542);box-shadow:0 0 50px #f5c54255,0 22px 50px #000b,inset 0 0 0 2px #fff6c9aa}
+.frame::before,.frame::after{content:'';position:absolute;inset:2px;border-radius:18px;padding:6px;pointer-events:none;
+background:radial-gradient(circle,#fffbe0 0 2px,#ffcf3a 2.6px 3.6px,transparent 4.4px) 0 0/16px 16px;
+-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:blink .9s steps(1) infinite}
+.frame::after{background-position:8px 8px;animation-delay:.45s}
+@keyframes blink{50%{opacity:.15}}
+.reels{position:relative;display:flex;border-radius:10px;overflow:hidden;background:#1a0a10;box-shadow:inset 0 0 0 3px #3a1a06,0 0 0 2px #5a3306}
+.reel{width:var(--c);height:calc(var(--c)*3);overflow:hidden;position:relative;background:linear-gradient(#e6dcc2,#fffdf4 22%,#fffdf4 78%,#e6dcc2);box-shadow:inset -2px 0 #0003,inset 2px 0 #fff8}
+.reel::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0008,transparent 20%,transparent 80%,#0008)}
+.strip{will-change:transform}
+.reel.blur .strip{filter:blur(2.5px)}
+.cell{height:var(--c);display:grid;place-items:center;font-size:calc(var(--c)*.58);line-height:1;filter:drop-shadow(0 3px 3px #0006)}
+.cell.seven{font-family:Cinzel,serif;font-weight:900;font-size:calc(var(--c)*.78);background:linear-gradient(#ff8a80,#d3121f 55%,#7a0a10);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:calc(var(--c)*.03) #5a0710;filter:drop-shadow(0 2px 0 #f5c542) drop-shadow(0 4px 4px #0007)}
+.cell.hit{animation:pop .55s ease-in-out infinite alternate;background:radial-gradient(circle,#fff3a8cc,transparent 70%);position:relative;z-index:2}
+@keyframes pop{to{transform:scale(1.18) rotate(-3deg);filter:drop-shadow(0 0 12px #ffd24a) brightness(1.15)}}
+#lines{position:absolute;left:14px;top:14px;pointer-events:none;z-index:3}
+.msg{min-height:26px;font-weight:700;font-size:15px;text-align:center;color:var(--gold2);text-shadow:0 0 12px #f5c54299}
+.fs{display:none;padding:6px 18px;border-radius:999px;font-weight:700;background:linear-gradient(#ff5a5a,#a5101e);border:2px solid var(--gold);box-shadow:0 0 24px #ff4d4daa;animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(1.07)}}
+.panel{width:100%;display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px}
+.box{background:linear-gradient(#2c0a14,#160509);border:1.5px solid var(--deep);border-radius:12px;padding:6px 8px;text-align:center;box-shadow:inset 0 2px 8px #000a}
+.box small{display:block;font-size:12px;color:#d9b36a}
+.box b{font-size:19px;color:var(--gold2);font-variant-numeric:tabular-nums}
+.bet{display:flex;align-items:center;justify-content:space-between;gap:4px}
+button{font-family:inherit;font-weight:700;cursor:pointer;color:#3b0a0f;border:0}
+button:disabled{opacity:.45;cursor:not-allowed}
+.sm{min-width:30px;height:30px;border-radius:50%;font-size:18px;background:linear-gradient(#ffe58a,#c98a10)}
+.spin{grid-column:1/-1;height:66px;border-radius:33px;font-size:22px;letter-spacing:.04em;background:linear-gradient(#fff1b0,#f0b52a 50%,#b87608);box-shadow:0 6px 0 #6e4204,0 12px 28px #f5c54266;transition:transform .08s,box-shadow .08s}
+.spin:not(:disabled){animation:glow 1.6s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:0 6px 0 #6e4204,0 12px 40px #f5c542cc}}
+.spin:active:not(:disabled){transform:translateY(5px);box-shadow:0 1px 0 #6e4204}
+.row{grid-column:1/-1;display:flex;gap:8px}
+.row button{flex:1;height:44px;border-radius:12px;font-size:14px;background:linear-gradient(#7a1a30,#4a0b1c);color:var(--gold2);border:1.5px solid var(--deep)}
+.row button.on{background:linear-gradient(#fff1b0,#e0a21a);color:#3b0a0f}
+.big{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(circle,#000a,#000d);z-index:20;text-align:center}
+.big.show{display:flex}
+.big h2{font-family:'Noto Sans Georgian',sans-serif;font-size:clamp(34px,11vw,64px);font-weight:700;background:linear-gradient(#fff6c9,#f5c542 55%,#a56a12);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px #ffb300);animation:zoom .6s cubic-bezier(.2,1.4,.4,1)}
+.big div{font-size:clamp(30px,10vw,54px);font-weight:700;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 20px #ffd24a}
+@keyframes zoom{from{transform:scale(.2);opacity:0}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:30}
+@media (prefers-reduced-motion:reduce){.logo,.spin:not(:disabled),.fs,.frame::before,.frame::after{animation:none}}
+</style>
+</head>
+<body>
+<main class="app">
+  <h1 class="logo">ROYAL 777</h1>
+  <div class="frame"><div class="reels" id="reels"></div><canvas id="lines"></canvas></div>
+  <div class="msg" id="msg"></div><div style="font-size:11px;text-align:center;color:#ffd978;line-height:1.5;padding:0 8px">სატესტო ვერსია · რეალური AUC არ ჩამოიჭრება და არ ირიცხება</div>
+  <div class="fs" id="fs"></div>
+  <section class="panel">
+    <div class="box"><small>რეჟიმი</small><b style="font-size:14px">TEST</b></div>
+    <div class="box"><small>სატესტო მოგება AUC</small><b id="win">0.00</b></div>
+    <div class="box"><small>ფსონი AUC</small><div class="bet"><button class="sm" id="bm">−</button><b id="bet"></b><button class="sm" id="bp">+</button></div></div>
+    <button class="spin" id="spin">დატრიალება</button>
+    <div class="row"><button id="auto">ავტო</button><button id="max">მაქს. ფსონი</button><button id="snd">🔊</button></div>
+  </section>
+</main>
+<div class="big" id="big"><h2 id="bigt"></h2><div id="bigv"></div></div>
+<canvas id="fx"></canvas>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const S=[{k:'🍒',w:20,p:[12,35,140]},{k:'🍋',w:20,p:[12,35,140]},{k:'🍊',w:16,p:[18,60,230]},{k:'🍇',w:16,p:[18,60,230]},{k:'🍉',w:12,p:[30,115,460]},{k:'🔔',w:8,p:[58,230,1150]},{k:'7',w:5,p:[115,575,5750]},{k:'⭐',w:4}];
+const STAR=7,POOL=[];S.forEach((s,i)=>{for(let n=0;n<s.w;n++)POOL.push(i)});
+const pick=()=>POOL[Math.random()*POOL.length|0];
+const LINES=[[1,1,1,1,1],[0,0,0,0,0],[2,2,2,2,2],[0,1,2,1,0],[2,1,0,1,2],[0,0,1,2,2],[2,2,1,0,0],[1,0,0,0,1],[1,2,2,2,1],[1,0,1,2,1]];
+const COLS=['#ff4d4d','#4dd2ff','#7dff6b','#ffb13d','#d77bff','#ffe14d','#ff7bb8','#5dffc9','#ff8f5d','#8fa4ff'];
+const BETS=[5,10,20,25,50,100,250,500,1000];
+const r2=n=>Math.round(n*100)/100,f=n=>r2(n).toFixed(2);
+let bi=0,busy=false,auto=false,fs=0,mute=false,timer=null;
+const msg=t=>{$('msg').textContent=t};
+
+/* sound */
+let ac;
+function beep(fr,d=.1,t='sine',v=.05,w=0){if(mute)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+w;o.type=t;o.frequency.value=fr;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(ac.destination);o.start(n);o.stop(n+d)}catch(e){}}
+function snd(k){
+  if(k==='spin')[200,260,320].forEach((x,i)=>beep(x,.08,'square',.03,i*.07));
+  if(k==='stop')beep(150,.08,'triangle',.07);
+  if(k==='win')[523,659,784,1046,1318].forEach((x,i)=>beep(x,.3,'triangle',.07,i*.09));
+  if(k==='big')for(let i=0;i<14;i++)beep(500+(i%5)*160,.2,'sine',.05,i*.07);
+}
+
+/* reels */
+const cell=i=>`<div class="cell${i===6?' seven':''}">${i===6?'7':S[i].k}</div>`;
+const reelsEl=$('reels'),strips=[],reelEls=[];let grid=[];
+for(let i=0;i<5;i++){const r=document.createElement('div'),st=document.createElement('div');r.className='reel';st.className='strip';r.appendChild(st);reelsEl.appendChild(r);strips.push(st);reelEls.push(r);grid.push([pick(),pick(),pick()]);st.innerHTML=grid[i].map(cell).join('')}
+function roll(i,fin){return new Promise(res=>{
+  const st=strips[i],n=16+i*6,d=1+i*.3,dl=i*130,cells=[...grid[i]];
+  for(let k=0;k<n-6;k++)cells.push(pick());
+  cells.push(...fin);
+  st.style.transition='none';st.innerHTML=cells.map(cell).join('');st.style.transform='translateY(0)';void st.offsetHeight;
+  reelEls[i].classList.add('blur');
+  setTimeout(()=>{st.style.transition=`transform ${d}s cubic-bezier(.2,.75,.25,1.08)`;st.style.transform=`translateY(-${(n-3)/n*100}%)`},dl);
+  setTimeout(()=>reelEls[i].classList.remove('blur'),dl+d*650);
+  setTimeout(()=>{st.style.transition='none';st.innerHTML=fin.map(cell).join('');st.style.transform='translateY(0)';snd('stop');res()},dl+d*1000+60);
+})}
+
+/* win logic */
+function evalWin(g,b){
+  const wins=[];let tot=0;const lb=b/10;
+  LINES.forEach((L,li)=>{
+    const s=g[0][L[0]];if(s===STAR)return;
+    let c=1;while(c<5&&g[c][L[c]]===s)c++;
+    if(c>=3){const amt=S[s].p[c-3]*lb;tot+=amt;wins.push({li,sym:s,c,amt,cells:Array.from({length:c},(_,r)=>[r,L[r]])})}
+  });
+  const st=[];g.forEach((col,r)=>col.forEach((s,row)=>{if(s===STAR)st.push([r,row])}));
+  if(st.length>=3){const amt=b*({3:2,4:10,5:50}[Math.min(5,st.length)]);tot+=amt;wins.push({sc:true,n:st.length,amt,cells:st})}
+  return{wins,tot:r2(tot),sc:st.length};
+}
+const clearHit=()=>document.querySelectorAll('.hit').forEach(e=>e.classList.remove('hit'));
+const lc=$('lines'),lx=lc.getContext('2d');
+function drawLine(w,col){
+  const W=reelsEl.clientWidth,H=reelsEl.clientHeight;lc.width=W;lc.height=H;lx.clearRect(0,0,W,H);
+  if(!w||w.sc)return;
+  lx.lineWidth=5;lx.lineJoin='round';lx.strokeStyle=col;lx.shadowColor=col;lx.shadowBlur=18;lx.beginPath();
+  LINES[w.li].forEach((row,r)=>{const x=(r+.5)*W/5,y=(row+.5)*H/3;r?lx.lineTo(x,y):lx.moveTo(x,y)});lx.stroke();
+}
+function showWins(wins){
+  clearInterval(timer);let k=0;
+  const step=()=>{clearHit();const w=wins[k++%wins.length];
+    w.cells.forEach(([r,row])=>{const c=strips[r].children[row];if(c)c.classList.add('hit')});
+    drawLine(w,COLS[w.li]);
+    msg(w.sc?`⭐ ${w.n} სკატერი — +${f(w.amt)} AUC`:`ხაზი ${w.li+1}: ${S[w.sym].k} ×${w.c} — +${f(w.amt)} AUC`)};
+  step();if(wins.length>1)timer=setInterval(step,1100);
+}
+function countUp(el,to,ms=900){const t0=performance.now();const s=t=>{const p=Math.min(1,(t-t0)/ms);el.textContent=f(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(s)};requestAnimationFrame(s)}
+
+/* particles */
+const fx=$('fx'),fc=fx.getContext('2d');let parts=[],raf=0;
+const fit=()=>{fx.width=innerWidth;fx.height=innerHeight};fit();addEventListener('resize',fit);
+function add(x,y,vx,vy){parts.push({x,y,vx,vy,r:5+Math.random()*6,t:0,life:90+Math.random()*70,c:Math.random()<.7?'#ffd24a':'#fff6c9',ph:Math.random()*6})}
+function burst(n){const b=reelsEl.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2;for(let i=0;i<n;i++){const a=Math.random()*6.28,v=4+Math.random()*9;add(x,y,Math.cos(a)*v,Math.sin(a)*v-6)}kick()}
+function rain(n){for(let i=0;i<n;i++)add(Math.random()*fx.width,-20-Math.random()*400,(Math.random()-.5)*2,1+Math.random()*3);kick()}
+const kick=()=>{if(!raf)raf=requestAnimationFrame(loop)};
+function loop(){
+  fc.clearRect(0,0,fx.width,fx.height);
+  parts=parts.filter(p=>p.t++<p.life&&p.y<fx.height+30);
+  parts.forEach(p=>{p.vy+=.26;p.x+=p.vx;p.y+=p.vy;fc.globalAlpha=Math.min(1,(p.life-p.t)/25);
+    fc.fillStyle=p.c;fc.strokeStyle='#9a620a';fc.beginPath();fc.ellipse(p.x,p.y,Math.max(1.5,p.r*Math.abs(Math.cos(p.ph+p.t*.2))),p.r,0,0,7);fc.fill();fc.stroke()});
+  fc.globalAlpha=1;raf=parts.length?requestAnimationFrame(loop):0;
+}
+
+/* game flow */
+function ui(){
+  const free=fs>0;
+  $('bet').textContent=BETS[bi];
+  $('spin').disabled=busy;$('spin').textContent=free?`უფასო ტრიალი (${fs})`:'დატრიალება';
+  ['bm','bp','max'].forEach(i=>$(i).disabled=busy||free);
+  $('auto').classList.toggle('on',auto);$('auto').textContent=auto?'ავტო: ჩართ.':'ავტო';
+  $('snd').textContent=mute?'🔇':'🔊';
+  const b=$('fs');b.style.display=free?'block':'none';b.textContent=`⭐ უფასო ტრიალები: ${fs}`;
+}
+async function spin(){
+  if(busy)return;
+  const b=BETS[bi],free=fs>0;
+  if(free)fs--;
+  clearInterval(timer);clearHit();drawLine();busy=true;$('win').textContent='0.00';msg('');ui();snd('spin');
+  const fin=Array.from({length:5},()=>[pick(),pick(),pick()]);
+  await Promise.all(fin.map((x,i)=>roll(i,x)));
+  grid=fin;
+  const{wins,tot,sc}=evalWin(fin,b);
+  if(tot>0){
+    countUp($('win'),tot);showWins(wins);
+    if(tot>=b*15){snd('big');$('bigt').textContent=tot>=b*50?'მეგა მოგება!':'დიდი მოგება!';countUp($('bigv'),tot,1500);$('big').classList.add('show');rain(160);setTimeout(()=>$('big').classList.remove('show'),3200)}
+    else{snd('win');burst(tot>=b*4?70:30)}
+  }
+  if(sc>=3){fs+=10;msg('⭐ +10 უფასო ტრიალი!');burst(90)}
+  busy=false;ui();
+  if(auto||fs>0)setTimeout(()=>{if(!busy&&(auto||fs>0))spin()},tot>=b*15?3400:tot>0?2300:650);
+}
+$('spin').onclick=spin;
+$('bm').onclick=()=>{if(bi>0){bi--;ui()}};
+$('bp').onclick=()=>{if(bi<BETS.length-1){bi++;ui()}};
+$('max').onclick=()=>{bi=BETS.length-1;ui();spin()};
+$('auto').onclick=()=>{auto=!auto;ui();if(auto)spin()};
+$('snd').onclick=()=>{mute=!mute;ui()};
+$('big').onclick=()=>$('big').classList.remove('show');
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();spin()}});
+ui();msg('სატესტო რეჟიმი — აირჩიე ფსონი და დატრიალე!');
+})();
+</script>
+</body>
+</html>
