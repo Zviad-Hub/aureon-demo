@@ -13,15 +13,13 @@ Status: PRE-DEPLOYMENT ONLY. This document is not authorization to deploy, mint,
 - The token has no public mint, owner, pause, tax, or upgrade function. Supply is minted once in the constructor.
 - Do not reuse the existing demo treasury address as the future AUC treasury.
 
-## 2. Governance gate — unresolved before deployment
+## 2. Governance owner — founder-controlled model
 
-The owner supplied to the Vault and each segment contract controls their configuration and any future owner-gated operations. Do not silently substitute the founder EOA for a governance contract.
+The founder's stated preference is to personally manage AUREON; multisig is not a mandatory prerequisite and has not been finally selected. Preserve that decision rather than silently replacing it with a third-party or mandatory Safe owner.
 
-Before deployment, explicitly choose and verify the owner address:
-- Preferred production posture: a reviewed multisig/Safe contract, with signer threshold and recovery process agreed by the owner.
-- The founder's personal allocation wallet remains a separate recipient and does not need to be the contract owner.
-- If a Safe is selected, deploy and verify it first. Record its address, chain, signer set, threshold, and recovery procedure.
-- Do not deploy with an EOA owner merely because it is convenient for the test script.
+The current intended founder wallet is `0x0ddb3f8f38c4313e87bdf18df2dd65b69e1336fc`. It is intended to receive the 100,000 AUC personal allocation and, under the founder-controlled model, may also own the Vault and four segment contracts. Before signing, verify the address directly in the user's OKX wallet and confirm it is connected to Sepolia.
+
+A multisig may be adopted later only if the founder explicitly chooses its signers, threshold, and recovery process. Do not introduce external signers or transfer control to another party by default.
 
 ## 3. Deployment topology and order
 
