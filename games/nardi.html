@@ -218,13 +218,14 @@ function render(){
 }
 async function loadBalance(){
  try{
-  if(!client){msg('AUREON-ის სერვერთან კავშირი ვერ შეიქმნა.');return;}
+  if(!client){$('menuStatus').textContent='სერვერთან კავშირი ვერ შეიქმნა';msg('AUREON-ის სერვერთან კავშირი ვერ შეიქმნა.');return;}
   const {data,error}=await client.auth.getSession();
-  if(error||!data?.session){msg('შედი AUREON-ის ანგარიშში თამაშის დასაწყებად.');return;}
+  if(error||!data?.session){$('menuStatus').textContent='ანგარიშში შესვლა საჭიროა';msg('შედი AUREON-ის ანგარიშში თამაშის დასაწყებად.');return;}
   const d=await api('nardi_balance');
   balance=Number(d.balance||0);render();
+  $('menuStatus').textContent='AUC ბალანსი: '+balance.toLocaleString('en-US');
   msg('აირჩიე AUC ფსონი და დააჭირე „დაწყება“.');
- }catch(e){msg(e.message||'AUREON-ის ბალანსი ვერ ჩაიტვირთა.');}
+ }catch(e){$('menuStatus').textContent='ბალანსი ვერ ჩაიტვირთა';msg(e.message||'AUREON-ის ბალანსი ვერ ჩაიტვირთა.');}
 }
 async function start(){
  if(busy||started&&!over)return;
