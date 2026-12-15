@@ -32,6 +32,12 @@ describe("AureonGameTreasury principal ledger", function () {
       await segment.configureVault(await vault.getAddress());
       await segment.configureToken(await token.getAddress());
     }
+    await vault.configureSegmentBudgets([
+      parse("60000000"),
+      parse("20000000"),
+      parse("10000000"),
+      parse("9900000")
+    ]);
 
     const controller = await deploy(
       "MockAureonStakeTermsController",
