@@ -34,6 +34,7 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx hardhat compile
+          npx hardhat test
           npm run export:deployment-artifacts
           rm -rf node_modules
       - name: Test and build isolated OKX deployment console
