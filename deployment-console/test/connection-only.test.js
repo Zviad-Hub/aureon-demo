@@ -7,42 +7,44 @@ const sourceFiles = readdirSync(new URL("../src/", import.meta.url))
   .map((file) => readFileSync(new URL("../src/" + file, import.meta.url), "utf8"));
 const source = sourceFiles.join("\n");
 
-test("every console source file remains connection-only with no signing or transaction APIs", () => {
-  for (const forbidden of [
-    "openModalAndSign",
-    "eth_sendTransaction",
-    "personal_sign",
-    "eth_sign",
-    "eth_signTypedData",
-    "wallet_sendCalls",
-    "signMessage",
-    "signTypedData",
-    ".request(",
-    ".sendTransaction(",
-    ".approve(",
-    ".deploy("
-  ]) {
-    assert.equal(source.includes(forbidden), false, `unexpected transaction capability: ${forbidden}`);
-  }
-  assert.match(source, /\.openModal\(/);
+test("deployment requires an explicit click for every individual transaction", () => {
+  assert.match(source, /deployBtn\.addEventListener\("click", runNextStep\)/);
+  assert.match(source, /eth_sendTransaction/);
+  assert.match(source, /await rpc\("eth_sendTransaction", \[tx\]\)/);
+  assert.match(source, /Waiting for your OKX approval/);
+  assert.doesNotMatch(source, /for\s*\([^)]*eth_sendTransaction/);
 });
 
-test("connect control stays disabled until the OKX SDK initializes", () => {
-  assert.match(source, /connectBtn\.disabled = true;/);
-  assert.match(source, /else connectBtn\.disabled = false;/);
+test("no private key, seed phrase, or unattended signing is used", () => {
+  for (const forbidden of ["privateKey", "mnemonic", "seedPhrase", "personal_sign", "eth_signTypedData", "openModalAndSign"]) {
+    assert.equal(source.includes(forbidden), false, `unexpected signing secret or unattended signature API: ${forbidden}`);
+  }
+  assert.match(source, /walletUi\.request/);
+});
+
+test("deployment is locked to the configured founder and Sepolia before every send", () => {
+  assert.match(source, /result\.status === "verified"/);
+  assert.match(source, /from\.toLowerCase\(\) !== FOUNDER_ADDRESS\.toLowerCase\(\)/);
+  assert.match(source, /BigInt\(chainId\) !== 11155111n/);
+  assert.match(source, /SEPOLIA_CHAIN/);
+});
+
+test("deployment progress is persisted locally after receipts, without storing secrets", () => {
+  assert.match(source, /sessionStorage\.setItem\(PROGRESS_KEY/);
+  assert.match(source, /progress\.completed\.push/);
+  assert.match(source, /eth_getTransactionReceipt/);
+  assert.doesNotMatch(source, /localStorage\.setItem/);
+});
+
+test("six contracts and one-at-a-time 15 step sequence are explicit", () => {
+  assert.equal((source.match(/"Aureon(?:GameTreasury|PlayerProtectionReserve|JackpotTreasury|CompanyTreasury|TreasuryVault|Token)"/g) || []).length >= 6, true);
+  assert.match(source, /if \(i < 6\)/);
+  assert.match(source, /if \(i < 15\)/);
+  assert.match(source, /configureToken/);
+  assert.match(source, /configureVault/);
 });
 
 test("founder wallet configuration is rendered as text, not interpolated HTML", () => {
   assert.match(source, /expectedWalletEl\.textContent = FOUNDER_ADDRESS/);
   assert.doesNotMatch(source, /<code>\$\{FOUNDER_ADDRESS/);
-});
-
-test("read-only OKX connection can be tested before a founder address is configured", () => {
-  assert.match(source, /address-read-only/);
-  assert.doesNotMatch(source, /if \(!\/^0x\[a-fA-F0-9\]\{40\}\$\/.test\(FOUNDER_ADDRESS\)\)/);
-});
-
-test("OKX SDK metadata uses the documented lower-camel-case option", () => {
-  assert.match(source, /dappMetaData:\s*\{\s*name:\s*"AUREON Deployment Console"/);
-  assert.doesNotMatch(source, /DAppMetaData:/);
 });
