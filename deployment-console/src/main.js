@@ -378,7 +378,7 @@ connectBtn.addEventListener("click", async () => {
   setStatus("Waiting for OKX wallet connection…");
   try {
     const session = await walletUi.openModal({
-      namespaces: { eip155: { chains: [SEPOLIA_CHAIN], defaultChain: "11155111" } }
+      namespaces: { eip155: { chains: [SEPOLIA_CHAIN], defaultChain: "11155111", rpcMap: { "11155111": "https://ethereum-sepolia-rpc.publicnode.com" } } }
     });
     if (session) renderSession(session);
     else setStatus("Connection was not completed.");
