@@ -56,13 +56,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @keyframes zoom{from{transform:scale(.2);opacity:0}}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:30}
 @media (prefers-reduced-motion:reduce){.logo,.spin:not(:disabled),.fs,.frame::before,.frame::after{animation:none}}
-</style>
+.accountbar{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid #b98220;border-radius:12px;background:linear-gradient(110deg,#2b0b16,#171018);box-shadow:0 4px 16px #0007}.accountbar small{display:block;color:#d9b36a;font-size:10px}.accountbar b{font-size:20px;color:#fff1b0;font-variant-numeric:tabular-nums}.accountstatus{font-size:10px;color:#d9b36a;text-align:right;max-width:46%}.accountbar a{font-size:10px;color:#fff1b0}</style>
 </head>
 <body>
 <main class="app">
   <h1 class="logo">ROYAL 777</h1>
   <div class="frame"><div class="reels" id="reels"></div><canvas id="lines"></canvas></div>
-  <div class="msg" id="msg"></div><div style="font-size:11px;text-align:center;color:#ffd978;line-height:1.5;padding:0 8px">სატესტო ვერსია · რეალური AUC არ ჩამოიჭრება და არ ირიცხება</div>
+  <div class="accountbar"><div><small>AUREON ბალანსი</small><b><span id="balance">—</span> AUC</b></div><div class="accountstatus" id="authStatus">ანგარიშის შემოწმება…</div><a href="../index.html" id="loginLink" hidden>AUREON ანგარიშში შესვლა</a></div><div class="msg" id="msg"></div><div style="font-size:11px;text-align:center;color:#ffd978;line-height:1.5;padding:0 8px">AUREON TESTNET · რეალური გადახდები გამორთულია</div>
   <div class="fs" id="fs"></div>
   <section class="panel">
     <div class="box"><small>რეჟიმი</small><b style="font-size:14px">TEST</b></div>
@@ -74,6 +74,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </main>
 <div class="big" id="big"><h2 id="bigt"></h2><div id="bigv"></div></div>
 <canvas id="fx"></canvas>
+<script src="../supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
@@ -85,6 +87,29 @@ const COLS=['#ff4d4d','#4dd2ff','#7dff6b','#ffb13d','#d77bff','#ffe14d','#ff7bb8
 const BETS=[5,10,20,25,50,100,250,500,1000];
 const r2=n=>Math.round(n*100)/100,f=n=>r2(n).toFixed(2);
 let bi=0,busy=false,auto=false,fs=0,mute=false,timer=null;
+const BETS=[5,10,20,25,50,100,250,500,1000];
+let aureon=null,currentUser=null,authReady=false,balance=0,lastBet=5;
+function setAuthStatus(t,ok=false){$('authStatus').textContent=t;$('loginLink').hidden=ok;}
+async function loadAureonState(){
+ if(!aureon)return false;
+ const {data:{session},error:se}=await aureon.auth.getSession();
+ if(se||!session?.user){currentUser=null;authReady=false;setAuthStatus('შედი AUREON ანგარიშში');$('spin').disabled=true;msg('თამაშისთვის ჯერ შედი AUREON ანგარიშში.');return false;}
+ currentUser=session.user;
+ const {data,error}=await aureon.functions.invoke('hyper-function',{body:{action:'get_royal777_state'}});
+ if(error||!data?.ok){authReady=false;setAuthStatus('ბალანსი ვერ ჩაიტვირთა');$('spin').disabled=true;msg(data?.error||error?.message||'AUREON ბალანსი ვერ ჩაიტვირთა.');return false;}
+ balance=Number(data.balance||0);fs=Number(data.freeSpins||0);lastBet=Number(data.lastBet||5);
+ const ix=BETS.indexOf(lastBet);if(ix>=0)bi=ix;
+ authReady=true;setAuthStatus('AUREON დაკავშირებულია',true);ui();return true;
+}
+function initAureon(){
+ const cfg=window.AUREON_SUPABASE_CONFIG||{};
+ if(!window.supabase||!cfg.url||!cfg.anonKey){setAuthStatus('კავშირის კონფიგურაცია ვერ ჩაიტვირთა');return;}
+ const key='aureon_player_tab_id_v1';let id;
+ try{id=sessionStorage.getItem(key);if(!id){id=crypto.randomUUID();sessionStorage.setItem(key,id);}}catch(e){id='tab-'+Date.now();}
+ aureon=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+id,storage:window.sessionStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
+ aureon.auth.onAuthStateChange(()=>{void loadAureonState();});
+ void loadAureonState();
+}
 const msg=t=>{$('msg').textContent=t};
 
 /* sound */
@@ -160,8 +185,9 @@ function loop(){
 /* game flow */
 function ui(){
   const free=fs>0;
+  $('balance').textContent=String(balance);
   $('bet').textContent=BETS[bi];
-  $('spin').disabled=busy;$('spin').textContent=free?`უფასო ტრიალი (${fs})`:'დატრიალება';
+  $('spin').disabled=busy||!authReady;$('spin').textContent=free?`უფასო ტრიალი (${fs})`:'დატრიალება';
   ['bm','bp','max'].forEach(i=>$(i).disabled=busy||free);
   $('auto').classList.toggle('on',auto);$('auto').textContent=auto?'ავტო: ჩართ.':'ავტო';
   $('snd').textContent=mute?'🔇':'🔊';
@@ -169,19 +195,26 @@ function ui(){
 }
 async function spin(){
   if(busy)return;
-  const b=BETS[bi],free=fs>0;
-  if(free)fs--;
-  clearInterval(timer);clearHit();drawLine();busy=true;$('win').textContent='0.00';msg('');ui();snd('spin');
-  const fin=Array.from({length:5},()=>[pick(),pick(),pick()]);
+  if(!authReady||!currentUser){msg('ჯერ შედი AUREON ანგარიშში.');return;}
+  const free=fs>0,b=free?lastBet:BETS[bi];
+  clearInterval(timer);clearHit();drawLine();busy=true;$('win').textContent='0';msg('');ui();snd('spin');
+  let result;
+  try{
+    const {data,error}=await aureon.functions.invoke('hyper-function',{body:{action:'play_royal777_round',stake:b,useFreeSpin:free,roundId:crypto.randomUUID()}});
+    if(error||!data?.ok)throw new Error(data?.error||error?.message||'სერვერული დატრიალება ვერ შესრულდა.');
+    result=data;
+  }catch(error){busy=false;auto=false;ui();msg(error?.message||'AUREON სერვერთან კავშირი ვერ შედგა.');return;}
+  const fin=result.grid;
   await Promise.all(fin.map((x,i)=>roll(i,x)));
   grid=fin;
-  const{wins,tot,sc}=evalWin(fin,b);
+  const wins=result.wins||[],tot=Number(result.winAmount||0),sc=Number(result.scatterCount||0);
+  balance=Number(result.balance??balance);fs=Number(result.freeSpins||0);lastBet=Number(result.lastBet||b);
   if(tot>0){
     countUp($('win'),tot);showWins(wins);
     if(tot>=b*15){snd('big');$('bigt').textContent=tot>=b*50?'მეგა მოგება!':'დიდი მოგება!';countUp($('bigv'),tot,1500);$('big').classList.add('show');rain(160);setTimeout(()=>$('big').classList.remove('show'),3200)}
     else{snd('win');burst(tot>=b*4?70:30)}
   }
-  if(sc>=3){fs+=10;msg('⭐ +10 უფასო ტრიალი!');burst(90)}
+  if(sc>=3){msg('⭐ +10 უფასო ტრიალი!');burst(90)}
   busy=false;ui();
   if(auto||fs>0)setTimeout(()=>{if(!busy&&(auto||fs>0))spin()},tot>=b*15?3400:tot>0?2300:650);
 }
@@ -193,7 +226,7 @@ $('auto').onclick=()=>{auto=!auto;ui();if(auto)spin()};
 $('snd').onclick=()=>{mute=!mute;ui()};
 $('big').onclick=()=>$('big').classList.remove('show');
 addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();spin()}});
-ui();msg('სატესტო რეჟიმი — აირჩიე ფსონი და დატრიალე!');
+ui();msg('AUREON-ის ბალანსით თამაში — აირჩიე ფსონი და დატრიალე!');initAureon();
 })();
 </script>
 </body>
