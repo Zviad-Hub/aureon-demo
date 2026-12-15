@@ -18,6 +18,18 @@ Deno.test("Royal floors aggregate fractional payout once to whole AUC", () => {
   const r=evaluateRoyalGrid(g,5);
   if(r.rawWinAmount!==287.5 || r.winAmount!==287) throw new Error("unexpected whole-AUC rounding");
 });
+Deno.test("Royal maximum exposure is conservatively bounded", () => {
+  for(const stake of ROYAL_BETS) {
+    const r=evaluateRoyalGrid(Array.from({length:5},()=>[0,1,2]),stake);
+    if(r.maxExposure!==stake*5800) throw new Error("incorrect exposure bound");
+  }
+});
+Deno.test("Royal rejects invalid grids and stakes", () => {
+  let gridRejected=false,stakeRejected=false;
+  try { evaluateRoyalGrid([[9,9,9]],5); } catch { gridRejected=true; }
+  try { evaluateRoyalGrid(Array.from({length:5},()=>[0,1,2]),7); } catch { stakeRejected=true; }
+  if(!gridRejected || !stakeRejected) throw new Error("invalid input accepted");
+});
 Deno.test("Royal bet options match AUREON", () => {
   if(ROYAL_BETS.join(",")!=="5,10,20,25,50,100,250,500,1000") throw new Error("bet schedule changed");
 });
