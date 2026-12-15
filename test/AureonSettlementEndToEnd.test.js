@@ -265,7 +265,8 @@ describe("AUREON real-controller settlement end-to-end", function () {
       .to.be.revertedWithCustomError(vault, "InvalidSettlementTerms");
 
     // The finalized 10 AUC losing stake is split atomically: 9.3 AUC remains
-    // in Game Treasury and 0.7 AUC is forwarded to the fixed Company Treasury.
+    // in Game Treasury; 0.7 AUC is the company share, of which 1% is carved
+    // into Jackpot Treasury and the remainder reaches Company Treasury.
     await vault.connect(outsider).allocateLosingRound(lossRoundId);
     expect((await game.roundPrincipal(lossRoundId)).state).to.equal(5); // LOSS_ALLOCATED
     expect(await game.totalHeldPrincipal()).to.equal(stake * 2n);
@@ -274,7 +275,11 @@ describe("AUREON real-controller settlement end-to-end", function () {
     expect(await game.totalCompanyLossAllocations()).to.equal(parse("0.7"));
     expect(await token.balanceOf(await game.getAddress())).to.equal(parse("94.3"));
     expect(await game.availableGameLiquidity()).to.equal(parse("74.3"));
-    expect(await token.balanceOf(await company.getAddress())).to.equal(parse("0.7"));
+    expect(await token.balanceOf(await company.getAddress())).to.equal(parse("0.693"));
+    expect(await token.balanceOf(await jackpot.getAddress())).to.equal(parse("0.007"));
+    expect(await vault.totalCompanyAllocationGross()).to.equal(parse("0.7"));
+    expect(await vault.totalCompanyTreasuryNet()).to.equal(parse("0.693"));
+    expect(await vault.totalJackpotCompanyShare()).to.equal(parse("0.007"));
     expect(await token.balanceOf(await protection.getAddress())).to.equal(protectionBalanceBeforeLossSettlement);
     expect(await protection.totalUnpaidLiability()).to.equal(0);
     await expect(vault.connect(outsider).allocateLosingRound(lossRoundId))
