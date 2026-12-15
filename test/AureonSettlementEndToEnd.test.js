@@ -267,7 +267,9 @@ describe("AUREON real-controller settlement end-to-end", function () {
     // The finalized 10 AUC losing stake is split atomically: 9.3 AUC remains
     // in Game Treasury; 0.7 AUC is the company share, of which 1% is carved
     // into Jackpot Treasury and the remainder reaches Company Treasury.
-    await vault.connect(outsider).allocateLosingRound(lossRoundId);
+    await expect(vault.connect(outsider).allocateLosingRound(lossRoundId))
+      .to.emit(vault, "LosingRoundRevenueSplit")
+      .withArgs(lossRoundId, parse("0.7"), parse("0.693"), parse("0.007"));
     expect((await game.roundPrincipal(lossRoundId)).state).to.equal(5); // LOSS_ALLOCATED
     expect(await game.totalHeldPrincipal()).to.equal(stake * 2n);
     expect(await game.protectedPrincipalLiability()).to.equal(stake * 2n);
