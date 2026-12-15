@@ -1,6 +1,6 @@
 # AUREON Automatic Player Withdrawal — Implementation Plan
 
-Status: **POLICY CONFIRMED — IMPLEMENTATION PLAN ONLY; NO AUC PLAYER PAYOUT IS ENABLED**
+Status: **POLICY CONFIRMED — BASIC DIRECT PLAYER CLAIM IMPLEMENTED; AUTOMATED PRODUCTION WITHDRAWAL INTEGRATION REMAINS INCOMPLETE**
 
 ## 1. Binding product rule
 
@@ -128,9 +128,9 @@ The contract must verify the caller is the bound player wallet, claim ID/nonce i
 
 Not implemented:
 - no AUC game settlement or wager acceptance;
-- no rolling Game Treasury -> Vault -> Player Protection funding interface;
-- no Player Protection liability ledger or buffer parameter;
-- no automatic claim signer, claim contract, relayer or payout service;
-- no real AUC player withdrawal.
+- a partial Game Treasury -> Vault -> Player Protection funding route and one-time Player Protection claim now exist in the contract branch;
+- no production game/deposit source integration or complete per-player liability/buffer accounting;
+- no automatic claim signer, relayer, gas sponsorship or production payout service;
+- no deployed or audited real-AUC player withdrawal service; the existing contract claim is not production authorization.
 
 The existing DEMO_AUC withdrawal path is separate and must never be treated as proof of real AUC payment capability. No contract is deployed to Sepolia or Mainnet. This plan does not authorize deployment or real-value use.
