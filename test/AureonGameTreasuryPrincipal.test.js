@@ -249,7 +249,7 @@ describe("AureonGameTreasury principal ledger", function () {
 
 
   it("allocates exactly 93% of a finalized losing stake to Game Treasury and 7% to Company Treasury once", async function () {
-    const { player, game, company, vault, token, controller, vaultSigner } = await setup();
+    const { player, game, jackpot, company, vault, token, controller, vaultSigner } = await setup();
     const roundId = ethers.id("principal-loss-allocation-93-7");
     const playerRef = ethers.id("loss-allocation-player");
     const stake = parse("100");
@@ -269,17 +269,22 @@ describe("AureonGameTreasury principal ledger", function () {
     expect(await game.totalCompanyLossAllocations()).to.equal(parse("7"));
     expect(await token.balanceOf(await game.getAddress())).to.equal(parse("93"));
     expect(await game.availableGameLiquidity()).to.equal(parse("93"));
-    expect(await token.balanceOf(await company.getAddress())).to.equal(parse("7"));
+    expect(await vault.totalCompanyAllocationGross()).to.equal(parse("7"));
+    expect(await vault.totalCompanyTreasuryNet()).to.equal(parse("6.93"));
+    expect(await vault.totalJackpotCompanyShare()).to.equal(parse("0.07"));
+    expect(await token.balanceOf(await company.getAddress())).to.equal(parse("6.93"));
+    expect(await token.balanceOf(await jackpot.getAddress())).to.equal(parse("0.07"));
     expect(await token.balanceOf(await vault.getAddress())).to.equal(vaultBalanceBeforeStake - stake);
 
     await expect(vault.allocateLosingRound(roundId))
       .to.be.revertedWithCustomError(game, "PrincipalAlreadyDisposed");
     expect(await token.balanceOf(await game.getAddress())).to.equal(parse("93"));
-    expect(await token.balanceOf(await company.getAddress())).to.equal(parse("7"));
+    expect(await token.balanceOf(await company.getAddress())).to.equal(parse("6.93"));
+    expect(await token.balanceOf(await jackpot.getAddress())).to.equal(parse("0.07"));
   });
 
   it("does not allocate principal before a zero-payable LOSS_FINALIZED result", async function () {
-    const { player, game, company, vault, token, controller, vaultSigner } = await setup();
+    const { player, game, jackpot, company, vault, token, controller, vaultSigner } = await setup();
     const roundId = ethers.id("principal-loss-allocation-not-final");
     const stake = parse("100");
     await token.connect(vaultSigner).transfer(await game.getAddress(), stake);
@@ -293,5 +298,6 @@ describe("AureonGameTreasury principal ledger", function () {
     expect(await game.totalHeldPrincipal()).to.equal(stake);
     expect(await token.balanceOf(await game.getAddress())).to.equal(stake);
     expect(await token.balanceOf(await company.getAddress())).to.equal(0);
+    expect(await token.balanceOf(await jackpot.getAddress())).to.equal(0);
   });
 });
