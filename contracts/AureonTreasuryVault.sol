@@ -196,6 +196,14 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
         uint256 companyNet,
         uint256 jackpotContribution
     );
+    event WinningRoundRevenueSplit(
+        bytes32 indexed roundId,
+        uint256 grossWinnings,
+        uint256 playerNet,
+        uint256 companyGross,
+        uint256 companyNet,
+        uint256 jackpotContribution
+    );
 
     constructor(
         address initialOwner,
@@ -406,17 +414,28 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
 
         address game = segmentRecipient[Segment.GAME];
         address protection = segmentRecipient[Segment.PLAYER_PROTECTION];
-        if (game.code.length == 0 || protection.code.length == 0 || game == protection) {
-            revert InvalidSettlementTerms();
-        }
+        address company = segmentRecipient[Segment.COMPANY];
+        address jackpot = segmentRecipient[Segment.JACKPOT];
+        if (
+            game.code.length == 0 || protection.code.length == 0 ||
+            company.code.length == 0 || jackpot.code.length == 0 ||
+            game == protection || game == company || game == jackpot ||
+            protection == company || protection == jackpot || company == jackpot
+        ) revert InvalidSettlementTerms();
 
+        // The finalized adapter payable is the gross winnings base. The player receives
+        // 93%; 7% is company revenue, with 1% of that company share earmarked for Jackpot.
+        uint256 companyGross = (terms.amount * 700) / 10_000;
+        uint256 playerNet = terms.amount - companyGross;
         bytes32 claimId = keccak256(abi.encode(address(this), roundId));
-        _forwardFinalizedPayout(game, protection, roundId, terms.amount);
+        _forwardFinalizedPayout(
+            game, protection, roundId, terms.amount, playerNet, companyGross
+        );
         IAureonProtectionClaimRecorder(protection).recordFundedClaim(
             claimId,
             terms.playerRef,
             terms.playerWallet,
-            terms.amount,
+            playerNet,
             roundId,
             terms.rulesVersion
         );
@@ -424,6 +443,15 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
 
         emit PlayerSettlementFunded(
             roundId, claimId, terms.playerWallet, terms.amount, terms.rulesVersion
+        );
+        uint256 jackpotContribution = (companyGross * JACKPOT_SHARE_OF_COMPANY_BPS) / BASIS_POINTS;
+        emit WinningRoundRevenueSplit(
+            roundId,
+            terms.amount,
+            playerNet,
+            companyGross,
+            companyGross - jackpotContribution,
+            jackpotContribution
         );
     }
 
@@ -533,26 +561,31 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
         address game,
         address protection,
         bytes32 roundId,
-        uint256 exactAmount
+        uint256 grossAmount,
+        uint256 playerNet,
+        uint256 companyGross
     ) internal {
-        // Segment-to-segment transfers must pass through this fixed Vault.
+        // Segment-to-segment transfers pass through this fixed Vault; all splits are atomic.
         uint256 vaultBefore = token.balanceOf(address(this));
-        IAureonGamePayoutSource(game).releaseFinalizedPayout(roundId, exactAmount);
+        IAureonGamePayoutSource(game).releaseFinalizedPayout(roundId, grossAmount);
         uint256 vaultAfterIngress = token.balanceOf(address(this));
         if (
             vaultAfterIngress < vaultBefore ||
-            vaultAfterIngress - vaultBefore != exactAmount
+            vaultAfterIngress - vaultBefore != grossAmount ||
+            playerNet + companyGross != grossAmount
         ) revert UnexpectedSettlementTokenDelta();
 
         uint256 protectionBefore = token.balanceOf(protection);
-        token.safeTransfer(protection, exactAmount);
-        uint256 vaultAfterForward = token.balanceOf(address(this));
+        if (playerNet != 0) token.safeTransfer(protection, playerNet);
         uint256 protectionAfter = token.balanceOf(protection);
         if (
-            vaultAfterForward != vaultBefore ||
             protectionAfter < protectionBefore ||
-            protectionAfter - protectionBefore != exactAmount
+            protectionAfter - protectionBefore != playerNet
         ) revert UnexpectedSettlementTokenDelta();
+
+        // Reuse the same exact-delta company/jackpot router used for finalized losing rounds.
+        address company = segmentRecipient[Segment.COMPANY];
+        _forwardLossCompanyAmount(company, companyGross, vaultBefore + playerNet);
     }
 
     /// @notice Remaining amount that may still be requested for a single segment.
