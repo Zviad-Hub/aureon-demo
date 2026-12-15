@@ -3,134 +3,143 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AUREON BLACKJACK</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Sans+Georgian:wght@400;600;700&display=swap">
+<title>ROYAL BLACKJACK</title>
+<meta name="claude:search" content="Royal Blackjack is a luxurious mobile-first casino blackjack game with a green felt table, casino chips, animated card dealing and flipping, double down, blackjack pays 3 to 2, dealer stands on 17, coin burst on wins and sound effects. Responsive: phone layout plus a full casino table on desktop. Also known as twenty-one or 21.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Sans+Georgian:wght@500;700&display=swap">
 <style>
-:root{color-scheme:dark;--gold:#f5c542;--pale:#fff1b0;--bg:#090b16;--panel:#15152a;--line:#76571f}
+:root{--gold:#f5c542;--gold2:#fff1b0;--cw:clamp(62px,19vw,86px);color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{min-height:100svh;background:radial-gradient(ellipse at 50% 0%,#30205a 0,transparent 48%),radial-gradient(ellipse at 50% 100%,#18274b 0,transparent 60%),#080a14;color:#f8edcf;font-family:'Noto Sans Georgian',system-ui,sans-serif;padding:calc(8px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));overflow-x:hidden;}
-.app{width:100%;max-width:900px;min-height:calc(100svh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin:auto;display:flex;flex-direction:column;gap:clamp(7px,1.5vh,13px)}
-header{display:flex;align-items:center;justify-content:center;min-height:clamp(38px,7vh,54px);position:relative}
-h1{font:900 clamp(25px,6vw,42px) Cinzel,serif;letter-spacing:.12em;background:linear-gradient(90deg,#9b6c19,#fff2b0,#e5aa28,#fff1b0,#9b6c19);background-clip:text;color:transparent;text-shadow:0 4px 18px #f5c54233;text-align:center}
-.menu-toggle{position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:10001;width:44px;height:44px;border:1px solid #8d7045;border-radius:12px;background:linear-gradient(145deg,#1b2b43,#101827);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 0 18px #d6ad5520;cursor:pointer}
-.menu-toggle span{width:19px;height:2px;border-radius:2px;background:#f2d58e}
-.menu-overlay{position:fixed;inset:0;z-index:10000}.menu-overlay[hidden]{display:none}
-.menu-backdrop{position:absolute;inset:0;width:100%;height:100%;border:0;background:#020610bd;backdrop-filter:blur(4px)}
-.menu-drawer{position:absolute;left:0;top:0;bottom:0;width:min(88vw,390px);overflow-y:auto;padding:calc(18px + env(safe-area-inset-top)) 16px 24px;background:linear-gradient(165deg,#17253b,#0a1220 72%);border-right:1px solid #80663e;box-shadow:18px 0 55px #0009}
-.menu-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #34445d}
-.menu-head h2{font:25px Georgia,serif;color:#fff0bd}.menu-close{width:40px;height:40px;border:1px solid #455873;border-radius:11px;background:#142239;color:#f4e3b8;font-size:27px}
-.menu-nav{display:grid;gap:9px;padding-top:18px}.menu-nav a{padding:14px;border:1px solid #34445d;border-radius:12px;background:#111e31;color:#f6e5bd;text-decoration:none;font-size:14px}
-body.menu-open{overflow:hidden}
-.account{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 15px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(110deg,#1c1731,#101522);box-shadow:0 8px 25px #0006}
-.account small{display:block;color:#d8b76e;font-size:11px}.account strong{font-size:22px;color:var(--pale);font-variant-numeric:tabular-nums}.status{font-size:11px;color:#c9b783;text-align:right}
-.table{padding:clamp(12px,2.2vw,20px);border:4px solid #987020;border-radius:26px;background:radial-gradient(ellipse at center,#17654d,#0b3a32 55%,#082720);box-shadow:0 0 0 2px #ffedaa66 inset,0 14px 35px #0008;display:grid;grid-template-rows:minmax(76px,1fr) auto minmax(100px,1.15fr);gap:clamp(7px,1.3vh,12px);min-height:clamp(250px,43svh,370px);flex:1 1 auto}
-.hand{display:grid;align-content:start;gap:7px;min-height:0}.hand.player-zone{align-content:center;justify-items:center;padding:12px 18px 14px;border:1px solid #d9b66a88;border-radius:40%;background:radial-gradient(ellipse at center,#1c7558aa,#0b3a32aa 72%,transparent 100%);box-shadow:inset 0 0 24px #f5d27b12}.hand.player-zone .hand-label{width:100%;max-width:520px}.hand-label{font-size:12px;color:#f4d98e;letter-spacing:.08em;text-transform:uppercase;display:flex;justify-content:space-between}
-.cards{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;min-height:70px}
-.card{width:clamp(52px,12vw,70px);height:clamp(76px,17vw,102px);border-radius:9px;background:linear-gradient(145deg,#fff,#e7e2d6);color:#17151a;box-shadow:0 4px 10px #0008;display:flex;flex-direction:column;justify-content:space-between;padding:6px;font:700 18px Georgia,serif}
-.card.red{color:#bd1d31}.card .mid{font-size:clamp(23px,5vw,31px);align-self:center}.card.back{background:repeating-linear-gradient(45deg,#292454 0 5px,#55438a 5px 8px);border:3px solid #d9b66a;color:#fce8a7;align-items:center;justify-content:center;font-size:27px}
-.total{font-size:13px;color:#f6e7b8}.message{min-height:25px;text-align:center;font-weight:700;color:#ffe69b;font-size:14px}
-.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px;flex:0 0 auto}
-.btn{min-height:clamp(42px,6.5vh,50px);border:1px solid #d7aa42;border-radius:12px;background:linear-gradient(#fff1b0,#d89b1e);color:#271a0a;font:700 14px 'Noto Sans Georgian',sans-serif;cursor:pointer;box-shadow:0 4px 0 #76500b}
-.btn.secondary{background:linear-gradient(#293958,#141d31);border-color:#6f7892;color:#f7e8c1;box-shadow:0 4px 0 #090e1a}
-.btn:disabled{opacity:.4;cursor:not-allowed}
-.betbar{display:flex;flex:0 0 auto;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
-.betbar label{font-size:12px;color:#e9cf8d}.betbar input{width:100px;padding:10px;border:1px solid #9d7834;border-radius:9px;background:#111827;color:#fff0bd;font-size:16px;text-align:center}
-.note{text-align:center;flex:0 0 auto;color:#b8ad91;font-size:10px;line-height:1.6}
-@media(max-height:760px){.table{min-height:clamp(220px,39svh,300px)}.hand{gap:5px}.cards{min-height:58px}.card{height:clamp(68px,12svh,88px)}.app{gap:7px}.note{font-size:9px}}@media(max-width:600px){.app{max-width:100%}.table{min-height:clamp(260px,43svh,360px)}.hand.player-zone{border-radius:40%;padding:10px 12px}.controls{gap:8px}.btn{font-size:12px}.account strong{font-size:19px}}@media(max-width:420px){.table{gap:8px;padding:11px;border-width:3px}.cards{gap:6px}.card{width:clamp(46px,12vw,58px);height:76px}.betbar input{padding:8px}.note{font-size:9px}}
+body{font-family:'Noto Sans Georgian',system-ui,sans-serif;color:#fbeccb;height:100dvh;display:flex;justify-content:center;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;background:#07140f}
+.app{width:100%;max-width:520px;height:100%;display:flex;flex-direction:column;
+background:radial-gradient(120% 70% at 50% 38%,#1f8a5f 0,#0f5a3e 45%,#06241a 100%)}
+header{flex:none;display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:linear-gradient(#000b,#0000)}
+.logo{font-family:Cinzel,serif;font-weight:900;font-size:clamp(16px,5vw,22px);letter-spacing:.08em;background:linear-gradient(#fff6c9,#f5c542 55%,#a56a12);-webkit-background-clip:text;background-clip:text;color:transparent}
+.balw{display:flex;align-items:center;gap:6px}
+.balw small{font-size:11px;color:#d9b36a}.balw b{font-size:20px;color:var(--gold2);font-variant-numeric:tabular-nums}
+.balw button{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--gold);background:#0008;color:var(--gold2);font-size:15px;font-weight:700;cursor:pointer}
+.table{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-around;padding:4px 8px}
+.deck{position:absolute;right:14px;top:6px;width:calc(var(--cw)*.6);aspect-ratio:5/7;border-radius:6px;background:repeating-linear-gradient(45deg,#7a1230 0 5px,#5a0c22 5px 10px);border:2px solid #f5c542;box-shadow:2px 2px 0 #3a0614,4px 4px 0 #f5c54288,6px 6px 8px #000a}
+.hand{display:flex;justify-content:center;min-height:calc(var(--cw)*1.4);padding-left:calc(var(--cw)*.4)}
+.card{width:var(--cw);aspect-ratio:5/7;margin-left:calc(var(--cw)*-.4);perspective:700px;animation:deal .45s cubic-bezier(.2,.8,.3,1)}
+@keyframes deal{from{transform:translate(120px,-190px) rotate(25deg);opacity:0}}
+.in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .55s}
+.down .in{transform:rotateY(180deg)}
+.fr,.bk{position:absolute;inset:0;border-radius:8px;backface-visibility:hidden;box-shadow:0 5px 12px #000a}
+.fr{background:linear-gradient(145deg,#fff,#eadfc6);color:#16161a;font-family:Cinzel,serif;font-weight:900}
+.fr.red{color:#c8102e}
+.cn{position:absolute;left:6px;top:4px;font-size:calc(var(--cw)*.24);line-height:1;text-align:center}
+.cn.bt{left:auto;top:auto;right:6px;bottom:4px;transform:rotate(180deg)}
+.big{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cw)*.55)}
+.bk{transform:rotateY(180deg);background:repeating-linear-gradient(45deg,#7a1230 0 6px,#5a0c22 6px 12px);border:3px solid #fff1b0;outline:2px solid #7a1230;outline-offset:-8px}
+.sc{min-width:38px;height:26px;padding:0 10px;border-radius:13px;background:#000a;border:1.5px solid var(--gold);font-weight:700;font-size:15px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.sc.bust{background:#a5101e}.sc.max{background:linear-gradient(#fff1b0,#e0a21a);color:#3b0a0f}
+.mid{position:relative;width:100%;text-align:center;min-height:56px;display:grid;place-items:center}
+.wm{position:absolute;inset:0;display:grid;place-items:center;font-family:Cinzel,serif;font-weight:700;font-size:12px;letter-spacing:.22em;color:#f5c54255;text-align:center;line-height:1.7}
+#msg{position:relative;font-size:clamp(20px,6.4vw,28px);font-weight:700;color:var(--gold2);text-shadow:0 0 18px #f5c542aa,0 2px 4px #000}
+#msg.pop{animation:pop .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+.betc{position:relative;width:78px;height:78px;border-radius:50%;border:2px dashed #f5c542aa;display:grid;place-items:center;background:#0004}
+.betc b{position:absolute;bottom:-9px;padding:1px 10px;border-radius:10px;background:#000c;border:1px solid var(--gold);font-size:14px;color:var(--gold2)}
+#stack{position:absolute;inset:0}
+.mc{position:absolute;left:50%;margin-left:-19px;width:38px;height:38px;border-radius:50%;border:4px dashed #fffa;box-shadow:0 2px 3px #000a,inset 0 0 0 2px #0004}
+.mc:nth-child(2n){left:calc(50% + 2px)}
+.c1{background:#dfe8f5}.c5{background:#d62839}.c25{background:#1f9d55}.c100{background:#1b1b1f}.c500{background:#7b3fe4}
+.ctl{flex:none;padding:10px 12px calc(12px + 4px);background:linear-gradient(#0000,#000b 40%)}
+#pbet,#pplay{display:flex;flex-direction:column;gap:10px}
+.chips{display:flex;justify-content:space-between}
+.chip{width:clamp(50px,15vw,62px);aspect-ratio:1;border-radius:50%;border:5px dashed #fffb;font:900 15px Cinzel,serif;color:#fff;cursor:pointer;box-shadow:inset 0 0 0 3px #0004,0 5px 8px #000a;transition:transform .1s}
+.chip:active:not(:disabled){transform:translateY(4px) scale(.95)}
+.chip[data-v="1"]{background:#dfe8f5;color:#1b2a44}
+.chip:disabled,.btn:disabled{opacity:.4}
+.rowb{display:flex;gap:8px}
+.btn{flex:1;height:54px;border-radius:14px;border:0;font:700 17px 'Noto Sans Georgian',sans-serif;cursor:pointer;color:#fff1b0;background:linear-gradient(#7a1a30,#4a0b1c);border:1.5px solid #9a620a}
+.btn.go{flex:2;color:#3b0a0f;background:linear-gradient(#fff1b0,#f0b52a 50%,#b87608);box-shadow:0 5px 0 #6e4204;font-size:19px}
+.btn.go:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 #6e4204}
+#pplay{display:none}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
+@media (max-height:640px){.hand{min-height:calc(var(--cw)*1.2)}.mid{min-height:40px}}
+.who{display:flex;align-items:center;gap:8px;font-size:13px;color:#fbeccbbb}
+.arc,.tray{display:none}
+@media (min-width:600px){:root{--cw:92px}.app{max-width:640px}}
+@media (min-width:900px){
+ body{background:radial-gradient(ellipse at 50% 20%,#3a2414,#0c0705 72%)}
+ :root{--cw:min(112px,13.5vh)}
+ .app{max-width:1200px;background:none}
+ header{padding:12px 28px;background:none}
+ .logo{font-size:28px}
+ .table{flex:none;width:min(1080px,94%);height:min(64vh,620px);margin:6px auto 0;padding:44px 10px 20px;border-radius:0 0 50% 50%/0 0 62% 62%;background:radial-gradient(ellipse at 50% 25%,#25a073,#136a47 52%,#0a3d2a);box-shadow:0 0 0 12px #6b3a16,0 0 0 16px #d9a441,0 0 0 22px #3a1d0a,0 40px 70px #000d,inset 0 0 90px #000a}
+ .wm{display:none}
+ .arc{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+ .arc text{font-family:Cinzel,serif;font-weight:700;fill:#f5c542;opacity:.55;letter-spacing:.2em}
+ .tray{display:block;position:absolute;top:0;left:50%;width:300px;height:30px;margin-left:-150px;border-radius:0 0 16px 16px;background:repeating-linear-gradient(90deg,#d62839 0 20px,#e8eef7 20px 40px,#1f9d55 40px 60px,#1b1b1f 60px 80px,#7b3fe4 80px 100px),#000;box-shadow:inset 0 -8px 10px #000a,0 4px 8px #0008;border:3px solid #2a1608;border-top:0}
+ .deck{width:calc(var(--cw)*.55);right:7%;top:20px}
+ .betc{position:absolute;left:15%;bottom:24%}
+ .ctl{width:min(680px,92%);margin:0 auto;padding:22px 0 12px;background:none}
+ .chip{width:70px}
+ .btn{height:58px}
+ #msg{font-size:30px}
+}
+@media (prefers-reduced-motion:reduce){.card,#msg.pop{animation:none}}
 </style>
 </head>
 <body>
-<div class="menu-overlay" id="menuOverlay" hidden>
- <button class="menu-backdrop" id="menuBackdrop" aria-label="მენიუს დახურვა"></button>
- <aside class="menu-drawer" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
-  <div class="menu-head"><h2 id="menuTitle">AUREON მენიუ</h2><button class="menu-close" id="menuClose" aria-label="დახურვა">×</button></div>
-  <nav class="menu-nav"><a href="../">⌂ მთავარი მენიუ</a><a href="../index.html?returnTo=games%2Fblackjack.html">♙ AUREON ანგარიში და ბალანსი</a></nav>
- </aside>
+<div class="app">
+  <header><div class="logo">ROYAL BLACKJACK</div>
+    <div class="balw"><small>AUC</small><b id="bal"></b><button id="top">+</button><button id="snd">🔊</button></div></header>
+  <section class="table">
+    <div class="deck"></div><div class="tray"></div>
+    <svg class="arc" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet"><defs><path id="a1" d="M150 300 Q500 440 850 300"/><path id="a2" d="M250 360 Q500 480 750 360"/></defs><text font-size="30"><textPath href="#a1" startOffset="50%" text-anchor="middle">BLACKJACK PAYS 3 TO 2</textPath></text><text font-size="20"><textPath href="#a2" startOffset="50%" text-anchor="middle">DEALER STANDS ON 17</textPath></text></svg>
+    <div class="hand" id="dh"></div><div class="who"><span>დილერი</span><div class="sc" id="ds">0</div></div>
+    <div class="mid"><div class="wm">ბლექჯეკი 3:2<br>დილერი ჩერდება 17-ზე</div><div id="msg"></div></div>
+    <div class="who"><span>შენ</span><div class="sc" id="ps">0</div></div><div class="hand" id="ph"></div>
+    <div class="betc"><div id="stack"></div><b id="bet">0</b></div>
+  </section>
+  <section class="ctl">
+    <div id="pbet">
+      <div class="chips" id="chips"></div>
+      <div class="rowb"><button class="btn" id="clr">გასუფთავება</button><button class="btn go" id="deal">დარიგება</button></div>
+    </div>
+    <div id="pplay"><div class="rowb"><button class="btn" id="hit">კიდევ</button><button class="btn go" id="stand">გაჩერება</button><button class="btn" id="dbl">ორმაგი</button></div></div>
+  </section>
 </div>
-<main class="app">
-<header><h1>AUREON BLACKJACK</h1></header>
-<button class="menu-toggle" id="menuToggle" aria-label="მენიუს გახსნა" aria-expanded="false" aria-controls="menuOverlay"><span></span><span></span><span></span></button>
-<div class="account"><div><small>ხელმისაწვდომი AUREON ბალანსი</small><strong><span id="balance">—</span> AUC</strong></div><div class="status" id="authStatus">ანგარიშთან დაკავშირება…</div></div>
-<section class="table">
- <div class="hand"><div class="hand-label"><span>დილერი</span><span class="total" id="dealerTotal"></span></div><div class="cards" id="dealerCards"></div></div>
- <div class="message" id="message">თამაშის დასაწყებად აირჩიე ფსონი.</div>
- <div class="hand player-zone"><div class="hand-label"><span>მოთამაშე</span><span class="total" id="playerTotal"></span></div><div class="cards" id="playerCards"></div></div>
-</section>
-<div class="betbar"><label for="bet">ფსონი AUC</label><input id="bet" type="number" min="2" max="500" step="2" value="10"></div>
-<div class="controls">
- <button class="btn" id="deal">ახალი ხელი</button>
- <button class="btn secondary" id="hit" disabled>Hit</button>
- <button class="btn secondary" id="stand" disabled>Stand</button>
- <button class="btn secondary" id="double" disabled>Double Down</button>
-</div>
-<div class="note">AUREON TESTNET · რეალური ფულადი გადახდები გამორთულია<br>დილერი ჩერდება ყველა 17-ზე. Blackjack იხდის 3:2-ს. Split და Insurance არ გამოიყენება.</div>
-</main>
+<canvas id="fx"></canvas>
 <script src="../supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{'use strict';
-const $=id=>document.getElementById(id);
-const overlay=$('menuOverlay'),toggle=$('menuToggle'),close=$('menuClose'),backdrop=$('menuBackdrop');
-const open=()=>{overlay.hidden=false;document.body.classList.add('menu-open');toggle.setAttribute('aria-expanded','true');close.focus()};
-const shut=()=>{overlay.hidden=true;document.body.classList.remove('menu-open');toggle.setAttribute('aria-expanded','false');toggle.focus()};
-toggle.addEventListener('click',()=>overlay.hidden?open():shut());close.addEventListener('click',shut);backdrop.addEventListener('click',shut);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)shut()});
-let aureon=null,ready=false,active=false,roundId=null,handStake=0,player=[],dealer=[],finished=true;
-const fmt=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
-function status(t){$('authStatus').textContent=t}
-function msg(t){$('message').textContent=t}
-async function call(action,body={}){const {data,error}=await aureon.functions.invoke('hyper-function',{body:{action,...body}});if(error||!data?.ok)throw new Error(data?.error||error?.message||'სერვერთან კავშირი ვერ შედგა.');return data}
-async function refreshBalance(){const d=await call('get_blackjack_state');$('balance').textContent=fmt(d.balance);return Number(d.balance)}
-function cardHtml(c){if(!c)return '<div class="card back">A</div>';const red=c.s==='♥'||c.s==='♦';return '<div class="card '+(red?'red':'')+'"><span>'+c.r+c.s+'</span><span class="mid">'+c.s+'</span><span style="align-self:flex-end;transform:rotate(180deg)">'+c.r+c.s+'</span></div>'}
-function render(d,done=false){
- player=d.player||[];dealer=d.dealer||[];finished=done||d.finished===true;
- $('playerCards').innerHTML=player.map(cardHtml).join('');
- $('dealerCards').innerHTML=dealer.map(cardHtml).join('');
- $('playerTotal').textContent='ჯამი: '+(d.playerTotal??'—');
- $('dealerTotal').textContent=finished?'ჯამი: '+(d.dealerTotal??'—'):'';
- const can=active&&!finished;
- $('hit').disabled=!can;$('stand').disabled=!can;$('double').disabled=!can||player.length!==2;
- $('deal').disabled=!ready||can;
- $('bet').disabled=can;
-}
-function outcomeText(o,payout){if(o==='blackjack')return 'BLACKJACK! მოგება: '+fmt(payout)+' AUC';if(o==='win')return 'მოგება! +'+fmt(payout)+' AUC';if(o==='push')return 'ფრე — ფსონი დაბრუნდა.';return 'დილერმა მოიგო.'}
-async function deal(){
- if(!ready||active)return;
- const bet=Number($('bet').value);
- if(!Number.isSafeInteger(bet)||bet<2||bet>500||bet%2){msg('ფსონი უნდა იყოს ლუწი რიცხვი 2-დან 500 AUC-მდე.');return}
- $('deal').disabled=true;msg('ბარათები რიგდება…');
- try{
-  const d=await call('blackjack_start',{stake:bet,roundId:crypto.randomUUID()});
-  roundId=d.roundId;handStake=bet;active=d.status==='active';render(d.state,d.status==='finished');
-  await refreshBalance();
-  if(d.status==='finished'){active=false;msg(outcomeText(d.state.outcome,d.payout));$('deal').disabled=false}
-  else msg('შენი სვლაა — Hit, Stand ან Double Down.');
- }catch(e){msg(e.message);$('deal').disabled=false}
-}
-async function move(action){
- if(!active||!roundId)return;
- ['hit','stand','double','deal'].forEach(id=>$(id).disabled=true);msg('სვლა მუშავდება…');
- try{
-  const d=await call('blackjack_action',{roundId,move:action});
-  active=d.status==='active';handStake=d.stake||handStake;render(d.state,d.status==='finished');
-  await refreshBalance();
-  if(d.status==='finished'){active=false;msg(outcomeText(d.state.outcome,d.payout));$('deal').disabled=false}
-  else msg('შენი სვლაა.');
- }catch(e){msg(e.message);$('deal').disabled=false;if(active){$('hit').disabled=false;$('stand').disabled=false;$('double').disabled=player.length!==2}}
-}
-async function init(){
- const cfg=window.AUREON_SUPABASE_CONFIG||{};
- if(!window.supabase||!cfg.url||!cfg.anonKey){status('კონფიგურაცია ვერ ჩაიტვირთა');msg('AUREON კავშირი მიუწვდომელია.');return}
- const key='aureon_player_tab_id_v1';let id=sessionStorage.getItem(key);if(!id){id=crypto.randomUUID();sessionStorage.setItem(key,id)}
- // If the game was opened in a new tab from the signed-in AUREON page, securely copy that tab's session into this tab's isolated sessionStorage.
- try{if(!sessionStorage.getItem('aureon-player-auth-v1-'+id)&&window.opener&&!window.opener.closed){const parentId=window.opener.sessionStorage.getItem(key);if(parentId){const parentKey='aureon-player-auth-v1-'+parentId;const parentSession=window.opener.sessionStorage.getItem(parentKey);if(parentSession){id=parentId;sessionStorage.setItem(key,id);sessionStorage.setItem('aureon-player-auth-v1-'+id,parentSession);}}}}catch(e){console.warn('AUREON opener session transfer unavailable',e)}
- aureon=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+id,storage:window.sessionStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
- const {data:{session}}=await aureon.auth.getSession();
- if(!session?.user){status('შედი AUREON ანგარიშში');$('deal').disabled=true;msg('თამაშისთვის ჯერ შედი AUREON ანგარიშში.');return}
- try{await refreshBalance();ready=true;status('AUREON დაკავშირებულია');const resumed=await call('blackjack_resume');if(resumed.active){roundId=resumed.roundId;handStake=resumed.stake;active=true;$('bet').value=handStake;render(resumed.state,false);msg('წინა ხელი აღდგენილია — გააგრძელე თამაში.')}else{$('deal').disabled=false}}catch(e){status('ბალანსის შეცდომა');msg(e.message)}
-}
-$('deal').addEventListener('click',deal);$('hit').addEventListener('click',()=>move('hit'));$('stand').addEventListener('click',()=>move('stand'));$('double').addEventListener('click',()=>move('double'));
-aureon=null;init();
+const $=id=>document.getElementById(id),f=n=>Number.isInteger(Math.round(n*100)/100)?String(Math.round(n*100)/100):(Math.round(n*100)/100).toFixed(2);
+const SU=['♠','♥','♦','♣'],RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'],CH=[1,5,25,100,500];
+let bal=0,bet=25,stake=0,ph=[],dh=[],busy=false,live=false,hole=false,mute=false,aureon=null,roundId=null,ready=false;
+let ac;
+function beep(fr,d=.1,t='sine',v=.05,w=0){if(mute)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+w;o.type=t;o.frequency.value=fr;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(ac.destination);o.start(n);o.stop(n+d)}catch(e){}}
+const sfx={deal:()=>beep(900,.05,'square',.03),flip:()=>beep(500,.12,'triangle',.06),chip:()=>beep(1300,.06,'triangle',.06),win:()=>[523,659,784,1046].forEach((x,i)=>beep(x,.25,'triangle',.07,i*.09)),lose:()=>[300,220].forEach((x,i)=>beep(x,.3,'sawtooth',.04,i*.15))};
+function score(h){let t=0,a=0;for(const c of h){if(!c.r){a++;t+=11}else t+=c.r>=9?10:c.r+1}while(t>21&&a){t-=10;a--}return t}
+function cardEl(c,down){if(!c){const d=document.createElement('div');d.className='card down';d.innerHTML='<div class="in"><div class="fr"></div><div class="bk"></div></div>';return d}const red=c.su===1||c.su===2,d=document.createElement('div');d.className='card'+(down?' down':'');d.innerHTML='<div class="in"><div class="fr'+(red?' red':'')+'"><span class="cn">'+RK[c.r]+'<br>'+SU[c.su]+'</span><span class="big">'+SU[c.su]+'</span><span class="cn bt">'+RK[c.r]+'<br>'+SU[c.su]+'</span></div><div class="bk"></div></div>';return d}
+function scores(){const p=score(ph),d=hole&&dh.length?score([dh[0]]):score(dh);const set=(el,v,txt)=>{el.textContent=txt;el.className='sc'+(v>21?' bust':v===21?' max':'')};set($('ps'),p,ph.length?p:0);set($('ds'),d,dh.length?(hole?d+' + ?':d):0)}
+const fx=$('fx'),fc=fx.getContext('2d');let parts=[],raf=0;
+const fit=()=>{fx.width=innerWidth;fx.height=innerHeight};fit();addEventListener('resize',fit);
+function coins(n){for(let i=0;i<n;i++)parts.push({x:Math.random()*fx.width,y:-20-Math.random()*300,vx:(Math.random()-.5)*3,vy:1+Math.random()*3,r:6+Math.random()*6,t:0,life:110+Math.random()*60,ph:Math.random()*6,c:Math.random()<.7?'#ffd24a':'#fff6c9'});if(!raf)raf=requestAnimationFrame(loop)}
+function loop(){fc.clearRect(0,0,fx.width,fx.height);parts=parts.filter(p=>p.t++<p.life&&p.y<fx.height+30);parts.forEach(p=>{p.vy+=.22;p.x+=p.vx;p.y+=p.vy;fc.globalAlpha=Math.min(1,(p.life-p.t)/25);fc.fillStyle=p.c;fc.strokeStyle='#9a620a';fc.beginPath();fc.ellipse(p.x,p.y,Math.max(1.5,p.r*Math.abs(Math.cos(p.ph+p.t*.2))),p.r,0,0,7);fc.fill();fc.stroke()});fc.globalAlpha=1;raf=parts.length?requestAnimationFrame(loop):0}
+const msg=(t,pop)=>{const m=$('msg');m.textContent=t;m.classList.remove('pop');if(pop){void m.offsetWidth;m.classList.add('pop')}};
+function stackHTML(n){const out=[];let r=n;for(const v of[500,100,25,5,1])while(r>=v&&out.length<7){out.push(v);r-=v}return out.map((v,i)=>'<i class="mc c'+v+'" style="bottom:'+(12+i*5)+'px"></i>').join('')}
+function ui(){$('bal').textContent=ready?f(bal):'—';$('bet').textContent=f(live?stake:bet);$('stack').innerHTML=stackHTML(live?stake:bet);$('pbet').style.display=live?'none':'flex';$('pplay').style.display=live?'flex':'none';document.querySelectorAll('.chip').forEach(c=>c.disabled=!ready||busy||live||+c.dataset.v>bal-bet||bet+(+c.dataset.v)>500);$('clr').disabled=!ready||busy||!bet;$('deal').disabled=!ready||busy||bet<=0||bet>bal||bet>500||bet%2!==0;$('hit').disabled=!ready||busy;$('stand').disabled=!ready||busy;$('dbl').disabled=!ready||busy||ph.length!==2||bal<stake;$('top').disabled=busy||live}
+async function api(action,extra={}){const {data,error}=await aureon.functions.invoke('hyper-function',{body:{action,...extra}});if(error||!data?.ok)throw new Error(data?.error||error?.message||'AUREON სერვერთან კავშირი ვერ შედგა.');return data}
+async function refreshBalance(){const d=await api('get_blackjack_state');bal=Number(d.balance||0);ui()}
+function fromServer(c){return c?{r:RK.indexOf(c.r),su:SU.indexOf(c.s)}:null}
+function renderServer(state,finished){ph=(state.player||[]).map(fromServer);dh=(state.dealer||[]).map(fromServer);hole=!finished&&dh.length>1;if(hole)dh[1]=null;$('ph').innerHTML='';$('dh').innerHTML='';ph.forEach(c=>$('ph').appendChild(cardEl(c,false)));dh.forEach((c,i)=>$('dh').appendChild(cardEl(c,i===1&&hole)));scores()}
+function finishUi(d){live=busy=false;hole=false;stake=Number(d.stake||stake);renderServer(d.state,true);const pay=Number(d.payout||0),net=pay-stake;if(pay>stake){msg((d.state.outcome==='blackjack'?'🂡 ბლექჯეკი! ':'🎉 გაიმარჯვე! ')+'+'+f(net)+' AUC',1);sfx.win();coins(d.state.outcome==='blackjack'?140:Math.min(100,40+net))}else if(pay===stake)msg('ფრე — ფსონი დაბრუნდა',1);else{msg('დილერმა მოიგო −'+f(stake)+' AUC',1);sfx.lose()}bet=Math.min(bet,bal);ui()}
+$('chips').innerHTML=CH.map(v=>'<button class="chip c'+v+'" data-v="'+v+'">'+v+'</button>').join('');
+$('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b||busy||live||!ready)return;const v=+b.dataset.v;if(bet+v<=bal&&bet+v<=500){bet+=v;sfx.chip();ui()}};
+$('clr').onclick=()=>{if(!busy&&!live){bet=0;ui()}};
+$('top').onclick=()=>{if(!busy&&!live)location.href='../index.html'};
+$('snd').onclick=()=>{mute=!mute;$('snd').textContent=mute?'🔇':'🔊'};
+async function deal(){if(busy||live||!ready||bet<=0||bet>bal||bet>500)return;if(bet%2!==0){msg('AUC ფსონი უნდა იყოს ლუწი რიცხვი. დაამატე ან მოაკელი 1 AUC.');return}busy=true;ui();msg('ბარათები რიგდება…');ph=[];dh=[];$('ph').innerHTML=$('dh').innerHTML='';scores();try{const d=await api('blackjack_start',{stake:bet,roundId:crypto.randomUUID()});roundId=d.roundId;stake=Number(d.stake||bet);live=d.status==='active';renderServer(d.state,d.status==='finished');await refreshBalance();if(d.status==='finished')finishUi(d);else{busy=false;ui();msg('შენი სვლაა. აირჩიე მოქმედება.')}}catch(e){busy=false;ui();msg(e.message)}}
+async function action(move){if(busy||!live||!roundId)return;busy=true;ui();msg('სვლა მუშავდება…');try{const d=await api('blackjack_action',{roundId,move});stake=Number(d.stake||stake);renderServer(d.state,d.status==='finished');await refreshBalance();if(d.status==='finished')finishUi(d);else{busy=false;ui();if(move==='hit'&&score(ph)===21){await action('stand');return}msg('შენი სვლაა.')}}catch(e){busy=false;ui();msg(e.message)}}
+$('deal').onclick=deal;$('hit').onclick=()=>action('hit');$('stand').onclick=()=>action('stand');$('dbl').onclick=()=>action('double');
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='h')action('hit');else if(k==='s')action('stand');else if(k==='d')action('double');else if(k==='enter'||k===' '){e.preventDefault();deal()}});
+async function init(){const cfg=window.AUREON_SUPABASE_CONFIG||{};if(!window.supabase||!cfg.url||!cfg.anonKey){msg('AUREON კონფიგურაცია ვერ ჩაიტვირთა.');return}const key='aureon_player_tab_id_v1';let id=sessionStorage.getItem(key);if(!id){id=crypto.randomUUID();sessionStorage.setItem(key,id)}aureon=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+id,storage:window.sessionStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});const {data:{session}}=await aureon.auth.getSession();if(!session?.user){msg('თამაშისთვის შედი AUREON ანგარიშში.');return}try{await refreshBalance();ready=true;const r=await api('blackjack_resume');if(r.active){roundId=r.roundId;stake=Number(r.stake);bet=Math.min(stake,bal);live=true;renderServer(r.state,false);ui();msg('აქტიური ხელი აღდგენილია — გააგრძელე.')}else{ui();msg('აირჩიე ფსონი და დააჭირე „დარიგება“')}}catch(e){ready=false;ui();msg(e.message)}}
+ui();init();
 })();
 </script>
 </body>
