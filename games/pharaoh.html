@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AUREON PHARAOH 3D — Ultimate Egyptian Slot (Demo)</title>
+<style>
+  :root {
+    --sand: #e8c88a;
+    --sand-dark: #b8862b;
+    --gold: #ffd700;
+    --gold-dark: #8a6400;
+    --gold-light: #fff2a0;
+    --turquoise: #1fa8a0;
+    --lapis: #1a3a8a;
+    --crimson: #c8102e;
+    --black: #0a0603;
+    --panel: #1a0f05;
+    --panel2: #2a1a0a;
+    --text: #f5e6c8;
+    --symbol-h: 92px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    background:
+      radial-gradient(ellipse at 50% 0%, #5a3a10 0%, #2a1a05 40%, var(--black) 100%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex; justify-content: center; align-items: flex-start;
+    overflow-x: hidden; position: relative;
+    perspective: 1400px;
+  }
+  /* ქვიშის ქარბუქი */
+  body::before {
+    content: ""; position: fixed; inset: 0;
+    background-image:
+      radial-gradient(2px 2px at 15% 25%, rgba(232,200,138,.7), transparent),
+      radial-gradient(1px 1px at 85% 15%, rgba(255,215,0,.6), transparent),
+      radial-gradient(2px 2px at 45% 70%, rgba(232,200,138,.5), transparent),
+      radial-gradient(1px 1px at 70% 85%, rgba(255,215,0,.5), transparent),
+      radial-gradient(1.5px 1.5px at 25% 55%, rgba(31,168,160,.4), transparent),
+      radial-gradient(1px 1px at 60% 30%, rgba(232,200,138,.5), transparent),
+      radial-gradient(1.5px 1.5px at 35% 42%, rgba(255,215,0,.5), transparent),
+      radial-gradient(1px 1px at 65% 88%, rgba(232,200,138,.4), transparent);
+    background-size: 180% 180%;
+    animation: sandDrift 18s linear infinite;
+    pointer-events: none; z-index: 0;
+  }
+  @keyframes sandDrift {
+    0% { background-position: 0% 100%; opacity: .6; }
+    50% { opacity: 1; }
+    100% { background-position: 100% 0%; opacity: .6; }
+  }
+
+  /* ჰორუსის თვალი — მოგებისას */
+  .horus-eye-overlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 90;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0;
+  }
+  .horus-eye-overlay.active { animation: horusEye 1.8s ease forwards; }
+  @keyframes horusEye {
+    0% { opacity: 0; transform: scale(.3) rotate(-20deg); }
+    20% { opacity: 1; transform: scale(1.15) rotate(5deg); }
+    40% { transform: scale(1) rotate(0); }
+    70% { opacity: 1; transform: scale(1.05) rotate(0); }
+    100% { opacity: 0; transform: scale(1.4) rotate(10deg); }
+  }
+  .horus-eye-overlay svg {
+    width: 280px; height: 280px;
+    filter: drop-shadow(0 0 30px var(--gold)) drop-shadow(0 0 60px var(--turquoise));
+  }
+
+  .app {
+    width: 100%; max-width: 520px;
+    padding: 8px; display: flex; flex-direction: column; gap: 8px;
+    position: relative; z-index: 1; padding-bottom: 80px;
+    transform-style: preserve-3d;
+  }
+
+  /* სათაური */
+  .pharaoh-title { text-align: center; padding: 50px 0 4px; position: relative; }
+  .pharaoh-title h1 {
+    font-size: 22px; font-weight: 900; letter-spacing: 5px;
+    background: linear-gradient(180deg, var(--gold-light), var(--gold), var(--gold-dark));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    text-shadow: 0 0 24px rgba(255,215,0,.6);
+    animation: titleGlow 3s ease-in-out infinite;
+  }
+  @keyframes titleGlow {
+    0%,100% { filter: drop-shadow(0 0 10px rgba(255,215,0,.5)); }
+    50% { filter: drop-shadow(0 0 24px rgba(255,215,0,.9)); }
+  }
+  .pharaoh-title .subtitle {
+    font-size: 8px; letter-spacing: 5px; color: var(--turquoise);
+    text-transform: uppercase; opacity: .9;
+  }
+
+  /* ჯეკპოტის ზოლი */
+  .jackpot-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .jp {
+    background: linear-gradient(180deg, #2a1a0a, #0a0603);
+    border: 1.5px solid var(--gold-dark); border-radius: 8px; padding: 4px 2px;
+    text-align: center; position: relative; overflow: hidden;
+    transform: translateZ(0); transition: transform .3s, box-shadow .3s;
+  }
+  .jp:hover { transform: translateZ(10px) scale(1.03); }
+  .jp::before {
+    content: ""; position: absolute; top:0; left:-100%; width:100%; height:100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.25), transparent);
+    animation: shine 4s infinite;
+  }
+  @keyframes shine { 0%{left:-100%} 50%{left:100%} 100%{left:100%} }
+  .jp.sand    { border-color: #cd9a4a; }
+  .jp.silver  { border-color: #c0c0c0; }
+  .jp.gold    { border-color: var(--gold); }
+  .jp.pharaoh { border-color: var(--crimson); }
+  .jp-name { display: block; font-size: 6px; font-weight: 800; color: #a88a5a; text-transform: uppercase; letter-spacing: .5px; }
+  .jp-val { display: block; font-size: 10px; font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; text-shadow: 0 0 6px rgba(255,215,0,.6); }
+
+  /* 3D მანქანის ჩარჩო */
+  .slot-machine { perspective: 1400px; }
+  .machine-frame {
+    background: linear-gradient(180deg, #3a2410 0%, #1a0f05 50%, #0a0603 100%);
+    border: 3px solid var(--gold-dark);
+    border-radius: 16px; padding: 10px;
+    box-shadow:
+      0 0 60px rgba(200,160,60,.25),
+      0 30px 60px rgba(0,0,0,.7),
+      inset 0 0 50px rgba(0,0,0,.8),
+      inset 0 2px 0 rgba(255,215,0,.25);
+    position: relative; overflow: hidden;
+    transform-style: preserve-3d;
+    transition: transform .4s ease;
+  }
+  .machine-frame::before {
+    content: ""; position: absolute; top:0; left:0; right:0; height:3px;
+    background: linear-gradient(90deg, transparent, var(--gold), var(--turquoise), var(--gold), transparent);
+    animation: topGlow 2.5s ease-in-out infinite;
+  }
+  @keyframes topGlow { 0%,100%{opacity:.5} 50%{opacity:1} }
+
+  /* ცეცხლის ბზინვარება ქვემოთ */
+  .machine-frame::after {
+    content: ""; position: absolute;
+    bottom: -20px; left: 50%; transform: translateX(-50%);
+    width: 80%; height: 40px;
+    background: radial-gradient(ellipse, rgba(255,122,0,.5), transparent 70%);
+    filter: blur(10px);
+    animation: firePulse 2s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes firePulse {
+    0%,100% { opacity: .4; transform: translateX(-50%) scaleY(.8); }
+    50% { opacity: .8; transform: translateX(-50%) scaleY(1.2); }
+  }
+
+  /* 3D როლების ვიუპორტი */
+  .reels-viewport {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+    height: calc(var(--symbol-h) * 3 + 8px);
+    position: relative; overflow: hidden;
+    border-radius: 12px;
+    background: #0a0603;
+    padding: 4px;
+    box-shadow: inset 0 0 40px rgba(0,0,0,.95), inset 0 0 20px rgba(200,160,60,.15);
+    transform-style: preserve-3d;
+  }
+  .reel {
+    position: relative; overflow: hidden; border-radius: 8px;
+    background: linear-gradient(180deg, #2a1a0a, #0a0603, #2a1a0a);
+    box-shadow: inset 0 0 12px rgba(0,0,0,.9);
+    transform-style: preserve-3d;
+    transform: translateZ(0) rotateX(0deg);
+    transition: transform .4s ease;
+  }
+  .reel.spinning {
+    animation: reel3DSpin 0.6s linear infinite;
+  }
+  @keyframes reel3DSpin {
+    0% { transform: rotateX(0deg) translateZ(0); }
+    25% { transform: rotateX(-8deg) translateZ(6px); }
+    50% { transform: rotateX(0deg) translateZ(0); }
+    75% { transform: rotateX(8deg) translateZ(6px); }
+    100% { transform: rotateX(0deg) translateZ(0); }
+  }
+  .reel-strip {
+    display: flex; flex-direction: column;
+    will-change: transform; backface-visibility: hidden;
+    transform-style: preserve-3d;
+  }
+  .symbol {
+    height: var(--symbol-h);
+    display: flex; align-items: center; justify-content: center;
+    padding: 5px; position: relative; transition: filter .2s;
+    transform-style: preserve-3d;
+  }
+  .sym-svg {
+    width: 100%; height: 100%;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,.8)) drop-shadow(0 0 2px rgba(255,215,0,.2));
+    transition: transform .3s, filter .3s;
+    transform: translateZ(6px);
+  }
+  /* მოგებული სიმბოლო — 3D პოპი */
+  .symbol.win {
+    background: radial-gradient(circle, rgba(255,215,0,.45), rgba(232,200,138,.25) 40%, transparent 70%);
+    animation: winSymbol .5s ease infinite alternate;
+  }
+  .symbol.win .sym-svg {
+    filter: drop-shadow(0 0 12px var(--gold)) drop-shadow(0 0 24px var(--gold-light)) drop-shadow(0 0 36px var(--gold));
+    animation: winSymbolSvg .5s ease infinite alternate;
+  }
+  @keyframes winSymbol { from{transform:scale(1)} to{transform:scale(1.12)} }
+  @keyframes winSymbolSvg { from{transform:translateZ(6px) scale(1) rotate(0)} to{transform:translateZ(20px) scale(1.15) rotate(4deg)} }
+
+  /* მოგების ბანერი */
+  .win-banner {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%,-50%) scale(.3) translateZ(50px);
+    background: linear-gradient(135deg, var(--crimson), var(--gold), var(--crimson));
+    color: #fff; font-size: 24px; font-weight: 900;
+    padding: 12px 32px; border-radius: 12px;
+    box-shadow: 0 0 60px rgba(255,215,0,.9), 0 0 100px rgba(200,16,46,.6);
+    opacity: 0; pointer-events: none; z-index: 10; white-space: nowrap;
+    letter-spacing: 2px; text-shadow: 0 2px 4px rgba(0,0,0,.6);
+    border: 2px solid var(--gold-light);
+  }
+  .win-banner.show { animation: bannerPop 1.8s ease forwards; }
+  @keyframes bannerPop {
+    0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-12deg) translateZ(50px)}
+    15%{opacity:1;transform:translate(-50%,-50%) scale(1.2) rotate(5deg) translateZ(50px)}
+    30%{transform:translate(-50%,-50%) scale(1) rotate(0) translateZ(50px)}
+    85%{opacity:1;transform:translate(-50%,-50%) scale(1) translateZ(50px)}
+    100%{opacity:0;transform:translate(-50%,-140%) scale(.7) translateZ(50px)}
+  }
+
+  /* კონტროლი */
+  .controls { display: flex; flex-direction: column; gap: 6px; }
+  .control-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .control-row:nth-child(2) { grid-template-columns: 1fr; }
+  .control-row:nth-child(3) { grid-template-columns: repeat(3, 1fr); }
+  .info-box {
+    background: linear-gradient(180deg, #2a1a0a, #0a0603);
+    border: 1px solid #5a3a1a; border-radius: 8px;
+    padding: 5px 8px; text-align: center;
+  }
+  .info-box .label { font-size: 8px; color: #a88a5a; text-transform: uppercase; letter-spacing: 1px; display: block; }
+  .info-box .value { font-size: 16px; font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; text-shadow: 0 0 8px rgba(255,215,0,.4); }
+  .bet-box { display: flex; align-items: center; justify-content: space-between; gap: 3px; }
+  .bet-btn {
+    background: linear-gradient(180deg, #3a2a1a, #1a0d05); color: var(--gold);
+    border: 1px solid var(--gold-dark); width: 30px; height: 30px; border-radius: 6px;
+    font-size: 18px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: all .15s;
+  }
+  .bet-btn:hover { background: #4a3a2a; transform: scale(1.08); }
+  .bet-btn:active { transform: scale(.92); }
+  .bet-display { flex: 1; text-align: center; }
+  .bet-label { font-size: 7px; color: #a88a5a; text-transform: uppercase; display: block; }
+  .bet-val { font-size: 15px; font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; }
+
+  .spin-btn {
+    background: linear-gradient(135deg, var(--crimson), var(--gold), var(--crimson));
+    background-size: 200% 200%;
+    color: #2a0a00; border: 2px solid var(--gold-light);
+    padding: 14px; font-size: 19px; font-weight: 900;
+    letter-spacing: 4px; border-radius: 12px; cursor: pointer;
+    box-shadow: 0 6px 24px rgba(200,16,46,.5), inset 0 -3px 0 rgba(0,0,0,.3);
+    transition: transform .12s, box-shadow .12s, background-position .4s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    text-shadow: 0 2px 4px rgba(0,0,0,.6);
+  }
+  .spin-btn:hover { background-position: 100% 100%; box-shadow: 0 8px 30px rgba(255,215,0,.7); }
+  .spin-btn:active { transform: scale(.96); }
+  .spin-btn:disabled { opacity: .5; cursor: not-allowed; filter: grayscale(.5); }
+  .spin-btn.spinning .spin-icon { animation: iconSpin .6s linear infinite; }
+  @keyframes iconSpin { to{transform:rotate(360deg)} }
+
+  .secondary-btn {
+    background: linear-gradient(180deg, #2a1a0a, #0a0603); color: var(--text);
+    border: 1px solid #5a3a1a; padding: 7px 4px; border-radius: 8px;
+    cursor: pointer; font-size: 11px; font-weight: 700; transition: all .2s; font-family: inherit;
+  }
+  .secondary-btn:hover { border-color: var(--gold); background: #3a2a1a; transform: translateY(-2px); }
+  .secondary-btn.active { border-color: var(--gold); background: linear-gradient(180deg, #5a3a1a, #2a1a0a); color: var(--gold); box-shadow: 0 0 14px rgba(255,215,0,.4); }
+
+  /* მოდალები */
+  .modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,.93);
+    backdrop-filter: blur(10px);
+    display: flex; align-items: center; justify-content: center; z-index: 100;
+    opacity: 1; transition: opacity .25s;
+  }
+  .modal.hidden { opacity: 0; pointer-events: none; }
+  .modal-content {
+    background: linear-gradient(180deg, #2a1a0a, #0a0603);
+    border: 2px solid var(--gold-dark); border-radius: 16px; padding: 20px;
+    max-width: 380px; width: 90%; text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,.9), 0 0 40px rgba(255,215,0,.3);
+    animation: modalPop .3s ease;
+  }
+  @keyframes modalPop { from{transform:scale(.7);opacity:0} to{transform:scale(1);opacity:1} }
+  .modal-content h2 { font-size: 18px; color: var(--gold); margin-bottom: 12px; letter-spacing: 2px; }
+  .crypto-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+  .crypto-options button {
+    padding: 10px 4px; background: linear-gradient(180deg, #2a1a0a, #0a0603);
+    color: #fff; border: 1px solid #5a3a1a; border-radius: 8px;
+    cursor: pointer; font-size: 11px; font-weight: 700; transition: all .2s; font-family: inherit;
+  }
+  .crypto-options button:hover { border-color: var(--gold); background: #3a2a1a; transform: translateY(-2px); }
+  .crypto-options small { font-size: 8px; color: #a88a5a; }
+  .hint { font-size: 10px; color: #a88a5a; margin-bottom: 10px; line-height: 1.5; }
+  .close-btn {
+    width: 100%; padding: 9px; background: transparent; color: #fff;
+    border: 1px solid #5a3a1a; border-radius: 8px; cursor: pointer; font-weight: 700; font-family: inherit;
+  }
+
+  /* ჯეკპოტის ბონუსი */
+  .jackpot-modal .modal-content { max-width: 420px; }
+  .bonus-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+  .bonus-card {
+    aspect-ratio: 3 / 4;
+    background: linear-gradient(145deg, #2a1a0a, #0a0603);
+    border: 2px solid #5a3a1a; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px; cursor: pointer; transition: all .25s;
+    position: relative; overflow: hidden;
+    transform-style: preserve-3d;
+    transform: rotateY(0deg);
+  }
+  .bonus-card:hover { border-color: var(--gold); transform: translateY(-4px) scale(1.08) rotateY(8deg); box-shadow: 0 0 20px rgba(255,215,0,.5); }
+  .bonus-card.revealed { border-color: var(--gold); box-shadow: 0 0 16px rgba(255,215,0,.6); }
+  .bonus-card.revealed.sand    { border-color: #cd9a4a; }
+  .bonus-card.revealed.silver  { border-color: #c0c0c0; }
+  .bonus-card.revealed.gold    { border-color: var(--gold); }
+  .bonus-card.revealed.pharaoh { border-color: var(--crimson); }
+  .bonus-card .back { font-size: 28px; color: var(--gold); opacity: .5; }
+  .bonus-result { margin-top: 10px; font-size: 14px; font-weight: 800; color: var(--gold); min-height: 20px; }
+
+  /* პირამიდის ბონუსი */
+  .pyramid-modal .modal-content { max-width: 420px; }
+  .pyramid-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    margin: 16px 0;
+  }
+  .pyramid-card {
+    aspect-ratio: 1;
+    background: linear-gradient(145deg, #2a1a0a, #0a0603);
+    border: 2px solid #5a3a1a; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 44px; cursor: pointer; transition: all .3s;
+    position: relative; overflow: hidden;
+    transform-style: preserve-3d;
+  }
+  .pyramid-card:hover { border-color: var(--gold); transform: translateY(-6px) scale(1.05) rotateY(10deg); box-shadow: 0 0 24px rgba(255,215,0,.6); }
+  .pyramid-card.revealed { border-color: var(--gold); box-shadow: 0 0 20px rgba(255,215,0,.8); }
+  .pyramid-card .back { font-size: 44px; opacity: .7; }
+  .pyramid-result { margin-top: 12px; font-size: 14px; font-weight: 800; color: var(--gold); min-height: 20px; }
+
+  /* toast */
+  .toast {
+    position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: rgba(20,10,5,.95); border: 1px solid var(--gold-dark); color: var(--gold);
+    padding: 9px 20px; border-radius: 99px; font-size: 12px; font-weight: 700;
+    opacity: 0; pointer-events: none; transition: all .3s; z-index: 200; white-space: nowrap;
+    font-family: 'Segoe UI', sans-serif;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ნაწილაკები */
+  .particle { position: fixed; pointer-events: none; z-index: 150; animation: particleFly 1.5s ease-out forwards; }
+  @keyframes particleFly {
+    0%{transform:translate(0,0) scale(1) rotate(0);opacity:1}
+    100%{transform:translate(var(--dx),var(--dy)) scale(.2) rotate(720deg);opacity:0}
+  }
+  /* მონეტების წვიმა */
+  .coin-rain {
+    position: fixed; pointer-events: none; z-index: 140;
+    animation: coinFall 2.5s linear forwards;
+    font-size: 28px;
+  }
+  @keyframes coinFall {
+    0% { transform: translateY(-40px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+  /* ეკრანის ტალღა */
+  .wave { animation: waveEffect 0.6s ease; }
+  @keyframes waveEffect {
+    0%,100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-6px) scale(1.01); }
+  }
+  .shake { animation: shake .5s ease; }
+  @keyframes shake {
+    0%,100%{transform:translate(0,0)} 10%{transform:translate(-5px,-3px)} 20%{transform:translate(5px,3px)}
+    30%{transform:translate(-4px,2px)} 40%{transform:translate(4px,-2px)} 50%{transform:translate(-2px,1px)}
+    60%{transform:translate(2px,-1px)} 70%{transform:translate(-1px,0)} 80%{transform:translate(1px,0)}
+    90%{transform:translate(-1px,0)}
+  }
+  @keyframes drawLine { to { stroke-dashoffset: 0; } }
+
+  /* AUREON account connection */
+  .accountbar { display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; padding:6px 8px; border:1px solid #80612b; border-radius:9px; background:linear-gradient(120deg,#241606,#100a04); font-family:Arial,sans-serif; }
+  .accountstatus { font-size:9px; color:#d6b56e; text-align:center; }
+  .accountbar a { color:#fff0bd; font-size:9px; font-weight:700; text-decoration:underline; }
+  .testnet-note { text-align:center; color:#c8a66a; font:8px Arial,sans-serif; letter-spacing:1px; }
+
+  /* Fixed AUREON hamburger navigation */
+  .menu-toggle { position:fixed; top:calc(12px + env(safe-area-inset-top,0px)); right:calc(12px + env(safe-area-inset-right,0px)); z-index:10001; width:44px; height:44px; min-width:44px; min-height:44px; border:1px solid #8d7045; border-radius:12px; background:linear-gradient(145deg,#2b1b0b,#100a04); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; box-shadow:0 0 18px #d6ad5520; cursor:pointer; }
+  .menu-toggle span { display:block; width:19px; height:2px; border-radius:2px; background:#f2d58e; transition:transform .2s,opacity .2s; }
+  .menu-overlay { position:fixed; inset:0; z-index:10000; overflow:hidden; }
+  .menu-overlay[hidden] { display:none; }
+  .menu-backdrop { position:absolute; inset:0; width:100%; height:100%; border:0; background:#020610bd; backdrop-filter:blur(4px); }
+  .menu-drawer { position:absolute; left:0; top:0; bottom:0; width:min(88vw,390px); max-width:100vw; overflow-y:auto; overscroll-behavior:contain; padding:calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom)); background:linear-gradient(165deg,#2a1a0a,#0a0603 72%); border-right:1px solid #80663e; box-shadow:18px 0 55px #0009; animation:menuSlide .22s ease-out; font-family:Arial,sans-serif; }
+  @keyframes menuSlide { from { transform:translateX(28px); opacity:.6; } to { transform:translateX(0); opacity:1; } }
+  .menu-drawer-head { display:flex; align-items:center; justify-content:space-between; padding-bottom:14px; border-bottom:1px solid #59401f; }
+  .menu-kicker { font-size:10px; letter-spacing:.25em; color:#d6b56e; font-weight:800; }
+  .menu-drawer-head h2 { font:500 25px Georgia,serif; color:#fff0bd; margin:4px 0 0; }
+  .menu-close { width:40px; height:40px; border:1px solid #80663e; border-radius:11px; background:#1b1208; color:#f4e3b8; font-size:27px; line-height:1; cursor:pointer; }
+  .menu-nav { display:grid; gap:9px; padding-top:16px; }
+  .menu-nav a { display:flex; align-items:center; gap:11px; padding:14px; border:1px solid #59401f; border-radius:12px; background:#171006; color:#f6e5bd; text-decoration:none; font-size:14px; }
+  .menu-nav a:active { background:#38240c; }
+  body.menu-open { overflow:hidden; }
+  @media(max-width:600px) { .menu-toggle { width:42px; height:42px; min-width:42px; min-height:42px; } }
+
+  @media (max-width: 420px) {
+    :root { --symbol-h: 74px; }
+    .pharaoh-title h1 { font-size: 18px; letter-spacing: 3px; }
+    .jp-val { font-size: 8px; } .jp-name { font-size: 5px; }
+    .win-banner { font-size: 20px; padding: 10px 22px; }
+    .spin-btn { font-size: 16px; padding: 12px; }
+    .horus-eye-overlay svg { width: 200px; height: 200px; }
+  }
+</style>
+</head>
+<body>
+<button class="menu-toggle" id="menuToggle" type="button" aria-label="მენიუს გახსნა" aria-expanded="false" aria-controls="menuOverlay"><span></span><span></span><span></span></button>
+<div class="menu-overlay" id="menuOverlay" hidden>
+  <button class="menu-backdrop" id="menuBackdrop" type="button" aria-label="მენიუს დახურვა"></button>
+  <aside class="menu-drawer" aria-label="AUREON ნავიგაცია">
+    <div class="menu-drawer-head"><div><div class="menu-kicker">AUREON • THE VAULT</div><h2>მენიუ</h2></div><button class="menu-close" id="menuClose" type="button" aria-label="დახურვა">×</button></div>
+    <nav class="menu-nav">
+      <a href="../">⌂ <span>მთავარი მენიუ</span></a>
+      <a href="../index.html">♙ <span>AUREON ანგარიში და ბალანსი</span></a>
+      <a href="./royal777.html">♛ <span>ROYAL 777</span></a>
+      <a href="./pharaoh.html" aria-current="page">𓂀 <span>AUREON PHARAOH</span></a>
+    </nav>
+  </aside>
+</div>
+
+<!-- ჰორუსის თვალის overlay -->
+<div class="horus-eye-overlay" id="horus-eye">
+  <svg viewBox="0 0 64 64">
+    <defs>
+      <radialGradient id="heG" cx="50%" cy="40%">
+        <stop offset="0%" stop-color="#fff8d0"/><stop offset="50%" stop-color="#1fa8a0"/><stop offset="100%" stop-color="#0a3a3a"/>
+      </radialGradient>
+      <linearGradient id="heB" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffd700"/><stop offset="100%" stop-color="#8a6400"/>
+      </linearGradient>
+    </defs>
+    <path d="M8 34 Q32 14 56 34 Q32 54 8 34 Z" fill="url(#heG)" stroke="url(#heB)" stroke-width="2.5"/>
+    <circle cx="32" cy="34" r="9" fill="#0a0a0a"/>
+    <circle cx="32" cy="34" r="5" fill="url(#heB)"/>
+    <circle cx="29" cy="31" r="2" fill="#fff" opacity=".8"/>
+    <path d="M32 14 Q34 20 32 24" stroke="url(#heB)" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M10 34 Q6 30 4 32 M54 34 Q58 30 60 32" stroke="url(#heB)" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </svg>
+</div>
+
+<div class="app" id="app">
+  <div class="pharaoh-title">
+    <h1>AUREON PHARAOH</h1>
+    <div class="subtitle">3D Egyptian Fortune</div>
+  </div>
+  <div class="accountbar"><span class="accountstatus" id="authStatus">AUREON ანგარიშის შემოწმება…</span><a href="../index.html" id="loginLink">ანგარიშში შესვლა</a></div>
+  <div class="testnet-note">AUREON TESTNET · რეალური გადახდები გამორთულია</div>
+
+  <header class="jackpot-bar">
+    <div class="jp sand" data-level="sand"><span class="jp-name">SAND</span><span class="jp-val" id="jp-sand">500</span></div>
+    <div class="jp silver" data-level="silver"><span class="jp-name">SILVER</span><span class="jp-val" id="jp-silver">2,500</span></div>
+    <div class="jp gold" data-level="gold"><span class="jp-name">GOLD</span><span class="jp-val" id="jp-gold">10,000</span></div>
+    <div class="jp pharaoh" data-level="pharaoh"><span class="jp-name">PHARAOH</span><span class="jp-val" id="jp-pharaoh">100,000</span></div>
+  </header>
+
+  <main class="slot-machine">
+    <div class="machine-frame" id="machine-frame">
+      <div class="reels-viewport" id="reels-viewport"></div>
+      <div class="win-banner" id="win-banner"></div>
+      <div class="payline-overlay" id="payline-overlay"></div>
+    </div>
+  </main>
+
+  <footer class="controls">
+    <div class="control-row">
+      <div class="info-box"><span class="label">AUREON ბალანსი · AUC</span><span class="value" id="balance">—</span></div>
+      <div class="info-box bet-box">
+        <button id="bet-down" class="bet-btn">−</button>
+        <div class="bet-display"><span class="bet-label">ფსონი</span><span class="bet-val" id="bet-value">1.00</span></div>
+        <button id="bet-up" class="bet-btn">+</button>
+      </div>
+    </div>
+    <div class="control-row">
+      <button id="spin-btn" class="spin-btn"><span class="spin-icon">🏜️</span><span>SPIN</span></button>
+    </div>
+    <div class="control-row">
+      <button id="autoplay-btn" class="secondary-btn">⚡ ავტო</button>
+      <button id="sound-btn" class="secondary-btn">🔊 ხმა</button>
+      <button id="deposit-btn" class="secondary-btn">♙ AUREON ანგარიში</button>
+    </div>
+  </footer>
+</div>
+
+
+<div class="modal jackpot-modal hidden" id="jackpot-modal">
+  <div class="modal-content">
+    <h2>👑 ფარაონის ჯეკპოტი</h2>
+    <p class="hint">აირჩიე 3 სარკოფაგი — 3 ერთნაირი სიმბოლო = ჯეკპოტი!</p>
+    <div class="bonus-cards" id="bonus-cards"></div>
+    <div class="bonus-result" id="bonus-result"></div>
+  </div>
+</div>
+
+<div class="modal pyramid-modal hidden" id="pyramid-modal">
+  <div class="modal-content">
+    <h2>🏛️ პირამიდის ბონუსი</h2>
+    <p class="hint">აირჩიე ერთი პირამიდა — ერთი იმალება საგანძურს!</p>
+    <div class="pyramid-grid" id="pyramid-grid"></div>
+    <div class="pyramid-result" id="pyramid-result"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+  'use strict';
+  const overlay=document.getElementById('menuOverlay'), toggle=document.getElementById('menuToggle'), close=document.getElementById('menuClose'), backdrop=document.getElementById('menuBackdrop');
+  if(!overlay||!toggle||!close||!backdrop)return;
+  const open=()=>{overlay.hidden=false;document.body.classList.add('menu-open');toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-label','მენიუს დახურვა');close.focus();};
+  const shut=()=>{overlay.hidden=true;document.body.classList.remove('menu-open');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','მენიუს გახსნა');toggle.focus();};
+  toggle.addEventListener('click',()=>overlay.hidden?open():shut());
+  close.addEventListener('click',shut);backdrop.addEventListener('click',shut);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)shut();});
+})();
+</script>
+<script>
+(function(){
+  'use strict';
+  const CONFIG = { rtp:.93, houseEdge:.07, jackpotRate:.01, reels:5, rows:3, lines:25 };
+  const REEL_HEIGHT = 3;
+  const SYMBOL_HEIGHT = () => parseInt(getComputedStyle(document.documentElement).getPropertyValue('--symbol-h')) || 92;
+
+  const svg = (inner, vb='0 0 64 64') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" class="sym-svg">${inner}</svg>`;
+
+  const SYMBOLS = {
+    scarab: {
+      id:'scarab', weight:13, pay3:2, pay4:5, pay5:15,
+      svg: svg(`
+        <defs>
+          <radialGradient id="scG" cx="40%" cy="30%">
+            <stop offset="0%" stop-color="#4dd0ff"/><stop offset="55%" stop-color="#1a6a9a"/><stop offset="100%" stop-color="#0a2a4a"/>
+          </radialGradient>
+          <linearGradient id="scG2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffd700"/><stop offset="100%" stop-color="#8a6400"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="32" cy="34" rx="16" ry="20" fill="url(#scG)" stroke="#0a2a4a" stroke-width="2"/>
+        <ellipse cx="32" cy="30" rx="10" ry="12" fill="#1a8a9a" opacity=".6"/>
+        <path d="M32 12 Q28 6 24 8 M32 12 Q36 6 40 8" stroke="url(#scG2)" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M16 30 Q8 28 6 34 M16 38 Q8 40 6 44" stroke="url(#scG2)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M48 30 Q56 28 58 34 M48 38 Q56 40 58 44" stroke="url(#scG2)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <circle cx="32" cy="34" r="4" fill="url(#scG2)"/>
+      `)
+    },
+    ankh: {
+      id:'ankh', weight:12, pay3:2, pay4:6, pay5:18,
+      svg: svg(`
+        <defs>
+          <linearGradient id="anG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fff2a0"/><stop offset="50%" stop-color="#ffd700"/><stop offset="100%" stop-color="#8a6400"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="32" cy="18" rx="10" ry="12" fill="none" stroke="url(#anG)" stroke-width="6"/>
+        <rect x="28" y="28" width="8" height="30" fill="url(#anG)" stroke="#5a4000" stroke-width="1.5"/>
+        <rect x="18" y="32" width="28" height="6" rx="2" fill="url(#anG)" stroke="#5a4000" stroke-width="1.5"/>
+        <ellipse cx="28" cy="14" rx="3" ry="4" fill="#fff" opacity=".6"/>
+      `)
+    },
+    eye: {
+      id:'eye', weight:11, pay3:3, pay4:7, pay5:20,
+      svg: svg(`
+        <defs>
+          <radialGradient id="eyG" cx="50%" cy="40%">
+            <stop offset="0%" stop-color="#fff8d0"/><stop offset="50%" stop-color="#1fa8a0"/><stop offset="100%" stop-color="#0a3a3a"/>
+          </radialGradient>
+          <linearGradient id="eyB" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffd700"/><stop offset="100%" stop-color="#8a6400"/>
+          </linearGradient>
+        </defs>
+        <path d="M8 34 Q32 14 56 34 Q32 54 8 34 Z" fill="url(#eyG)" stroke="url(#eyB)" stroke-width="2.5"/>
+        <circle cx="32" cy="34" r="9" fill="#0a0a0a"/>
+        <circle cx="32" cy="34" r="5" fill="url(#eyB)"/>
+        <circle cx="29" cy="31" r="2" fill="#fff" opacity=".8"/>
+        <path d="M32 14 Q34 20 32 24" stroke="url(#eyB)" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M10 34 Q6 30 4 32 M54 34 Q58 30 60 32" stroke="url(#eyB)" stroke-width="2" fill="none" stroke-linecap="round"/>
+      `)
+    },
+    sphinx: {
+      id:'sphinx', weight:9, pay3:5, pay4:12, pay5:30,
+      svg: svg(`
+        <defs>
+          <linearGradient id="spG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f5d5a8"/><stop offset="50%" stop-color="#cd9a4a"/><stop offset="100%" stop-color="#6a4a1a"/>
+          </linearGradient>
+        </defs>
+        <path d="M10 52 L14 40 Q20 36 24 40 L26 52 Z" fill="url(#spG)" stroke="#5a3a10" stroke-width="1.5"/>
+        <path d="M54 52 L50 40 Q44 36 40 40 L38 52 Z" fill="url(#spG)" stroke="#5a3a10" stroke-width="1.5"/>
+        <ellipse cx="32" cy="30" rx="14" ry="16" fill="url(#spG)" stroke="#5a3a10" stroke-width="1.5"/>
+        <path d="M20 20 Q24 12 32 10 Q40 12 44 20 L42 26 Q38 20 32 20 Q26 20 22 26 Z" fill="#c8102e"/>
+        <circle cx="27" cy="28" r="1.8" fill="#2a1a05"/>
+        <circle cx="37" cy="28" r="1.8" fill="#2a1a05"/>
+        <path d="M29 36 Q32 38 35 36" stroke="#2a1a05" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      `)
+    },
+    pyramid: {
+      id:'pyramid', weight:7, pay3:8, pay4:20, pay5:50,
+      svg: svg(`
+        <defs>
+          <linearGradient id="pyG1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fff2a0"/><stop offset="100%" stop-color="#cd9a4a"/>
+          </linearGradient>
+          <linearGradient id="pyG2" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#b8862b"/><stop offset="100%" stop-color="#5a3a10"/>
+          </linearGradient>
+        </defs>
+        <polygon points="32,6 58,52 6,52" fill="url(#pyG1)" stroke="#5a3a10" stroke-width="1.5"/>
+        <polygon points="32,6 58,52 32,52" fill="url(#pyG2)" opacity=".8"/>
+        <line x1="32" y1="6" x2="32" y2="52" stroke="#5a3a10" stroke-width="1"/>
+        <circle cx="32" cy="14" r="2.5" fill="#fff2a0"/>
+        <path d="M14 46 Q22 42 30 46" stroke="#fff" stroke-width="1" fill="none" opacity=".5"/>
+      `)
+    },
+    horus: {
+      id:'horus', weight:5, pay3:10, pay4:25, pay5:60,
+      svg: svg(`
+        <defs>
+          <radialGradient id="hoG" cx="45%" cy="35%">
+            <stop offset="0%" stop-color="#fff8d0"/><stop offset="45%" stop-color="#ffd700"/><stop offset="100%" stop-color="#8a6400"/>
+          </radialGradient>
+          <linearGradient id="hoB" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#4dd0ff"/><stop offset="100%" stop-color="#0a3a6a"/>
+          </linearGradient>
+        </defs>
+        <path d="M22 18 L30 10 L38 18 L44 14 L44 24 L50 28 L44 32 L44 44 L38 52 L32 48 L26 52 L20 44 L20 32 L14 28 L20 24 Z" fill="url(#hoG)" stroke="#5a4000" stroke-width="1.5"/>
+        <path d="M14 28 L4 22 L8 32 Z" fill="url(#hoB)" stroke="#0a3a6a" stroke-width="1"/>
+        <path d="M50 28 L60 22 L56 32 Z" fill="url(#hoB)" stroke="#0a3a6a" stroke-width="1"/>
+        <circle cx="27" cy="28" r="2.5" fill="#0a0a0a"/>
+        <circle cx="37" cy="28" r="2.5" fill="#0a0a0a"/>
+        <path d="M29 38 Q32 40 35 38" stroke="#5a4000" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      `)
+    },
+    pharaoh: {
+      id:'pharaoh', weight:2, pay3:25, pay4:80, pay5:250,
+      svg: svg(`
+        <defs>
+          <linearGradient id="phG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fff2a0"/><stop offset="35%" stop-color="#ffd700"/><stop offset="70%" stop-color="#1a6a9a"/><stop offset="100%" stop-color="#0a2a4a"/>
+          </linearGradient>
+          <filter id="phGlow"><feGaussianBlur stdDeviation="1.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <g filter="url(#phGlow)">
+          <path d="M16 16 L24 8 L32 14 L40 8 L48 16 L48 30 L52 44 L44 52 L32 48 L20 52 L12 44 L16 30 Z" fill="url(#phG)" stroke="#5a4000" stroke-width="2"/>
+          <path d="M20 20 L32 18 L44 20 L46 34 L32 36 L18 34 Z" fill="#f5d5a8" stroke="#8a6400" stroke-width="1.5"/>
+          <circle cx="26" cy="27" r="2.2" fill="#0a0a0a"/>
+          <circle cx="38" cy="27" r="2.2" fill="#0a0a0a"/>
+          <path d="M29 33 Q32 35 35 33" stroke="#c8102e" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <path d="M28 38 Q24 44 28 48 M36 38 Q40 44 36 48" stroke="#1a3a8a" stroke-width="2" fill="none"/>
+          <circle cx="32" cy="14" r="2.5" fill="#c8102e"/>
+        </g>
+      `)
+    }
+  };
+  const SYMBOL_LIST = Object.values(SYMBOLS);
+  function randomSymbol(rng=Math.random){
+    const total = SYMBOL_LIST.reduce((s,x)=>s+x.weight,0);
+    let r = rng()*total;
+    for(const s of SYMBOL_LIST){ r-=s.weight; if(r<=0) return s; }
+    return SYMBOL_LIST[0];
+  }
+
+  function buildPaylines(){
+    const L = [];
+    for(let row=0; row<3; row++) L.push([0*3+row,1*3+row,2*3+row,3*3+row,4*3+row]);
+    L.push([0,4,8,10,12], [2,4,6,10,14]);
+    L.push([0,4,6,10,12], [2,4,8,10,14]);
+    L.push([1,3,7,9,13], [1,5,7,11,13]);
+    L.push([0,3,7,9,12], [2,5,7,11,14]);
+    L.push([0,4,8,11,14], [2,4,6,9,12]);
+    L.push([1,4,8,10,13], [1,4,6,10,13]);
+    const used=new Set(L.map(line=>line.join(',')));
+    while(L.length<25){
+      const line=[];
+      for(let r=0;r<5;r++) line.push(r*3 + Math.floor(Math.random()*3));
+      const key=line.join(',');
+      if(!used.has(key)){used.add(key);L.push(line);}
+    }
+    return L.slice(0,25);
+  }
+  const PAYLINES = buildPaylines();
+
+  function generateGrid(){
+    const g=[];
+    for(let i=0;i<CONFIG.reels*CONFIG.rows;i++) g.push(randomSymbol());
+    return g;
+  }
+  function calculateWin(grid, bet){
+    const lineBet = bet/CONFIG.lines;
+    let totalWin=0; const wins=[];
+    for(let i=0;i<PAYLINES.length;i++){
+      const line = PAYLINES[i];
+      const first = grid[line[0]];
+      let count=1;
+      for(let j=1;j<line.length;j++){
+        if(grid[line[j]].id===first.id) count++; else break;
+      }
+      if(count>=3){
+        const mult = count===3?first.pay3:count===4?first.pay4:first.pay5;
+        const win = lineBet*mult;
+        totalWin+=win;
+        wins.push({ line:i, count, symbol:first.id, win, cells:line.slice(0,count) });
+      }
+    }
+    return { totalWin, winningLines:wins };
+  }
+
+  const JACKPOT_LEVELS = [
+    { id:'sand',    weight:.40, minBet:1,  color:'#cd9a4a', icon:'🏜️' },
+    { id:'silver',  weight:.30, minBet:5,  color:'#c0c0c0', icon:'🥈' },
+    { id:'gold',    weight:.20, minBet:10, color:'#ffd700', icon:'🥇' },
+    { id:'pharaoh', weight:.10, minBet:20, color:'#c8102e', icon:'👑' },
+  ];
+  function rollJackpot(bet){
+    const eligible = JACKPOT_LEVELS.filter(l=>bet>=l.minBet);
+    if(!eligible.length) return null;
+    if(Math.random()>.008) return null;
+    const total = eligible.reduce((s,l)=>s+l.weight,0);
+    let r=Math.random()*total;
+    for(const l of eligible){ r-=l.weight; if(r<=0) return l; }
+    return null;
+  }
+
+  const BET_LEVELS=[5,10,20,25,50,100,250,500,1000];
+  let aureon=null,currentUser=null,authReady=false,aureonBalance=0;
+  let jackpotPools={sand:500,silver:2500,gold:10000,pharaoh:100000};
+  let bonusPending=false;
+
+  let audioCtx=null, soundEnabled=true;
+  function getCtx(){ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended') audioCtx.resume(); return audioCtx; }
+  function tone(f,d,t='sine',g=.15,w=0){
+    const c=getCtx(); const st=c.currentTime+w;
+    const o=c.createOscillator(), ga=c.createGain();
+    o.type=t; o.frequency.setValueAtTime(f,st);
+    ga.gain.setValueAtTime(0,st); ga.gain.linearRampToValueAtTime(g,st+.01);
+    ga.gain.exponentialRampToValueAtTime(.001,st+d);
+    o.connect(ga); ga.connect(c.destination); o.start(st); o.stop(st+d);
+  }
+  function noise(d,g=.08,w=0,f=1200){
+    const c=getCtx(); const st=c.currentTime+w; const bs=c.sampleRate*d;
+    const b=c.createBuffer(1,bs,c.sampleRate); const da=b.getChannelData(0);
+    for(let i=0;i<bs;i++) da[i]=Math.random()*2-1;
+    const s=c.createBufferSource(); s.buffer=b;
+    const ga=c.createGain(), fi=c.createBiquadFilter();
+    fi.type='bandpass'; fi.frequency.value=f;
+    ga.gain.setValueAtTime(g,st); ga.gain.exponentialRampToValueAtTime(.001,st+d);
+    s.connect(fi); fi.connect(ga); ga.connect(c.destination); s.start(st);
+  }
+  const Sound = {
+    spinStart(){ if(!soundEnabled) return; const c=getCtx(); const t=c.currentTime;
+      const o=c.createOscillator(), ga=c.createGain(); o.type='sawtooth';
+      o.frequency.setValueAtTime(100,t); o.frequency.exponentialRampToValueAtTime(350,t+.2);
+      o.frequency.exponentialRampToValueAtTime(60,t+.7);
+      ga.gain.setValueAtTime(0,t); ga.gain.linearRampToValueAtTime(.07,t+.05);
+      ga.gain.exponentialRampToValueAtTime(.001,t+.7);
+      o.connect(ga); ga.connect(c.destination); o.start(t); o.stop(t+.75); noise(.6,.05,0,700);
+    },
+    reelStop(i=0){ if(!soundEnabled) return; const b=150+i*35; tone(b,.09,'square',.1); tone(b*.5,.14,'sine',.08,.02); noise(.06,.05,0,600); },
+    winSmall(){ if(!soundEnabled) return; [392,523.25,659.25].forEach((f,i)=>tone(f,.2,'triangle',.12,i*.08)); },
+    winMedium(){ if(!soundEnabled) return; [392,523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,.25,'triangle',.14,i*.08)); tone(783.99,.5,'sine',.1,.4); },
+    winBig(){ if(!soundEnabled) return; [392,523.25,659.25,783.99,1046.5,1318.5,1568].forEach((f,i)=>{tone(f,.35,'triangle',.12,i*.06); tone(f*.5,.35,'sine',.06,i*.06);}); noise(.4,.04,.4,1000); },
+    jackpot(){ if(!soundEnabled) return; [130.81,164.81,196,261.63,329.63,392,523.25,659.25,783.99,1046.5].forEach((f,i)=>{tone(f,.6,'triangle',.12,i*.1); tone(f*2,.6,'sine',.06,i*.1);}); tone(65.4,2,'sawtooth',.08,0); setTimeout(()=>[523,659,784,1046].forEach((f,i)=>tone(f,1,'square',.07,i*.12)),900); noise(.6,.05,1.1,800); },
+    click(){ if(!soundEnabled) return; tone(880,.05,'square',.06); },
+    error(){ if(!soundEnabled) return; tone(200,.15,'sawtooth',.1); tone(150,.2,'sawtooth',.08,.1); },
+    deposit(){ if(!soundEnabled) return; [392,523,659,784,1046].forEach((f,i)=>tone(f,.3,'sine',.12,i*.08)); },
+    cardFlip(){ if(!soundEnabled) return; tone(1200,.06,'sine',.08); noise(.04,.03,0,1500); }
+  };
+
+  const $ = id=>document.getElementById(id);
+  const viewport=$('reels-viewport'), balanceEl=$('balance'), betEl=$('bet-value'),
+        spinBtn=$('spin-btn'), winBanner=$('win-banner'), toastEl=$('toast'),
+        paylineOverlay=$('payline-overlay'), app=$('app'), machineFrame=$('machine-frame'),
+        horusEyeEl=$('horus-eye');
+  let bet=BET_LEVELS[0], betIndex=0, isSpinning=false, reelElements=[], autoplay=false;
+
+  function buildReels(){
+    viewport.innerHTML=''; reelElements=[];
+    for(let r=0;r<CONFIG.reels;r++){
+      const reel=document.createElement('div'); reel.className='reel';
+      const strip=document.createElement('div'); strip.className='reel-strip';
+      reel.appendChild(strip); viewport.appendChild(reel);
+      reelElements.push({reel,strip});
+    }
+  }
+  const symbolHTML = s=>`<div class="symbol" data-id="${s.id}">${s.svg}</div>`;
+  function setReelStrip(i,syms){
+    const {strip}=reelElements[i];
+    strip.innerHTML=syms.map(symbolHTML).join('');
+    strip.style.transition='none'; strip.style.transform='translateY(0px)';
+  }
+  function spinReels(finalGrid){
+    return new Promise(resolve=>{
+      const spinSyms=12, durs=[1100,1300,1500,1700,1900];
+      let done=0; const sh=SYMBOL_HEIGHT();
+      reelElements.forEach((ro,r)=>{
+        const {reel,strip}=ro;
+        reel.classList.add('spinning');
+        const finals=[finalGrid[r*CONFIG.rows], finalGrid[r*CONFIG.rows+1], finalGrid[r*CONFIG.rows+2]];
+        const temp=Array.from({length:spinSyms},()=>randomSymbol());
+        const all=[...temp,...finals];
+        strip.innerHTML=all.map(symbolHTML).join('');
+        strip.style.transition='none'; strip.style.transform='translateY(0px)';
+        void strip.offsetHeight;
+        const target=-(all.length-REEL_HEIGHT)*sh;
+        strip.style.transition=`transform ${durs[r]}ms cubic-bezier(.15,.9,.25,1)`;
+        strip.style.transform=`translateY(${target}px)`;
+        setTimeout(()=>{
+          Sound.reelStop(r);
+          reel.classList.remove('spinning');
+          done++;
+          if(done===CONFIG.reels) resolve();
+        }, durs[r]);
+      });
+      Sound.spinStart();
+    });
+  }
+
+  function highlightWins(wins){
+    document.querySelectorAll('.symbol.win').forEach(e=>e.classList.remove('win'));
+    paylineOverlay.innerHTML='';
+    if(!wins.length) return;
+    const winSet=new Set(); wins.forEach(w=>w.cells.forEach(c=>winSet.add(c)));
+    reelElements.forEach((ro,r)=>{
+      const syms=ro.strip.querySelectorAll('.symbol'); const start=syms.length-REEL_HEIGHT;
+      for(let row=0;row<REEL_HEIGHT;row++){
+        const idx=r*REEL_HEIGHT+row;
+        if(winSet.has(idx)){ const el=syms[start+row]; if(el) el.classList.add('win'); }
+      }
+    });
+    const vr=viewport.getBoundingClientRect();
+    wins.slice(0,3).forEach((w,idx)=>{
+      const pts=w.cells.map(ci=>{
+        const r=Math.floor(ci/REEL_HEIGHT), row=ci%REEL_HEIGHT;
+        const syms=reelElements[r].strip.querySelectorAll('.symbol'); const start=syms.length-REEL_HEIGHT;
+        const el=syms[start+row]; if(!el) return null;
+        const rc=el.getBoundingClientRect();
+        return {x:rc.left-vr.left+rc.width/2, y:rc.top-vr.top+rc.height/2};
+      }).filter(Boolean);
+      if(pts.length<2) return;
+      const ns='http://www.w3.org/2000/svg';
+      const s=document.createElementNS(ns,'svg');
+      s.setAttribute('width',vr.width); s.setAttribute('height',vr.height);
+      s.style.position='absolute'; s.style.inset='0'; s.style.pointerEvents='none'; s.style.zIndex='5';
+      const l=document.createElementNS(ns,'line');
+      l.setAttribute('x1',pts[0].x); l.setAttribute('y1',pts[0].y);
+      l.setAttribute('x2',pts[pts.length-1].x); l.setAttribute('y2',pts[pts.length-1].y);
+      l.setAttribute('stroke','#ffd700'); l.setAttribute('stroke-width','4'); l.setAttribute('stroke-linecap','round');
+      l.style.filter='drop-shadow(0 0 8px #ffd700) drop-shadow(0 0 16px #c8102e)';
+      l.style.strokeDasharray='800'; l.style.strokeDashoffset='800';
+      l.style.animation=`drawLine .5s ease ${idx*.12}s forwards`;
+      s.appendChild(l); paylineOverlay.appendChild(s);
+    });
+  }
+  function showWinBanner(a){ winBanner.textContent=`+${a.toFixed(2)} AUC`; winBanner.classList.remove('show'); void winBanner.offsetWidth; winBanner.classList.add('show'); }
+  function spawnParticles(n=14, type='gold'){
+    const r=viewport.getBoundingClientRect(); const cx=r.left+r.width/2, cy=r.top+r.height/2;
+    const emojis = type==='gold' ? ['✨','💫','⭐','🪙'] : ['🏜️','👁️','🔥','💥'];
+    for(let i=0;i<n;i++){
+      const p=document.createElement('div'); p.className='particle';
+      p.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+      p.style.fontSize=(16+Math.random()*14)+'px';
+      const ang=Math.random()*Math.PI*2, d=90+Math.random()*180;
+      p.style.left=cx+'px'; p.style.top=cy+'px';
+      p.style.setProperty('--dx', Math.cos(ang)*d+'px');
+      p.style.setProperty('--dy', Math.sin(ang)*d+'px');
+      document.body.appendChild(p); setTimeout(()=>p.remove(),1500);
+    }
+  }
+  function spawnCoins(n=20){
+    for(let i=0;i<n;i++){
+      const c=document.createElement('div'); c.className='coin-rain';
+      c.textContent='🪙';
+      c.style.left=(Math.random()*100)+'vw';
+      c.style.top='-40px';
+      c.style.animationDelay=(Math.random()*.6)+'s';
+      c.style.fontSize=(20+Math.random()*16)+'px';
+      document.body.appendChild(c);
+      setTimeout(()=>c.remove(), 3000);
+    }
+  }
+  function showHorusEye(){
+    horusEyeEl.classList.remove('active');
+    void horusEyeEl.offsetWidth;
+    horusEyeEl.classList.add('active');
+  }
+  function screenShake(){ app.classList.add('shake'); setTimeout(()=>app.classList.remove('shake'),500); }
+  function screenWave(){ app.classList.add('wave'); setTimeout(()=>app.classList.remove('wave'),600); }
+  function showToast(m){ toastEl.textContent=m; toastEl.classList.add('show'); setTimeout(()=>toastEl.classList.remove('show'),2200); }
+  function updateUI(){
+    balanceEl.textContent=authReady?Number(aureonBalance).toLocaleString('en-US'):'—';
+    betEl.textContent=bet.toFixed(2);
+    JACKPOT_LEVELS.forEach(l=>{ const el=document.getElementById(`jp-${l.id}`); if(el) el.textContent=Number(jackpotPools[l.id]||0).toLocaleString('en-US',{maximumFractionDigits:2}); });
+    spinBtn.disabled=!authReady||isSpinning||bonusPending||aureonBalance<bet;
+    $('bet-up').disabled=isSpinning||bonusPending||betIndex>=BET_LEVELS.length-1;
+    $('bet-down').disabled=isSpinning||bonusPending||betIndex<=0;
+  }
+
+  async function invokeAureon(body){
+    if(!aureon) throw new Error('AUREON კავშირი ვერ ჩაიტვირთა.');
+    const {data,error}=await aureon.functions.invoke('hyper-function',{body});
+    if(error||!data?.ok){
+      let message=data?.error||error?.message||'AUREON სერვერთან კავშირი ვერ შედგა.';
+      try{if(error?.context&&typeof error.context.json==='function'){const detail=await error.context.json();if(detail?.error)message=detail.error;}}catch(_){}
+      throw new Error(message);
+    }
+    return data;
+  }
+
+  async function loadAureonState(){
+    if(!aureon)return false;
+    const {data:{session},error:sessionError}=await aureon.auth.getSession();
+    if(sessionError||!session?.user){
+      currentUser=null;authReady=false;
+      $('authStatus').textContent='შედი AUREON ანგარიშში';$('loginLink').hidden=false;
+      updateUI();return false;
+    }
+    currentUser=session.user;
+    try{
+      const data=await invokeAureon({action:'get_pharaoh_state'});
+      aureonBalance=Number(data.balance||0);jackpotPools=data.jackpotPools||jackpotPools;
+      authReady=true;$('authStatus').textContent='AUREON დაკავშირებულია';$('loginLink').hidden=true;
+      updateUI();return true;
+    }catch(error){
+      authReady=false;$('authStatus').textContent='ბალანსი ვერ ჩაიტვირთა';$('loginLink').hidden=false;
+      updateUI();showToast(error.message);return false;
+    }
+  }
+
+  function initAureon(){
+    const cfg=window.AUREON_SUPABASE_CONFIG||{};
+    if(!window.supabase||!cfg.url||!cfg.anonKey){$('authStatus').textContent='კონფიგურაცია ვერ ჩაიტვირთა';updateUI();return;}
+    const key='aureon_player_tab_id_v1';let id;
+    try{id=sessionStorage.getItem(key);if(!id){id=crypto.randomUUID();sessionStorage.setItem(key,id);}}catch(e){id='tab-'+Date.now();}
+    aureon=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+id,storage:window.sessionStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
+    aureon.auth.onAuthStateChange(()=>{void loadAureonState();});
+    void loadAureonState();
+  }
+
+  async function spin(){
+    if(isSpinning||bonusPending)return;
+    if(!authReady||!currentUser){Sound.error();showToast('ჯერ შედი AUREON ანგარიშში');return;}
+    if(aureonBalance<bet){Sound.error();showToast('AUREON ბალანსი არასაკმარისია');return;}
+    isSpinning=true;spinBtn.disabled=true;spinBtn.classList.add('spinning');
+    machineFrame.style.transform='rotateX(4deg) scale(1.01)';
+    updateUI();
+    let data;
+    const roundId=crypto.randomUUID();
+    try{
+      data=await invokeAureon({action:'play_pharaoh_round',stake:bet,roundId,paylines:PAYLINES});
+    }catch(error){
+      machineFrame.style.transform='';isSpinning=false;spinBtn.classList.remove('spinning');
+      autoplay=false;$('autoplay-btn').classList.remove('active');$('autoplay-btn').textContent='⚡ ავტო';
+      updateUI();Sound.error();showToast(error.message);return;
+    }
+    const grid=data.grid.map(id=>SYMBOLS[id]);
+    await spinReels(grid);
+    machineFrame.style.transform='';
+    const totalWin=Number(data.winAmount||0),winningLines=data.winningLines||[];
+    aureonBalance=Number(data.balance??aureonBalance);jackpotPools=data.jackpotPools||jackpotPools;
+    updateUI();highlightWins(winningLines);
+    if(totalWin>0){
+      showHorusEye();
+      if(totalWin>=bet*30){Sound.winBig();spawnParticles(28,'gold');spawnCoins(24);screenShake();screenWave();}
+      else if(totalWin>=bet*10){Sound.winMedium();spawnParticles(18,'gold');spawnCoins(12);screenWave();}
+      else{Sound.winSmall();spawnParticles(10,'gold');}
+      showWinBanner(totalWin);
+    }
+    if(data.jackpot){bonusPending=true;updateUI();setTimeout(()=>triggerJackpotBonus(data.jackpot,roundId),900);}    else if(data.pyramidAvailable){bonusPending=true;updateUI();setTimeout(()=>openPyramidBonus(roundId),900);}
+    setTimeout(()=>{
+      isSpinning=false;spinBtn.classList.remove('spinning');updateUI();
+      if(autoplay&&!bonusPending)setTimeout(spin,800);
+    },totalWin>0?900:300);
+  }
+
+
+  function triggerJackpotBonus(bonus,roundId){
+    const modal=$('jackpot-modal'),cardsEl=$('bonus-cards'),resultEl=$('bonus-result');
+    cardsEl.innerHTML='';resultEl.textContent='';
+    const emblems={
+      sand:{id:'sand',icon:'🏜️',color:'#cd9a4a'},
+      silver:{id:'silver',icon:'🥈',color:'#c0c0c0'},
+      gold:{id:'gold',icon:'🥇',color:'#ffd700'},
+      pharaoh:{id:'pharaoh',icon:'👑',color:'#c8102e'}
+    };
+    const deck=(bonus.deck||[]).map(id=>emblems[id]);
+    const selected=[];let claiming=false;
+    modal.classList.remove('hidden');Sound.jackpot();screenShake();spawnCoins(16);
+    deck.forEach((emblem,index)=>{
+      const card=document.createElement('div');card.className='bonus-card';
+      card.innerHTML='<span class="back">🏺</span>';
+      card.addEventListener('click',async()=>{
+        if(card.classList.contains('revealed')||claiming)return;
+        card.classList.add('revealed',emblem.id);
+        card.innerHTML=`<span style="font-size:28px;color:${emblem.color}">${emblem.icon}</span>`;
+        selected.push(index);Sound.cardFlip();
+        if(selected.length===3){
+          claiming=true;cardsEl.querySelectorAll('.bonus-card').forEach(x=>x.style.pointerEvents='none');
+          try{
+            const result=await invokeAureon({action:'claim_pharaoh_jackpot',roundId,selectedIndices:selected});
+            aureonBalance=Number(result.balance??aureonBalance);jackpotPools=result.jackpotPools||jackpotPools;updateUI();
+            if(result.awarded){
+              resultEl.innerHTML=`<span style="color:${emblems[result.level]?.color||'#ffd700'}">🎉 ჯეკპოტი — +${Number(result.amount).toLocaleString('en-US')} AUC</span>`;
+              spawnParticles(32,'gold');spawnCoins(28);screenShake();showToast(`ჯეკპოტი! +${result.amount} AUC`);Sound.winBig();
+            }else{resultEl.textContent='ვერ იპოვე სამი ერთნაირი სიმბოლო — სცადე ხელახლა!';Sound.error();}
+          }catch(error){resultEl.textContent=error.message;Sound.error();}
+          setTimeout(()=>{modal.classList.add('hidden');resultEl.textContent='';bonusPending=false;updateUI();if(autoplay)setTimeout(spin,800);},2600);
+        }
+      });
+      cardsEl.appendChild(card);
+    });
+  }
+
+
+  // პირამიდის ბონუსი
+  function openPyramidBonus(roundId){
+    const modal=$('pyramid-modal'),grid=$('pyramid-grid'),resultEl=$('pyramid-result');
+    grid.innerHTML='';resultEl.textContent='';modal.dataset.done='';
+    modal.classList.remove('hidden');Sound.jackpot();screenShake();
+    for(let i=0;i<3;i++){
+      const card=document.createElement('div');card.className='pyramid-card';
+      card.innerHTML='<span class="back">🏛️</span>';
+      card.addEventListener('click',async()=>{
+        if(modal.dataset.done==='1')return;
+        modal.dataset.done='1';grid.querySelectorAll('.pyramid-card').forEach(x=>x.style.pointerEvents='none');
+        card.classList.add('revealed');
+        try{
+          const result=await invokeAureon({action:'claim_pharaoh_pyramid',roundId,cardIndex:i});
+          aureonBalance=Number(result.balance??aureonBalance);updateUI();
+          if(result.awarded){
+            card.innerHTML='<span style="font-size:44px">💎</span>';
+            resultEl.textContent=`🎉 იპოვე საგანძური — +${Number(result.amount).toLocaleString('en-US')} AUC!`;
+            Sound.winBig();spawnParticles(28,'gold');spawnCoins(20);screenShake();
+          }else{
+            card.innerHTML='<span style="font-size:44px">🪨</span>';
+            resultEl.textContent='ეს პირამიდა ცარიელია...';Sound.error();
+          }
+        }catch(error){card.innerHTML='<span style="font-size:44px">🪨</span>';resultEl.textContent=error.message;Sound.error();}
+        setTimeout(()=>{
+          modal.classList.add('hidden');modal.dataset.done='';resultEl.textContent='';bonusPending=false;updateUI();if(autoplay)setTimeout(spin,800);
+        },2200);
+      });
+      grid.appendChild(card);
+    }
+  }
+
+
+  spinBtn.addEventListener('click',()=>{ Sound.click(); spin(); });
+  $('bet-up').addEventListener('click',()=>{ if(isSpinning||bonusPending||betIndex>=BET_LEVELS.length-1)return; bet=BET_LEVELS[++betIndex];updateUI();Sound.click(); });
+  $('bet-down').addEventListener('click',()=>{ if(isSpinning||bonusPending||betIndex<=0)return; bet=BET_LEVELS[--betIndex];updateUI();Sound.click(); });
+  $('deposit-btn').addEventListener('click',()=>{Sound.click();window.location.href='../index.html';});
+  $('sound-btn').addEventListener('click',()=>{ soundEnabled=!soundEnabled; $('sound-btn').textContent=soundEnabled?'🔊 ხმა':'🔇 ჩუმი'; });
+  $('autoplay-btn').addEventListener('click',()=>{
+    autoplay=!autoplay; $('autoplay-btn').classList.toggle('active',autoplay);
+    $('autoplay-btn').textContent=autoplay?'⏹ გაჩერება':'⚡ ავტო';
+    if(autoplay && !isSpinning) spin();
+  });
+
+  buildReels();
+  const initial=generateGrid();
+  reelElements.forEach((ro,r)=>{
+    setReelStrip(r,[initial[r*CONFIG.rows], initial[r*CONFIG.rows+1], initial[r*CONFIG.rows+2]]);
+  });
+  updateUI();
+  initAureon();
+})();
+</script>
+</body>
+</html>
