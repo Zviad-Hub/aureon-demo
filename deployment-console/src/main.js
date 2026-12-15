@@ -215,7 +215,7 @@ async function rpc(method, params = []) {
   // Pass Sepolia explicitly with every request. The chain is already selected
   // in openModal; calling setDefaultChain again can trigger provider lookup
   // before the request is dispatched on some OKX Connect UI sessions.
-  return walletUi.request({ method, params }, SEPOLIA_CHAIN);
+  return walletUi.request({ method, params }, SEPOLIA_CHAIN, { modals: ["before", "error"] });
 }
 function padAddress(address) {
   if (!/^0x[a-fA-F0-9]{40}$/.test(address)) throw new Error("Invalid constructor or configuration address.");
@@ -314,11 +314,12 @@ async function runNextStep() {
     // creation, omit "to"; value, gas and gasPrice are optional. Supplying
     // locally estimated legacy fee fields can conflict with the wallet's
     // EIP-1559 transaction builder and trigger its generic Parameter error.
-    const tx = { from, data };
+    const tx = { from, data, value: "0x0", chainId: "0xaa36a7" };
     if (to) tx.to = to;
     setDeployStatus("Estimating gas for " + step.title + "…");
     const estimate = BigInt(await rpc("eth_estimateGas", [tx]));
     const gasLimit = estimate * 120n / 100n;
+    tx.gas = "0x" + gasLimit.toString(16);
     const gasPrice = BigInt(await rpc("eth_gasPrice"));
     const estimatedFee = gasLimit * gasPrice;
     const balance = BigInt(await rpc("eth_getBalance", [from, "latest"]));
@@ -336,7 +337,22 @@ async function runNextStep() {
     setDeployStatus("Confirmed on Sepolia · " + hash, "success");
     renderProgress();
   } catch (error) {
-    setDeployStatus((error?.message || String(error)) + (error?.code === 4001 ? " Wallet request rejected." : ""), "warning");
+    const detail = {
+      message: error?.message || String(error),
+      code: error?.code ?? null,
+      data: error?.data ?? null,
+      reason: error?.reason ?? null,
+      method: error?.method ?? null
+    };
+    console.error("AUREON deployment request failed", detail, error);
+    setDeployStatus(
+      (detail.message || "Wallet request failed") +
+      (detail.code !== null ? " · code " + detail.code : "") +
+      (detail.reason ? " · " + detail.reason : "") +
+      (detail.data ? " · details: " + JSON.stringify(detail.data).slice(0, 700) : "") +
+      (error?.code === 4001 ? " Wallet request rejected." : ""),
+      "warning"
+    );
   } finally {
     busy = false;
     renderProgress();
@@ -404,7 +420,7 @@ connectBtn.addEventListener("click", async () => {
     if (session) {
       // Explicitly seed the SDK's per-chain HTTP provider. Its provider layer
       // otherwise may have a valid session but no Sepolia RPC instance.
-      walletUi.setDefaultChain(SEPOLIA_CHAIN, SEPOLIA_RPC_URL);
+      walletUi.setDefaultChain(SEPOLIA_CHAIN);
       renderSession(session);
     } else setStatus("Connection was not completed.");
   } catch (error) {
