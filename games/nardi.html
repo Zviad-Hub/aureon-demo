@@ -43,7 +43,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
  <section class="panel">
   <div class="status" id="status">დააჭირე „ახალი თამაში“-ს დასაწყებად.</div>
   <div class="board" id="board" aria-label="ნარდის დაფა"></div>
-  <div class="midbar"><div class="barstack">შენი ბარი: <b id="pbar">0</b></div><div class="dice" id="dice"></div><div class="barstack">კომპიუტერის ბარი: <b id="cbar">0</b></div></div>
+  <div class="midbar"><button class="barstack" id="pbarBtn" type="button">შენი ბარი: <b id="pbar">0</b></button><div class="dice" id="dice"></div><div class="barstack">კომპიუტერის ბარი: <b id="cbar">0</b></div></div>
   <div class="controls"><button class="primary" id="new">ახალი თამაში</button><button id="roll" disabled>🎲 გააგორე</button><button id="pass" disabled>სვლის დასრულება</button></div>
   <div class="meta"><span>შენი ქვები: <b id="poff">0</b>/15 სახლში</span><span>კომპიუტერი: <b id="coff">0</b>/15 სახლში</span><span>ფსონი: გამორთულია</span></div>
   <div class="note">სატესტო რეჟიმი: ეს ვერსია თამაშის წესებისა და მართვის შესამოწმებლადაა. AUREON-ის DEMO_AUC ბალანსიდან თანხის ჩამოჭრა ან მოგების ჩარიცხვა ჯერ გამორთულია, სანამ ნარდის სვლებისა და კამათლის შედეგების სერვერული დადასტურება არ დასრულდება.</div>
@@ -82,7 +82,7 @@ function score(m){let s=Math.random();if(m.to===0)s+=30;if(m.to>0&&pts[index(C,m
 function clickPoint(d){if(turn!==P||!dice.length||over)return;const opts=moves(P).filter(m=>m.from===d);if(selected===null){if(opts.length){selected=d;render();}return;}const chosen=moves(P).find(m=>m.from===selected&&m.to===d);if(chosen){apply(P,chosen);selected=null;render();if(finishCheck())return;if(!moves(P).length){status('სვლები დასრულდა');setTimeout(endTurn,650);}else status('აირჩიე შემდეგი ქვა ან დაასრულე სვლა');return;}if(opts.length){selected=d;render();}else{selected=null;render();}}
 function pointHTML(d,pos){const v=pts[d-1];let html='<button class="point '+pos+(selected===d?' selected':'')+'" data-point="'+d+'"><span class="point-label">'+d+'</span><div class="stack">';const n=Math.abs(v);const side=Math.sign(v);for(let k=0;k<Math.min(n,5);k++)html+='<i class="checker '+(side===C?'black':'')+'"></i>';html+='</div>';if(n>5)html+='<span class="count">'+n+'</span>';html+='</button>';return html;}
 function render(){const top=[13,14,15,16,17,18,19,20,21,22,23,24],bottom=[12,11,10,9,8,7,6,5,4,3,2,1];$('board').innerHTML=top.map(d=>pointHTML(d,'top')).join('')+bottom.map(d=>pointHTML(d,'bottom')).join('');$('board').querySelectorAll('[data-point]').forEach(b=>b.addEventListener('click',()=>clickPoint(Number(b.dataset.point))));$('pbar').textContent=bar[P]||0;$('cbar').textContent=bar[C]||0;$('poff').textContent=off[P]||0;$('coff').textContent=off[C]||0;if(!rolling)$('dice').innerHTML=dice.map(v=>'<div class="die">'+v+'</div>').join('');$('roll').disabled=!started||over||turn!==P||dice.length>0||rolling;$('pass').disabled=!started||over||turn!==P||!dice.length;$('new').disabled=false;}
-$('new').addEventListener('click',start);$('roll').addEventListener('click',roll);$('pass').addEventListener('click',()=>{if(turn===P&&dice.length)endTurn();});
+$('new').addEventListener('click',start);$('roll').addEventListener('click',roll);$('pass').addEventListener('click',()=>{if(turn===P&&dice.length)endTurn();});$('pbarBtn').addEventListener('click',()=>{if(turn===P&&dice.length&&bar[P]>0){selected=25;render();}});
 $('board').addEventListener('click',e=>{if(e.target.closest('.point')===null)return;});
 })();
 </script>
