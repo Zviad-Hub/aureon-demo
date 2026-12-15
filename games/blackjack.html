@@ -81,12 +81,15 @@ header{flex:none;display:flex;justify-content:space-between;align-items:center;p
  #msg{font-size:30px}
 }
 @media (prefers-reduced-motion:reduce){.card,#msg.pop{animation:none}}
+
+.header-left{display:flex;flex-direction:column;gap:3px;min-width:0}.auth-state{font:10px system-ui,sans-serif;color:#bfe9ce;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48vw}.head-actions{display:flex;align-items:center;gap:7px}.burger{width:34px;height:34px;border:1.5px solid var(--gold);border-radius:9px;background:#0009;color:var(--gold2);font-size:21px;line-height:1;cursor:pointer;display:grid;place-items:center}.menu-panel{position:absolute;z-index:30;right:8px;top:54px;width:min(230px,70vw);padding:10px;border:1px solid var(--gold);border-radius:12px;background:linear-gradient(145deg,#17251c,#050b08);box-shadow:0 10px 30px #000b;display:none}.menu-panel.open{display:flex;flex-direction:column;gap:7px}.menu-panel a,.menu-panel button{display:block;text-align:left;padding:10px;border:1px solid #9d772c66;border-radius:8px;background:#ffffff0a;color:#ffedb1;text-decoration:none;font:600 12px system-ui,sans-serif;cursor:pointer}.menu-panel .menu-status{font:11px system-ui,sans-serif;color:#bfe9ce;padding:5px 7px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <div class="app">
-  <header><div class="logo">ROYAL BLACKJACK</div>
-    <div class="balw"><small>AUC</small><b id="bal"></b><button id="top">+</button><button id="snd">🔊</button></div></header>
+  <header><div class="header-left"><div class="logo">ROYAL BLACKJACK</div><div class="auth-state" id="authState">ანგარიშის შემოწმება…</div></div>
+    <div class="head-actions"><div class="balw"><small>AUC</small><b id="bal"></b></div><button id="snd">🔊</button><button class="burger" id="burger" aria-label="მენიუ" aria-expanded="false">☰</button></div></header>
+  <nav class="menu-panel" id="menuPanel"><div class="menu-status" id="menuStatus">ანგარიშის შემოწმება…</div><a href="../index.html">მთავარი მენიუ</a><button id="accountBtn">ანგარიშის გვერდი</button><button id="logoutBtn">გასვლა</button></nav>
   <section class="table">
     <div class="deck"></div><div class="tray"></div>
     <svg class="arc" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet"><defs><path id="a1" d="M150 300 Q500 440 850 300"/><path id="a2" d="M250 360 Q500 480 750 360"/></defs><text font-size="30"><textPath href="#a1" startOffset="50%" text-anchor="middle">BLACKJACK PAYS 3 TO 2</textPath></text><text font-size="20"><textPath href="#a2" startOffset="50%" text-anchor="middle">DEALER STANDS ON 17</textPath></text></svg>
@@ -133,13 +136,17 @@ function finishUi(d){live=busy=false;hole=false;stake=Number(d.stake||stake);con
 $('chips').innerHTML=CH.map(v=>'<button class="chip c'+v+'" data-v="'+v+'">'+v+'</button>').join('');
 $('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b||busy||live||!ready)return;const v=+b.dataset.v;if(bet+v<=bal&&bet+v<=500){bet+=v;sfx.chip();ui()}};
 $('clr').onclick=()=>{if(!busy&&!live){bet=0;ui()}};
-$('top').onclick=()=>{if(!busy&&!live)location.href='../index.html'};
+$('burger').onclick=()=>{const panel=$('menuPanel'),open=panel.classList.toggle('open');$('burger').setAttribute('aria-expanded',String(open))};
+document.addEventListener('click',e=>{if(!e.target.closest('#menuPanel')&&!e.target.closest('#burger')){$('menuPanel').classList.remove('open');$('burger').setAttribute('aria-expanded','false')}});
+$('accountBtn').onclick=()=>{location.href='../index.html'};
+$('logoutBtn').onclick=async()=>{if(busy||live)return;try{await aureon.auth.signOut();location.href='../index.html'}catch(e){msg('ანგარიშიდან გასვლა ვერ მოხერხდა: '+e.message)}};
+
 $('snd').onclick=()=>{mute=!mute;$('snd').textContent=mute?'🔇':'🔊'};
 async function deal(){if(busy||live||!ready||bet<=0||bet>bal||bet>500)return;if(bet%2!==0){msg('3:2 გადახდისთვის ფსონი უნდა იყოს ლუწი AUC.');return}busy=live=true;stake=bet;ph=[];dh=[];hole=true;$('ph').innerHTML=$('dh').innerHTML='';scores();ui();msg('ბარათები რიგდება…');try{const d=await api('blackjack_start',{stake:bet,roundId:crypto.randomUUID()});roundId=d.roundId;stake=Number(d.stake||bet);await renderServer(d.state,d.status==='finished',true);await refreshBalance();if(d.status==='finished')finishUi(d);else{busy=false;ui();msg('შენი სვლაა.')}}catch(e){busy=live=false;ui();msg(e.message)}}
 async function action(move){if(busy||!live||!roundId)return;busy=true;ui();msg('სვლა მუშავდება…');try{const d=await api('blackjack_action',{roundId,move});stake=Number(d.stake||stake);if(move==='stand'||move==='double'||d.status==='finished')await reveal();await renderServer(d.state,d.status==='finished',false);await refreshBalance();if(d.status==='finished')finishUi(d);else{busy=false;ui();if(move==='hit'&&score(ph)===21){await action('stand');return}msg('შენი სვლაა.')}}catch(e){busy=false;ui();msg(e.message)}}
 $('deal').onclick=deal;$('hit').onclick=()=>action('hit');$('stand').onclick=()=>action('stand');$('dbl').onclick=()=>action('double');
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='h')action('hit');else if(k==='s')action('stand');else if(k==='d')action('double');else if(k==='enter'||k===' '){e.preventDefault();deal()}});
-async function init(){const cfg=window.AUREON_SUPABASE_CONFIG||{};if(!window.supabase||!cfg.url||!cfg.anonKey){msg('AUREON კონფიგურაცია ვერ ჩაიტვირთა.');return}const key='aureon_player_tab_id_v1';let id=sessionStorage.getItem(key);if(!id){id=crypto.randomUUID();sessionStorage.setItem(key,id)}aureon=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+id,storage:window.sessionStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});const {data:{session}}=await aureon.auth.getSession();if(!session?.user){msg('თამაშისთვის შედი AUREON ანგარიშში.');return}try{await refreshBalance();ready=true;const r=await api('blackjack_resume');if(r.active){roundId=r.roundId;stake=Number(r.stake);bet=Math.min(stake,bal);live=true;await renderServer(r.state,false,false);ui();msg('აქტიური ხელი აღდგენილია — გააგრძელე.')}else{ui();msg('აირჩიე ფსონი და დააჭირე „დარიგება“')}}catch(e){ready=false;ui();msg(e.message)}}
+async function init(){const cfg=window.AUREON_SUPABASE_CONFIG||{};if(!window.supabase||!cfg.url||!cfg.anonKey){msg('AUREON კონფიგურაცია ვერ ჩაიტვირთა.');return}const key='aureon_player_tab_id_v1';let id=sessionStorage.getItem(key);if(!id){id=crypto.randomUUID();sessionStorage.setItem(key,id)}aureon=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+id,storage:window.sessionStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});const {data:{session}}=await aureon.auth.getSession();if(!session?.user){$('authState').textContent='არ ხარ შესული';$('menuStatus').textContent='ანგარიშში შესული არ ხარ';msg('თამაშისთვის შედი AUREON ანგარიშში.');return}$('authState').textContent='შესული: '+(session.user.user_metadata?.username||session.user.email||'მოთამაშე');$('menuStatus').textContent='შესული ხარ როგორც '+(session.user.email||session.user.id);try{await refreshBalance();ready=true;const r=await api('blackjack_resume');if(r.active){roundId=r.roundId;stake=Number(r.stake);bet=Math.min(stake,bal);live=true;await renderServer(r.state,false,false);ui();msg('აქტიური ხელი აღდგენილია — გააგრძელე.')}else{ui();msg('აირჩიე ფსონი და დააჭირე „დარიგება“')}}catch(e){ready=false;ui();msg(e.message)}}
 ui();init();
 })();
 </script>
