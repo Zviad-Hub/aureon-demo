@@ -2,7 +2,7 @@
 
 Status: **SEPOLIA PREPARATION ONLY — NOT DEPLOYED, NOT AUDITED, NOT READY FOR REAL-VALUE USE**
 
-Last verified: 14 December 2026. This document separates implemented foundations from features and decisions that are still open. A passing CI run is not an audit or deployment approval.
+Last verified: 15 December 2026. This document separates implemented foundations from features and decisions that are still open. A passing CI run is not an audit or deployment approval.
 
 - [Cross-segment financial accounting model](./AUC_CROSS_SEGMENT_FINANCIAL_ACCOUNTING_MODEL.md) consolidates the four segment formulas, fixed-supply conservation, event ledger, no-double-counting transitions, reallocation invariants, pause/recovery behavior and reconciliation procedure. It is a design specification only; no new financial ledger or segment outflow has been implemented.
 - [Supabase AUC financial ledger integration boundary](./AUC_SUPABASE_FINANCIAL_LEDGER_INTEGRATION.md) records a read-only snapshot of the existing DEMO_AUC database boundary and defines a separate future AUC event projection, idempotency, RLS/grant rules and chain reconciliation. No live database changes were made.
@@ -18,7 +18,7 @@ Last verified: 14 December 2026. This document separates implemented foundations
 - OKX console reproducible dependency lockfile is now committed at `deployment-console/package-lock.json`; GitHub Actions generated it from the pinned manifest, then verified `npm ci`, console tests and production build in [lockfile workflow run #1](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49159822117).
 - The OKX console dependency tree pins `@stablelib/ed25519@2.1.0` to address the reported signature-malleability advisory; [lockfile/security workflow run](https://github.com/Zviad-Hub/aureon-demo/actions/runs/49160075983) verified `npm ci`, all 8 console tests, production build and an npm audit with **0 known advisories**.
 
-- [Atomic Game Treasury → Vault → Player Protection funding interface](./AUC_ATOMIC_GAME_TO_PLAYER_PROTECTION_FUNDING.md) defines the exact one-transaction handoff, source-only settlement authority, exact balance-delta checks, one-time IDs, reserve accounting baseline, rollback rules and test matrix. Design only; no funding or payout function is implemented.
+- [Atomic Game Treasury → Vault → Player Protection funding interface](./AUC_ATOMIC_GAME_TO_PLAYER_PROTECTION_FUNDING.md) now has a partial contract implementation: `AureonTreasuryVault.fundPlayerSettlement` verifies a `RESULT_FINALIZED` round, moves the exact frozen payable from Game Treasury through the Vault into Player Protection, records a unique funded claim, and marks the source round funded atomically. The Player Protection contract can pay that claim once to its frozen wallet. This is a contract-level foundation only; production game settlement, deposit funding, withdrawal fee accounting, backend reconciliation and audit remain incomplete.
 - [Automatic player withdrawal implementation plan](./AUC_AUTOMATIC_PLAYER_WITHDRAWAL_IMPLEMENTATION_PLAN.md) defines the no-founder-approval policy, the dedicated atomic Game Treasury → Vault → Player Protection funding dependency, liability invariants and claim tests. Design only; no payout path is implemented.
 - [Automatic player withdrawal authorization policy](./AUC_PLAYER_CLAIM_AUTHORIZATION.md) records that ordinary finalized and funded player claims must not require founder OKX approval or routine admin approval. The bounded claim signer and payout contract remain design-only and are not implemented.
 
@@ -47,10 +47,10 @@ Latest verified contract-foundation CI: [Run #85](https://github.com/Zviad-Hub/a
 
 ## Not implemented — intentionally disabled
 
-- Player claim authorization and withdrawals (automatic no-founder-approval policy documented; technical implementation remains disabled).
-- Game-round settlement, wager acceptance and payout execution in AUC.
-- Jackpot campaign registration, randomness verification and award payout.
-- Company Treasury withdrawal logic.
+- Basic on-chain Player Protection claim is implemented for Vault-funded finalized game claims; production withdrawal integration, signer/relayer policy, 1% fee accounting and backend reconciliation remain incomplete.
+- Production game-round settlement, randomness/custody proof, wager acceptance and end-to-end payout execution in AUC.
+- Jackpot campaign ledger, randomness verification, admin verification and award payout.
+- Company Treasury revenue ledger, expense/withdrawal reservations and withdrawal logic.
 - Global pause orchestration across game, settlement, claims, jackpot and backend signing; founder-authorized Vault recovery gate with evidence binding and timelock.
 - Founder-controlled single-wallet custody is the selected initial owner model; its on-chain recovery implementation remains incomplete. The personal 100,000 AUC recipient address is still to be confirmed separately.
 - Admin Financial Approval Center / Emergency Control Center with real transaction wiring.
