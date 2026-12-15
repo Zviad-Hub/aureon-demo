@@ -357,14 +357,16 @@ async function init() {
       dappMetaData: { name: "AUREON Deployment Console" },
       actionsConfiguration: { modals: ["before", "error"] },
       language: "en_US",
-      restoreConnection: true
+      restoreConnection: false
     });
     walletUi.on("session_update", renderSession);
     walletUi.on("session_delete", () => renderSession(undefined));
     walletUi.on("accountChanged", (session) => { if (session) renderSession(session); });
-    const restored = walletUi.session;
-    if (restored?.namespaces) renderSession(restored);
-    else connectBtn.disabled = false;
+    // Do not restore a pre-existing WalletConnect session here: it may have been
+    // created without the Sepolia rpcMap, leaving the UI provider unable to resolve
+    // chain 11155111. Require a fresh openModal handshake with the explicit RPC map.
+    renderSession(undefined);
+    connectBtn.disabled = false;
   } catch (error) {
     setStatus("Deployment console initialization failed: " + (error?.message || "unknown error"), "warning");
     deploySummary.textContent = "Compiled contract artifacts could not be loaded. No deployment is available.";
