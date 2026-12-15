@@ -44,10 +44,19 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .board{order:1}#dlg{order:2;flex-wrap:wrap}#dlgm{flex-basis:100%}.ctl{order:3}.bet{order:4}.act{order:5}
 #roll{flex:1;font-size:16px}#dbl,#start{flex:1}#new{padding:0;width:44px}.act .off{flex:none;min-width:60px}
 .board.offok{border-color:#3fbf6a}
+.game-head{height:36px;min-height:36px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:31;padding:0 2px}
+.game-brand{font-size:13px;font-weight:900;letter-spacing:2px;color:#f1cf83}
+.burger{width:36px;height:34px;border:1.5px solid #c69b52;border-radius:9px;background:#1c130e;color:#f4d38b;font-size:21px;line-height:1;cursor:pointer;display:grid;place-items:center;touch-action:manipulation}
+.menu-panel{position:fixed;z-index:50;right:max(10px,calc((100vw - 520px)/2 + 10px));top:calc(env(safe-area-inset-top,0px) + 48px);width:min(230px,72vw);padding:10px;border:1px solid #c69b52;border-radius:12px;background:linear-gradient(145deg,#302014,#100b08);box-shadow:0 10px 30px #000c;display:none}
+.menu-panel.open{display:flex;flex-direction:column;gap:7px}
+.menu-panel a,.menu-panel button{display:block;text-align:left;padding:10px;border:1px solid #9d772c66;border-radius:8px;background:#ffffff0a;color:#ffedb1;text-decoration:none;font:600 12px system-ui,sans-serif;cursor:pointer}
+.menu-panel .menu-status{font:11px system-ui,sans-serif;color:#bfe9ce;padding:5px 7px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <div class="app">
+  <header class="game-head"><div class="game-brand">AUREON · NARDI</div><button class="burger" id="burger" aria-label="მენიუ" aria-expanded="false">☰</button></header>
+  <nav class="menu-panel" id="menuPanel"><div class="menu-status" id="menuStatus">ანგარიშის შემოწმება…</div><a href="../index.html">მთავარი მენიუ</a><button id="accountBtn">ანგარიშის გვერდი</button><button id="logoutBtn">გასვლა</button></nav>
   <div class="status" id="st">AUREON-ის ანგარიშს ვამოწმებ…</div>
   <div class="board" id="bd"></div>
   <div class="row bet">
@@ -322,6 +331,24 @@ $('dbl').addEventListener('click',offerDouble);
 $('yes').addEventListener('click',()=>respondDouble(true));
 $('no').addEventListener('click',()=>respondDouble(false));
 $('se').addEventListener('click',counterSe);
+$('burger').addEventListener('click',()=>{
+ const panel=$('menuPanel'),open=panel.classList.toggle('open');
+ $('burger').setAttribute('aria-expanded',String(open));
+});
+document.addEventListener('click',e=>{
+ if(!e.target.closest('#menuPanel')&&!e.target.closest('#burger')){
+  $('menuPanel').classList.remove('open');$('burger').setAttribute('aria-expanded','false');
+ }
+});
+$('accountBtn').addEventListener('click',()=>{location.href='../index.html';});
+$('logoutBtn').addEventListener('click',async()=>{
+ try{if(client)await client.auth.signOut();location.href='../index.html';}
+ catch(e){msg('ანგარიშიდან გასვლა ვერ მოხერხდა: '+e.message);}
+});
+/* Show the correct starting checker layout before the first round is started. */
+pts[23]=2;pts[12]=5;pts[7]=3;pts[5]=5;
+pts[0]=-2;pts[11]=-5;pts[16]=-3;pts[18]=-5;
+render();
 loadBalance();
 })();
 </script>
