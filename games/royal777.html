@@ -99,7 +99,7 @@ async function loadAureonState(){
  if(error||!data?.ok){authReady=false;setAuthStatus('ბალანსი ვერ ჩაიტვირთა');$('spin').disabled=true;msg(data?.error||error?.message||'AUREON ბალანსი ვერ ჩაიტვირთა.');return false;}
  balance=Number(data.balance||0);fs=Number(data.freeSpins||0);lastBet=Number(data.lastBet||5);
  const ix=BETS.indexOf(lastBet);if(ix>=0)bi=ix;
- authReady=true;setAuthStatus('AUREON დაკავშირებულია',true);ui();return true;
+ authReady=true;setAuthStatus('AUREON დაკავშირებულია',true);ui();if(!fs&&balance<5)msg('ბალანსი: '+balance+' AUC. მინიმალური ფსონი: 5 AUC. შეავსე ბალანსი AUREON ანგარიშიდან.');return true;
 }
 function initAureon(){
  const cfg=window.AUREON_SUPABASE_CONFIG||{};
@@ -184,10 +184,11 @@ function loop(){
 
 /* game flow */
 function ui(){
-  const free=fs>0;
+  const free=fs>0,stake=BETS[bi],canAfford=balance>=stake;
   $('balance').textContent=String(balance);
-  $('bet').textContent=BETS[bi];
-  $('spin').disabled=busy||!authReady;$('spin').textContent=free?`უფასო ტრიალი (${fs})`:'დატრიალება';
+  $('bet').textContent=stake;
+  $('spin').disabled=busy||!authReady||(!free&&!canAfford);
+  $('spin').textContent=free?`უფასო ტრიალი (${fs})`:(!canAfford?'ბალანსი არასაკმარისია':'დატრიალება');
   ['bm','bp','max'].forEach(i=>$(i).disabled=busy||free);
   $('auto').classList.toggle('on',auto);$('auto').textContent=auto?'ავტო: ჩართ.':'ავტო';
   $('snd').textContent=mute?'🔇':'🔊';
@@ -203,7 +204,11 @@ async function spin(){
     const {data,error}=await aureon.functions.invoke('hyper-function',{body:{action:'play_royal777_round',stake:b,useFreeSpin:free,roundId:crypto.randomUUID()}});
     if(error||!data?.ok)throw new Error(data?.error||error?.message||'სერვერული დატრიალება ვერ შესრულდა.');
     result=data;
-  }catch(error){busy=false;auto=false;ui();msg(error?.message||'AUREON სერვერთან კავშირი ვერ შედგა.');return;}
+  }catch(error){
+    let detail=error?.message||'AUREON სერვერთან კავშირი ვერ შედგა.';
+    try{if(error?.context&&typeof error.context.json==='function'){const body=await error.context.json();if(body?.error)detail=body.error;}}catch(_){}
+    busy=false;auto=false;ui();msg(detail);return;
+  }
   const fin=result.grid;
   await Promise.all(fin.map((x,i)=>roll(i,x)));
   grid=fin;
