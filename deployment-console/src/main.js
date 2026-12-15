@@ -210,6 +210,10 @@ function getNextStep() {
 }
 
 async function rpc(method, params = []) {
+  if (!walletUi) throw new Error("OKX wallet session is not initialized.");
+  // OKX UI can restore a connected session without selecting its configured
+  // custom-chain RPC provider. Explicitly select Sepolia before every request.
+  await walletUi.setDefaultChain(SEPOLIA_CHAIN);
   return walletUi.request({ method, params }, SEPOLIA_CHAIN, { modals: ["before", "error"] });
 }
 function padAddress(address) {
