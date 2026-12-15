@@ -64,4 +64,5 @@ test("restored sessions cannot bypass the Sepolia RPC map handshake", () => {
   assert.match(source, /fresh openModal handshake with the explicit RPC map/);
   assert.doesNotMatch(source, /walletUi\.setDefaultChain\(SEPOLIA_CHAIN\)/);
   assert.match(source, /walletUi\.request\(\{ method, params \}, SEPOLIA_CHAIN/);
+  assert.match(source, /walletUi\.request\(\{ method, params \}, SEPOLIA_CHAIN\);/);
 });
