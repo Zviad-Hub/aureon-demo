@@ -242,6 +242,13 @@
   /* კონტროლი */
   .controls { display: flex; flex-direction: column; gap: 6px; }
   .control-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .control-row.stats-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .win-info { border-color: #b8862b; background: linear-gradient(180deg, #3a260b, #120901); }
+  .win-info .label { color: #e5c16c; }
+  .win-info .value { color: #fff0a6; text-shadow: 0 0 9px rgba(255,215,0,.65); }
+  .win-info.win-flash { animation: winInfoPulse .75s ease 2; }
+  @keyframes winInfoPulse { 0%,100%{transform:scale(1);box-shadow:0 0 0 rgba(255,215,0,0)} 50%{transform:scale(1.06);box-shadow:0 0 20px rgba(255,215,0,.55)} }
+
   .control-row:nth-child(2) { grid-template-columns: 1fr; }
   .control-row:nth-child(3) { grid-template-columns: repeat(3, 1fr); }
   .info-box {
@@ -497,8 +504,9 @@
   </main>
 
   <footer class="controls">
-    <div class="control-row">
+    <div class="control-row stats-row">
       <div class="info-box"><span class="label">AUREON ბალანსი · AUC</span><span class="value" id="balance">—</span></div>
+      <div class="info-box win-info" id="win-box"><span class="label">მოგება · AUC</span><span class="value" id="win-value">0.00</span></div>
       <div class="info-box bet-box">
         <button id="bet-down" class="bet-btn">−</button>
         <div class="bet-display"><span class="bet-label">ფსონი</span><span class="bet-val" id="bet-value">1.00</span></div>
@@ -915,7 +923,19 @@
       s.appendChild(l); paylineOverlay.appendChild(s);
     });
   }
-  let winCountFrame=0;
+  let winCountFrame=0, winValueFrame=0, currentRoundWin=0;
+  const winValueEl=$('win-value'), winBoxEl=$('win-box');
+  function countWinValue(amount){
+    cancelAnimationFrame(winValueFrame);
+    const target=Math.max(0,Number(amount)||0),start=performance.now(),duration=1000;
+    const tick=now=>{
+      const p=Math.min(1,(now-start)/duration),eased=1-Math.pow(1-p,3);
+      winValueEl.textContent=(target*eased).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+      if(p<1)winValueFrame=requestAnimationFrame(tick);
+    };
+    winValueFrame=requestAnimationFrame(tick);
+    winBoxEl.classList.remove('win-flash');void winBoxEl.offsetWidth;winBoxEl.classList.add('win-flash');
+  }
   function showWinBanner(a){
     const amount=Math.max(0,Number(a)||0);
     cancelAnimationFrame(winCountFrame);
@@ -1038,6 +1058,8 @@
     await spinReels(grid);
     machineFrame.style.transform='';
     const totalWin=Number(data.winAmount||0),winningLines=data.winningLines||[];
+    currentRoundWin=totalWin;
+    countWinValue(currentRoundWin);
     aureonBalance=Number(data.balance??aureonBalance);jackpotPools=data.jackpotPools||jackpotPools;
     updateUI();highlightWins(winningLines);
     if(totalWin>0){
@@ -1083,6 +1105,7 @@
           if(result.complete){
             complete=true;cardsEl.querySelectorAll('.bonus-card').forEach(x=>x.style.pointerEvents='none');
             if(result.awarded){
+              currentRoundWin+=Number(result.amount||0);countWinValue(currentRoundWin);
               resultEl.innerHTML=`<span style="color:${emblems[result.level]?.color||'#ffd700'}">🎉 ჯეკპოტი — +${Number(result.amount).toLocaleString('en-US')} AUC</span>`;
               spawnParticles(32,'gold');spawnCoins(28);screenShake();showToast(`ჯეკპოტი! +${result.amount} AUC`);Sound.winBig();
             }else{resultEl.textContent='ვერ იპოვე სამი ერთნაირი სიმბოლო — სცადე ხელახლა!';Sound.error();}
@@ -1114,6 +1137,7 @@
           aureonBalance=Number(result.balance??aureonBalance);updateUI();
           if(result.awarded){
             card.innerHTML='<span style="font-size:44px">💎</span>';
+            currentRoundWin+=Number(result.amount||0);countWinValue(currentRoundWin);
             resultEl.textContent=`🎉 იპოვე საგანძური — +${Number(result.amount).toLocaleString('en-US')} AUC!`;
             Sound.winBig();spawnParticles(28,'gold');spawnCoins(20);screenShake();
           }else{
