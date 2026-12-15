@@ -65,12 +65,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media (prefers-reduced-motion:reduce){.logo,.spin:not(:disabled),.fs,.frame::before,.frame::after{animation:none}}
 .accountbar{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid #b98220;border-radius:12px;background:linear-gradient(110deg,#2b0b16,#171018);box-shadow:0 4px 16px #0007}.accountbar small{display:block;color:#d9b36a;font-size:10px}.accountbar b{font-size:20px;color:#fff1b0;font-variant-numeric:tabular-nums}.accountstatus{font-size:10px;color:#d9b36a;text-align:right;max-width:46%}.accountbar a{font-size:10px;color:#fff1b0}
 /* AUREON shared hamburger navigation */
-.menu-toggle{position:fixed!important;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:10001;width:44px;height:44px;min-width:44px;min-height:44px;border:1px solid #8d7045;border-radius:12px;background:linear-gradient(145deg,#1b2b43,#101827);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 0 18px #d6ad5520;cursor:pointer}
+.menu-toggle{position:fixed!important;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:auto;z-index:10001;width:44px;height:44px;min-width:44px;min-height:44px;border:1px solid #8d7045;border-radius:12px;background:linear-gradient(145deg,#1b2b43,#101827);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 0 18px #d6ad5520;cursor:pointer}
 .menu-toggle span{display:block;width:19px;height:2px;border-radius:2px;background:#f2d58e;transition:transform .2s,opacity .2s}
 .menu-overlay{position:fixed;inset:0;z-index:10000;overflow:hidden}
 .menu-overlay[hidden]{display:none}
 .menu-backdrop{position:absolute;inset:0;width:100%;height:100%;border:0;background:#020610bd;backdrop-filter:blur(4px)}
-.menu-drawer{position:absolute;right:0;top:0;bottom:0;width:min(88vw,390px);max-width:100vw;overflow-y:auto;overscroll-behavior:contain;padding:calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));background:linear-gradient(165deg,#17253b,#0a1220 72%);border-left:1px solid #80663e;box-shadow:-18px 0 55px #0009;animation:menuSlide .22s ease-out}
+.menu-drawer{position:absolute;left:0;right:auto;top:0;bottom:0;width:min(88vw,390px);max-width:100vw;overflow-y:auto;overscroll-behavior:contain;padding:calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));background:linear-gradient(165deg,#17253b,#0a1220 72%);border-right:1px solid #80663e;box-shadow:18px 0 55px #0009;animation:menuSlide .22s ease-out}
 @keyframes menuSlide{from{transform:translateX(28px);opacity:.6}to{transform:translateX(0);opacity:1}}
 .menu-drawer-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #34445d}
 .menu-kicker{font-size:10px;letter-spacing:.25em;color:#d6b56e;font-weight:800}
@@ -82,7 +82,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .menu-nav a{display:flex;align-items:center;gap:11px;padding:14px;border:1px solid #34445d;border-radius:12px;background:#111e31;color:#f6e5bd;text-decoration:none;font-size:14px}
 .menu-nav a:active{background:#263953}
 body.menu-open{overflow:hidden}
-@media(max-width:600px){.menu-toggle{top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:42px;height:42px;min-width:42px;min-height:42px}}
+@media(max-width:600px){.menu-toggle{top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:auto;width:42px;height:42px;min-width:42px;min-height:42px}}
 
 </style>
 </head>
