@@ -862,6 +862,14 @@ Deno.serve(async (req: Request) => {
     }
 
 
+
+    if (action === "get_blackjack_state") {
+      const {data:account,error:accountError}=await admin.from("demo_credit_accounts")
+        .select("balance,withdrawable_balance").eq("user_id",userId).maybeSingle();
+      if(accountError||!account)return json({error:"AUREON ბალანსი ვერ ჩაიტვირთა."},500);
+      return json({ok:true,balance:Number(account.withdrawable_balance||0),totalBalance:Number(account.balance||0)});
+    }
+
     if (action === "blackjack_start") {
       const stake=Number(body?.stake),roundId=body?.roundId;
       if(!Number.isSafeInteger(stake)||stake<2||stake>500||stake%2!==0||
