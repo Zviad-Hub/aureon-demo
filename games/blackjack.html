@@ -125,7 +125,7 @@ async function init(){
  aureon=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+id,storage:window.sessionStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
  const {data:{session}}=await aureon.auth.getSession();
  if(!session?.user){status('შედი AUREON ანგარიშში');$('deal').disabled=true;msg('თამაშისთვის ჯერ შედი AUREON ანგარიშში.');return}
- try{await refreshBalance();ready=true;status('AUREON დაკავშირებულია');$('deal').disabled=false}catch(e){status('ბალანსის შეცდომა');msg(e.message)}
+ try{await refreshBalance();ready=true;status('AUREON დაკავშირებულია');const resumed=await call('blackjack_resume');if(resumed.active){roundId=resumed.roundId;handStake=resumed.stake;active=true;$('bet').value=handStake;render(resumed.state,false);msg('წინა ხელი აღდგენილია — გააგრძელე თამაში.')}else{$('deal').disabled=false}}catch(e){status('ბალანსის შეცდომა');msg(e.message)}
 }
 $('deal').addEventListener('click',deal);$('hit').addEventListener('click',()=>move('hit'));$('stand').addEventListener('click',()=>move('stand'));$('double').addEventListener('click',()=>move('double'));
 aureon=null;init();
