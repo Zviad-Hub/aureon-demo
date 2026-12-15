@@ -8,6 +8,7 @@ on:
       - "test/**"
       - "hardhat.config.js"
       - "scripts/deploy-local-rehearsal.js"
+      - "scripts/preflight-sepolia.js"
       - "package.json"
       - ".github/workflows/auc-contract-tests.yml"
   pull_request:
@@ -46,3 +47,9 @@ jobs:
 
       - name: Rehearse six-contract deployment on local Hardhat only
         run: npm run deploy:local-rehearsal
+
+      - name: Read-only Sepolia founder wallet preflight
+        run: npm run preflight:sepolia
+        env:
+          SEPOLIA_RPC_URL: https://ethereum-sepolia-rpc.publicnode.com
+          AUC_FOUNDER_WALLET: 0x0ddb3f8f38c4313e87bdf18df2dd65b69e1336fc
