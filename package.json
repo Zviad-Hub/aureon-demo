@@ -16,7 +16,8 @@
     "test:demo-slot": "node --test test/aureon-demo-slot-contract.test.js",
     "test:treasure": "node --test test/aureon-treasure-reward-cap.test.js",
     "test:finance-migration": "node --test test/aureon-finance-migration.test.js",
-    "deploy:local-rehearsal": "hardhat run scripts/deploy-local-rehearsal.js --network hardhat"
+    "deploy:local-rehearsal": "hardhat run scripts/deploy-local-rehearsal.js --network hardhat",
+    "preflight:sepolia": "node scripts/preflight-sepolia.js"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-chai-matchers": "2.0.8",
