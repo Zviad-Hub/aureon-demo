@@ -89,11 +89,18 @@ button:disabled{opacity:.4;cursor:not-allowed}
 const P=1,C=-1;
 const $=id=>document.getElementById(id);
 const cfg=window.AUREON_SUPABASE_CONFIG||{};
+/* Match the exact auth namespace and persistent storage used by index.html. */
 const tabKey='aureon_player_tab_id_v1';
-let tabId=sessionStorage.getItem(tabKey);
-if(!tabId){tabId=crypto.randomUUID();sessionStorage.setItem(tabKey,tabId);}
+let tabId;
+try{
+ tabId=sessionStorage.getItem(tabKey);
+ if(!tabId){
+  tabId=window.crypto?.randomUUID?.()||('tab-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+  sessionStorage.setItem(tabKey,tabId);
+ }
+}catch(e){tabId='tab-'+(window.crypto?.randomUUID?.()||Date.now().toString(36));}
 const client=(window.supabase&&cfg.url&&cfg.anonKey)
- ? window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+tabId,storage:sessionStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}})
+ ? window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+tabId,storage:window.localStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}})
  : null;
 
 let pts=Array(24).fill(0),bar={1:0,'-1':0},off={1:0,'-1':0};
