@@ -39,25 +39,78 @@ async function rpc(method: string, params: unknown[]) {
   return payload.result;
 }
 
+
+const ROYAL_SYMBOLS = [
+  { k: "🍒", w: 20, p: [12, 35, 140] },
+  { k: "🍋", w: 20, p: [12, 35, 140] },
+  { k: "🍊", w: 16, p: [18, 60, 230] },
+  { k: "🍇", w: 16, p: [18, 60, 230] },
+  { k: "🍉", w: 12, p: [30, 115, 460] },
+  { k: "🔔", w: 8, p: [58, 230, 1150] },
+  { k: "7", w: 5, p: [115, 575, 5750] },
+  { k: "⭐", w: 4, p: [] },
+] as const;
+const ROYAL_LINES = [
+  [1,1,1,1,1],[0,0,0,0,0],[2,2,2,2,2],[0,1,2,1,0],[2,1,0,1,2],
+  [0,0,1,2,2],[2,2,1,0,0],[1,0,0,0,1],[1,2,2,2,1],[1,0,1,2,1],
+];
+function royalRandomIndex(max: number): number {
+  const limit = Math.floor(0x1_0000_0000 / max) * max;
+  const value = new Uint32Array(1);
+  do { crypto.getRandomValues(value); } while (value[0] >= limit);
+  return value[0] % max;
+}
+function royalPick(): number {
+  const total = ROYAL_SYMBOLS.reduce((n, s) => n + s.w, 0);
+  let n = royalRandomIndex(total);
+  for (let i = 0; i < ROYAL_SYMBOLS.length; i++) {
+    if (n < ROYAL_SYMBOLS[i].w) return i;
+    n -= ROYAL_SYMBOLS[i].w;
+  }
+  return 0;
+}
+function royalGrid(): number[][] {
+  return Array.from({ length: 5 }, () => Array.from({ length: 3 }, () => royalPick()));
+}
+function evaluateRoyalGrid(grid: number[][], stake: number) {
+  const wins: Array<Record<string, unknown>> = [];
+  const marked: string[] = [];
+  let total = 0;
+  for (let li = 0; li < ROYAL_LINES.length; li++) {
+    const line = ROYAL_LINES[li];
+    const sym = grid[0][line[0]];
+    if (sym === 7) continue;
+    let count = 1;
+    while (count < 5 && grid[count][line[count]] === sym) count++;
+    if (count >= 3) {
+      const amount = ROYAL_SYMBOLS[sym].p[count - 3] * (stake / 10);
+      const cells = Array.from({ length: count }, (_, reel) => [reel, line[reel]]);
+      total += amount;
+      cells.forEach(([reel, row]) => marked.push(reel + ":" + row));
+      wins.push({ li, sym, c: count, amt: amount, cells });
+    }
+  }
+  const stars: number[][] = [];
+  grid.forEach((column, reel) => column.forEach((symbol, row) => {
+    if (symbol === 7) stars.push([reel, row]);
+  }));
+  if (stars.length >= 3) {
+    const amount = stake * ({ 3: 2, 4: 10, 5: 50 }[Math.min(5, stars.length)]!);
+    total += amount;
+    wins.push({ sc: true, n: stars.length, amt: amount, cells: stars });
+    stars.forEach(([reel, row]) => marked.push(reel + ":" + row));
+  }
+  return { wins, marked, sc: stars.length, winAmount: Math.floor(total) };
+}
+
 const GAME_SYMBOLS = ["diamond", "orb", "moon", "key", "coin", "star", "joker"] as const;
 const GAME_PAYOUTS: Record<string, number> = {
   diamond: 5.2, orb: 3.9, moon: 3.25, key: 2.6, coin: 1.95, star: 1.3,
 };
-const GAME_PAYOUT_SCALE = 100;
-const GAME_PAYOUT_UNITS: Record<string, number> = {
-  diamond: 520, orb: 390, moon: 325, key: 260, coin: 195, star: 130,
-};
 
 function secureRandomIndex(max: number): number {
-  if (!Number.isSafeInteger(max) || max <= 0 || max > 0x1_0000_0000) {
-    throw new Error("შემთხვევითი დიაპაზონი არავალიდურია.");
-  }
-  const range = 0x1_0000_0000;
-  const acceptanceLimit = Math.floor(range / max) * max;
   const values = new Uint32Array(1);
-  do {
-    crypto.getRandomValues(values);
-  } while (values[0] >= acceptanceLimit);
+  crypto.getRandomValues(values);
   return values[0] % max;
 }
 
@@ -74,16 +127,15 @@ function createServerGrid(): string[][] {
 }
 
 function evaluateServerGrid(grid: string[][], stake: number, selectedLines: number[]) {
-  // Keep all payout arithmetic in integer hundredths. This avoids binary-float
-  // underpayment when the exact aggregate result is an integer credit amount.
-  let winUnits = 0;
+  const lineStake = stake / selectedLines.length;
+  let win = 0;
   const marked: string[] = [];
   const winningRows: number[] = [];
   let jokerHit = false;
 
   for (const row of selectedLines) {
     let best: { begin: number; end: number; value: number; hasJoker: boolean } | null = null;
-    for (const target of Object.keys(GAME_PAYOUT_UNITS)) {
+    for (const target of Object.keys(GAME_PAYOUTS)) {
       let c = 0;
       while (c < 5) {
         if (grid[row][c] !== target && grid[row][c] !== "joker") { c++; continue; }
@@ -92,20 +144,156 @@ function evaluateServerGrid(grid: string[][], stake: number, selectedLines: numb
         const run = c - begin;
         if (run >= 3) {
           const hasJoker = grid[row].slice(begin, c).includes("joker");
-          const value = GAME_PAYOUT_UNITS[target] * (run - 2) * (hasJoker ? 2 : 1);
+          const value = GAME_PAYOUTS[target] * (run - 2) * (hasJoker ? 2 : 1);
           if (!best || value > best.value) best = { begin, end: c, value, hasJoker };
         }
       }
     }
     if (best) {
-      winUnits += best.value;
+      win += lineStake * best.value;
       winningRows.push(row);
       if (best.hasJoker) jokerHit = true;
       for (let k = best.begin; k < best.end; k++) marked.push(row + ":" + k);
     }
   }
-  const winAmount = Math.floor((stake * winUnits) / (selectedLines.length * GAME_PAYOUT_SCALE));
-  return { winAmount, marked, winningRows, jokerHit };
+  return { winAmount: Math.floor(win), marked, winningRows, jokerHit };
+}
+
+
+const PHARAOH_SYMBOLS = [
+  { id: "scarab", weight: 13, pay3: 2, pay4: 5, pay5: 15 },
+  { id: "ankh", weight: 12, pay3: 2, pay4: 6, pay5: 18 },
+  { id: "eye", weight: 11, pay3: 3, pay4: 7, pay5: 20 },
+  { id: "sphinx", weight: 9, pay3: 5, pay4: 12, pay5: 30 },
+  { id: "pyramid", weight: 7, pay3: 8, pay4: 20, pay5: 50 },
+  { id: "horus", weight: 5, pay3: 10, pay4: 25, pay5: 60 },
+  { id: "pharaoh", weight: 2, pay3: 25, pay4: 80, pay5: 250 },
+] as const;
+
+const PHARAOH_FIXED_LINES = [
+  [0,3,6,9,12],[1,4,7,10,13],[2,5,8,11,14],
+  [0,4,8,10,12],[2,4,6,10,14],
+  [0,4,6,10,12],[2,4,8,10,14],
+  [1,3,7,9,13],[1,5,7,11,13],
+  [0,3,7,9,12],[2,5,7,11,14],
+  [0,4,8,11,14],[2,4,6,9,12],
+  [1,4,8,10,13],[1,4,6,10,13],
+];
+
+function pharaohRandomIndex(max: number): number {
+  const limit = Math.floor(0x1_0000_0000 / max) * max;
+  const value = new Uint32Array(1);
+  do { crypto.getRandomValues(value); } while (value[0] >= limit);
+  return value[0] % max;
+}
+
+function pharaohRandomSymbol(): string {
+  const total = PHARAOH_SYMBOLS.reduce((sum, symbol) => sum + symbol.weight, 0);
+  let value = pharaohRandomIndex(total);
+  for (const symbol of PHARAOH_SYMBOLS) {
+    if (value < symbol.weight) return symbol.id;
+    value -= symbol.weight;
+  }
+  return "scarab";
+}
+
+function pharaohGrid(): string[] {
+  return Array.from({ length: 15 }, () => pharaohRandomSymbol());
+}
+
+function pharaohValidatePaylines(value: unknown): number[][] | null {
+  if (!Array.isArray(value) || value.length !== 25) return null;
+  const lines: number[][] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < value.length; i++) {
+    const candidate = value[i];
+    if (!Array.isArray(candidate) || candidate.length !== 5 ||
+        candidate.some((cell: unknown, reel: number) =>
+          !Number.isInteger(cell) || (cell as number) < 0 || (cell as number) > 14 ||
+          Math.floor((cell as number) / 3) !== reel
+        )) return null;
+    const line = candidate as number[];
+    const key = line.join(",");
+    if (seen.has(key)) return null;
+    seen.add(key);
+    if (i < PHARAOH_FIXED_LINES.length &&
+        key !== PHARAOH_FIXED_LINES[i].join(",")) return null;
+    lines.push(line);
+  }
+  return lines;
+}
+
+function evaluatePharaohGrid(grid: string[], stake: number, paylines: number[][]) {
+  let totalWin = 0;
+  const winningLines: Array<Record<string, unknown>> = [];
+  for (let i = 0; i < paylines.length; i++) {
+    const line = paylines[i];
+    const first = PHARAOH_SYMBOLS.find((symbol) => symbol.id === grid[line[0]]);
+    if (!first) continue;
+    let count = 1;
+    while (count < 5 && grid[line[count]] === first.id) count++;
+    if (count >= 3) {
+      const multiplier = count === 3 ? first.pay3 : count === 4 ? first.pay4 : first.pay5;
+      const lineWin = (stake / 25) * multiplier;
+      totalWin += lineWin;
+      winningLines.push({
+        line: i,
+        count,
+        symbol: first.id,
+        win: lineWin,
+        cells: line.slice(0, count),
+      });
+    }
+  }
+  return {
+    totalWin: Math.floor(totalWin + 1e-9),
+    winningLines,
+  };
+}
+
+function createPharaohJackpot(level: string) {
+  const emblems = ["sand", "silver", "gold", "pharaoh"];
+  const deck = Array.from({ length: 12 }, () => emblems[pharaohRandomIndex(emblems.length)]);
+  const guaranteed = emblems[pharaohRandomIndex(emblems.length)];
+  const positions = new Set<number>();
+  while (positions.size < 3) positions.add(pharaohRandomIndex(12));
+  for (const index of positions) deck[index] = guaranteed;
+  return { level, deck };
+}
+
+function rollPharaohJackpot(stake: number) {
+  const levels = [
+    { id: "sand", weight: 0.40, minBet: 1 },
+    { id: "silver", weight: 0.30, minBet: 5 },
+    { id: "gold", weight: 0.20, minBet: 10 },
+    { id: "pharaoh", weight: 0.10, minBet: 20 },
+  ].filter((level) => stake >= level.minBet);
+  if (!levels.length || pharaohRandomIndex(1_000_000) >= 8_000) return null;
+  const total = levels.reduce((sum, level) => sum + level.weight, 0);
+  let pick = (pharaohRandomIndex(1_000_000) / 1_000_000) * total;
+  for (const level of levels) {
+    pick -= level.weight;
+    if (pick <= 0) return createPharaohJackpot(level.id);
+  }
+  return createPharaohJackpot(levels[levels.length - 1].id);
+}
+
+function createPharaohPyramid() {
+  const prizes = [10, 25, 50, 100, 250, 500, 1000];
+  for (let i = prizes.length - 1; i > 0; i--) {
+    const j = pharaohRandomIndex(i + 1);
+    [prizes[i], prizes[j]] = [prizes[j], prizes[i]];
+  }
+  return { prizes: prizes.slice(0, 3), treasureIndex: pharaohRandomIndex(3) };
+}
+
+async function readPharaohJackpotPools() {
+  const { data, error } = await admin.from("aureon_pharaoh_jackpot_pools")
+    .select("level_id,amount");
+  if (error) throw error;
+  const pools: Record<string, number> = {};
+  for (const row of data || []) pools[row.level_id] = Number(row.amount || 0);
+  return pools;
 }
 
 function json(body: unknown, status = 200) {
@@ -132,20 +320,24 @@ Deno.serve(async (req: Request) => {
     const action = body?.action;
 
     // Check both roles independently: a dual-role account may use player and admin features.
-    const { data: adminRow, error: adminLookupError } = await admin
-      .from("aureon_admin_users").select("user_id").eq("user_id", userId).maybeSingle();
+    // Run independent role lookups concurrently to avoid an unnecessary serial
+    // database round-trip on every game action. Both checks remain mandatory.
+    const [
+      { data: adminRow, error: adminLookupError },
+      { data: playerRow, error: playerLookupError },
+    ] = await Promise.all([
+      admin.from("aureon_admin_users").select("user_id").eq("user_id", userId).maybeSingle(),
+      admin.from("player_profiles").select("user_id").eq("user_id", userId).maybeSingle(),
+    ]);
     if (adminLookupError) {
       console.error("admin role lookup:", adminLookupError);
       return json({ error: "ანგარიშის როლის შემოწმება ვერ მოხერხდა." }, 500);
     }
-    const isAureonAdmin = !!adminRow;
-
-    const { data: playerRow, error: playerLookupError } = await admin
-      .from("player_profiles").select("user_id").eq("user_id", userId).maybeSingle();
     if (playerLookupError) {
       console.error("player profile lookup:", playerLookupError);
       return json({ error: "მოთამაშის პროფილის შემოწმება ვერ მოხერხდა." }, 500);
     }
+    const isAureonAdmin = !!adminRow;
     const isAureonPlayer = !!playerRow;
 
     if (action === "admin_check") {
@@ -378,6 +570,204 @@ Deno.serve(async (req: Request) => {
       }
       if (consumed !== true) return json({ error: "კოდი უკვე გამოყენებულია ან ვადაგასულია." }, 409);
       return json({ ok: true, walletVerified: true, walletAddress: normalized, message: "საფულის მფლობელობა დადასტურებულია." });
+    }
+
+
+    if (action === "get_royal777_state") {
+      const [{ data: account, error: accountError }, { data: royalState, error: royalStateError }] = await Promise.all([
+        admin.from("demo_credit_accounts").select("balance").eq("user_id", userId).maybeSingle(),
+        admin.from("aureon_royal_state").select("free_spins,last_bet").eq("user_id", userId).maybeSingle(),
+      ]);
+      if (accountError || royalStateError) {
+        console.error("Royal state load:", accountError || royalStateError);
+        return json({ error: "ROYAL 777-ის AUREON მონაცემები ვერ ჩაიტვირთა." }, 500);
+      }
+      if (!account) return json({ error: "AUREON ანგარიში ვერ მოიძებნა." }, 409);
+      return json({ ok: true, balance: account.balance, freeSpins: royalState?.free_spins || 0, lastBet: royalState?.last_bet || 5 });
+    }
+
+
+    if (action === "get_pharaoh_state") {
+      const [{ data: account, error: accountError }, jackpotPools] = await Promise.all([
+        admin.from("demo_credit_accounts").select("balance").eq("user_id", userId).maybeSingle(),
+        readPharaohJackpotPools(),
+      ]);
+      if (accountError) {
+        console.error("PHARAOH account load:", accountError);
+        return json({ error: "AUREON ბალანსი ვერ ჩაიტვირთა." }, 500);
+      }
+      if (!account) return json({ error: "AUREON ანგარიში ვერ მოიძებნა." }, 409);
+      return json({ ok: true, balance: account.balance, jackpotPools });
+    }
+
+    if (action === "play_pharaoh_round") {
+      const stake = Number(body?.stake);
+      const roundId = body?.roundId;
+      const paylines = pharaohValidatePaylines(body?.paylines);
+      if (!Number.isSafeInteger(stake) ||
+          ![5,10,20,25,50,100,250,500,1000].includes(stake) ||
+          !paylines ||
+          typeof roundId !== "string" ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(roundId)) {
+        return json({ error: "PHARAOH-ის ფსონი, ხაზები ან თამაშის იდენტიფიკატორი არასწორია." }, 400);
+      }
+
+      const grid = pharaohGrid();
+      const evaluated = evaluatePharaohGrid(grid, stake, paylines);
+      const jackpot = rollPharaohJackpot(stake);
+      const pyramid = jackpot ? null :
+        (pharaohRandomIndex(1_000_000) < 25_000 ? createPharaohPyramid() : null);
+      const outcome = {
+        game: "AUREON_PHARAOH",
+        grid,
+        paylines,
+        winningLines: evaluated.winningLines,
+        totalWin: evaluated.totalWin,
+        jackpot,
+        pyramid,
+      };
+
+      const { data: settled, error: settleError } = await admin.rpc("settle_aureon_pharaoh_round", {
+        p_user_id: userId,
+        p_round_id: roundId,
+        p_stake: stake,
+        p_win_amount: evaluated.totalWin,
+        p_outcome: outcome,
+      });
+      if (settleError || !settled) {
+        console.error("PHARAOH round settlement:", settleError);
+        const message = (settleError?.message || "").toLowerCase();
+        const status = message.includes("insufficient") ? 409 : 500;
+        return json({
+          error: status === 409
+            ? "AUREON ბალანსი საკმარისი არ არის ამ ფსონისთვის."
+            : "PHARAOH-ის შედეგი ვერ ჩაირიცხა. ბალანსი უცვლელია.",
+        }, status);
+      }
+      const savedOutcome = settled.outcome || outcome;
+      let jackpotPools: Record<string, number> = {};
+      try { jackpotPools = await readPharaohJackpotPools(); }
+      catch (poolError) { console.error("PHARAOH jackpot pools:", poolError); }
+      return json({
+        ok: true,
+        roundId: settled.round_id,
+        grid: savedOutcome.grid,
+        winningLines: savedOutcome.winningLines || [],
+        winAmount: Number(settled.win_amount || 0),
+        balance: Number(settled.balance || 0),
+        jackpot: savedOutcome.jackpot || null,
+        pyramidAvailable: !!savedOutcome.pyramid,
+        jackpotPools,
+        replayed: settled.replayed === true,
+      });
+    }
+
+    if (action === "claim_pharaoh_jackpot") {
+      const roundId = body?.roundId;
+      const selectedIndices = body?.selectedIndices;
+      if (typeof roundId !== "string" ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(roundId) ||
+          !Array.isArray(selectedIndices) || selectedIndices.length !== 3 ||
+          selectedIndices.some((n: unknown) => !Number.isInteger(n) || (n as number) < 0 || (n as number) > 11) ||
+          new Set(selectedIndices).size !== 3) {
+        return json({ error: "ჯეკპოტის არჩევანი არასწორია." }, 400);
+      }
+      const { data: claim, error: claimError } = await admin.rpc("claim_aureon_pharaoh_jackpot", {
+        p_user_id: userId,
+        p_round_id: roundId,
+        p_selected_indices: selectedIndices,
+      });
+      if (claimError || !claim) {
+        console.error("PHARAOH jackpot claim:", claimError);
+        return json({ error: "ჯეკპოტის ჯილდო ვერ ჩაირიცხა." }, 400);
+      }
+      let jackpotPools: Record<string, number> = {};
+      try { jackpotPools = await readPharaohJackpotPools(); }
+      catch (poolError) { console.error("PHARAOH jackpot pools:", poolError); }
+      return json({ ok: true, ...claim, jackpotPools });
+    }
+
+    if (action === "claim_pharaoh_pyramid") {
+      const roundId = body?.roundId;
+      const cardIndex = Number(body?.cardIndex);
+      if (typeof roundId !== "string" ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(roundId) ||
+          !Number.isInteger(cardIndex) || cardIndex < 0 || cardIndex > 2) {
+        return json({ error: "პირამიდის არჩევანი არასწორია." }, 400);
+      }
+      const { data: claim, error: claimError } = await admin.rpc("claim_aureon_pharaoh_pyramid", {
+        p_user_id: userId,
+        p_round_id: roundId,
+        p_card_index: cardIndex,
+      });
+      if (claimError || !claim) {
+        console.error("PHARAOH pyramid claim:", claimError);
+        return json({ error: "პირამიდის ჯილდო ვერ ჩაირიცხა." }, 400);
+      }
+      return json({ ok: true, ...claim });
+    }
+
+    if (action === "play_royal777_round") {
+      const requestedStake = Number(body?.stake);
+      const useFreeSpin = body?.useFreeSpin === true;
+      const roundId = body?.roundId;
+      if (!Number.isSafeInteger(requestedStake) ||
+          ![5,10,20,25,50,100,250,500,1000].includes(requestedStake) ||
+          typeof roundId !== "string" ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(roundId)) {
+        return json({ error: "ROYAL 777-ის ფსონი ან თამაშის იდენტიფიკატორი არასწორია." }, 400);
+      }
+
+      const { data: royalState, error: royalStateError } = await admin
+        .from("aureon_royal_state").select("free_spins,last_bet").eq("user_id", userId).maybeSingle();
+      if (royalStateError) {
+        console.error("Royal state read:", royalStateError);
+        return json({ error: "უფასო ტრიალების სტატუსი ვერ შემოწმდა." }, 500);
+      }
+      const effectiveStake = useFreeSpin ? (royalState?.last_bet || 5) : requestedStake;
+      const grid = royalGrid();
+      const evaluated = evaluateRoyalGrid(grid, effectiveStake);
+      const outcome = {
+        game: "ROYAL_777",
+        grid,
+        wins: evaluated.wins,
+        marked: evaluated.marked,
+        scatterCount: evaluated.sc,
+        totalWin: evaluated.winAmount,
+      };
+      const { data: settled, error: settleError } = await admin.rpc("settle_aureon_royal_round", {
+        p_user_id: userId,
+        p_round_id: roundId,
+        p_stake: effectiveStake,
+        p_win_amount: evaluated.winAmount,
+        p_outcome: outcome,
+        p_use_free_spin: useFreeSpin,
+        p_award_free_spins: evaluated.sc >= 3 ? 10 : 0,
+      });
+      if (settleError || !settled) {
+        console.error("Royal round settlement:", settleError);
+        const message = (settleError?.message || "").toLowerCase();
+        const status = message.includes("insufficient") ? 409 :
+          (message.includes("free spin") || message.includes("free-spin") || message.includes("stake does not match") ? 409 : 500);
+        return json({ error: status === 409
+          ? (message.includes("free") ? "უფასო ტრიალის მდგომარეობა შეიცვალა. განაახლე თამაში." : "AUREON ბალანსი საკმარისი არ არის ამ ფსონისთვის.")
+          : "ROYAL 777-ის შედეგი ვერ ჩაირიცხა. ბალანსი უცვლელია." }, status);
+      }
+      const savedOutcome = settled.outcome || outcome;
+      return json({
+        ok: true,
+        roundId: settled.round_id,
+        grid: savedOutcome.grid,
+        wins: savedOutcome.wins || [],
+        marked: savedOutcome.marked || [],
+        scatterCount: savedOutcome.scatterCount || 0,
+        winAmount: settled.win_amount,
+        balance: settled.balance,
+        freeSpins: settled.free_spins || 0,
+        lastBet: settled.last_bet || effectiveStake,
+        isFreeSpin: settled.is_free_spin,
+        replayed: settled.replayed,
+      });
     }
 
     if (action === "play_game_round") {
