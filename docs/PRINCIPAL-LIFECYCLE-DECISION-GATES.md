@@ -1,20 +1,22 @@
 # AUREON Player Principal Lifecycle — Decision Gates
 
-Status: engineering specification; no new financial disposition is authorized by this document.
+Status: founder-approved losing-round 93/7 disposition is implemented in the preparation branch; winning, void and refund dispositions remain gated.
 
 ## 1. Current on-chain behavior
 
-`enum PrincipalState { NONE, HELD, ALLOCATED, REFUNDABLE, REFUNDED }`
+`enum PrincipalState { NONE, HELD, ALLOCATED, REFUNDABLE, REFUNDED, LOSS_ALLOCATED }`
 
 - The configured Vault is the only caller that can record a stake principal.
 - Recording requires the Controller's frozen round terms to be in `OPEN` state and the Game Treasury to hold the exact stake amount.
 - The record is bound to the frozen player reference and wallet.
 - `HELD` principal contributes to `protectedPrincipalLiability()` and is excluded from `availableGameLiquidity()`.
-- `ALLOCATED`, `REFUNDABLE`, and `REFUNDED` are reserved enum states; no transition into them is implemented.
+- `LOSS_ALLOCATED` is reached only after a Controller `LOSS_FINALIZED` zero-payable result and the atomic 93/7 transfer succeeds. It is terminal for that round's principal.
+- The loss allocation sends floor(7% of the frozen stake) through the Vault to the fixed Company Treasury; the exact remainder (at least 93%) stays in Game Treasury liquidity. Integer rounding remainder stays in Game Treasury.
+- `ALLOCATED`, `REFUNDABLE`, and `REFUNDED` remain reserved for other future policy paths.
 - The shared segment base has no outbound token transfer route. The owner cannot sweep held principal.
-- A zero-payable `LOSS_FINALIZED` result does not change principal state.
-- A positive result funded into Player Protection does not change principal state.
-- Thus the principal is conservatively locked until the business/legal treatment is explicitly settled.
+- A zero-payable `LOSS_FINALIZED` result can be settled once through the Vault's `allocateLosingRound` route; the Game Treasury verifies the frozen player/stake and `HELD` state before the split.
+- A positive result funded into Player Protection does not change principal state; winning-round principal disposition remains unresolved and stays `HELD`.
+- Void, dispute and refund paths remain locked pending separate rules.
 
 ## 2. Existing round lifecycle is not principal lifecycle
 
@@ -23,7 +25,7 @@ The Controller round states (`OPEN`, `STAKE_CONFIRMED`, `RESULT_FINALIZED`, `LOS
 The principal states (`HELD`, `ALLOCATED`, `REFUNDABLE`, `REFUNDED`) describe ownership/liability treatment of the original stake.
 
 Do not infer a principal transition from a round status:
-- `LOSS_FINALIZED` does not automatically mean the stake is company revenue.
+- `LOSS_FINALIZED` authorizes only the approved 93/7 loss allocation after the explicit Vault settlement call; it does not send the entire stake to the company.
 - `SETTLEMENT_FUNDED` does not automatically mean the stake is refundable or distributable.
 - `CANCELLED` currently means only an unstaked reservation was cancelled; it is not a staked-round refund path.
 
@@ -31,7 +33,7 @@ Do not infer a principal transition from a round status:
 
 Keep all principal in `HELD` until each relevant rule is approved and documented.
 
-1. **Ordinary losing round:** what exact portion of the original stake, if any, may move from `HELD` to `ALLOCATED`? Who receives it and under which accounting entry?
+1. **Ordinary losing round:** resolved for this version — 7% of the frozen gross stake to the fixed Company Treasury, 93% remainder to Game Treasury liquidity, with integer floor rounding and one-time atomic settlement.
 2. **Ordinary winning round:** does the original stake remain player-owned, become allocated, or follow a different rule? The win payable is currently tracked separately.
 3. **Void after stake confirmation:** define objective conditions that make a round refundable (for example, provable system failure, invalid adapter result, or an approved dispute outcome).
 4. **Refund recipient:** default to the frozen `playerWallet` unless a narrowly specified recovery process proves that wallet is inaccessible. Do not permit caller-supplied recipient changes.
@@ -42,7 +44,8 @@ Keep all principal in `HELD` until each relevant rule is approved and documented
 
 ## 4. Required invariants for any future transition
 
-- `protectedPrincipalLiability = totalHeldPrincipal + totalAllocatedPrincipal + totalRefundablePrincipal`.
+- `protectedPrincipalLiability = totalHeldPrincipal + totalAllocatedPrincipal + totalRefundablePrincipal`; `LOSS_ALLOCATED` is no longer a player principal liability after the exact company transfer and accounting transition.
+- For every loss allocation, `gameFundAmount + companyAmount = originalStake`, and `companyAmount = floor(originalStake * 700 / 10_000)`.
 - Game Treasury token balance must be at least `protectedPrincipalLiability` after every state change.
 - A round's principal amount, player reference and frozen wallet never change.
 - A principal transition can happen only once from its expected prior state; no replay or skipped state.
@@ -62,6 +65,6 @@ Every new game must pass the same common integration suite for exact stake ingre
 
 ## 6. Safe implementation boundary today
 
-Until the decisions in section 3 are resolved: keep `HELD` principal locked; do not add an owner withdrawal/sweep function; do not treat losses as company income; do not automatically refund normal losses; do not invent fee deductions from principal; and do not deploy or move real assets.
+Use the implemented 93/7 route only for a Controller-finalized zero-payable loss. Do not add an owner sweep or bypass the fixed Vault/Company Treasury path. Keep winning-round, void and disputed principal in `HELD` until separately approved. Do not apply this 7% rule to deposits, winning payouts or withdrawals. No real-value deployment or asset movement is authorized by this documentation.
 
 This preserves player principal rather than guessing at financial policy.
