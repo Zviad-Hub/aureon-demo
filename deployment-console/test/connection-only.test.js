@@ -15,10 +15,11 @@ test("deployment requires an explicit click for every individual transaction", (
   assert.doesNotMatch(source, /for\s*\([^)]*eth_sendTransaction/);
 });
 
-test("OKX receives explicit zero value and fee fields for Sepolia transactions", () => {
-  assert.match(source, /const tx = \{ from, data, value: "0x0" \}/);
-  assert.match(source, /tx\.gas = "0x" \+ gasLimit\.toString\(16\)/);
-  assert.match(source, /tx\.gasPrice = "0x" \+ gasPrice\.toString\(16\)/);
+test("OKX receives a minimal contract-creation transaction and estimates fees itself", () => {
+  assert.match(source, /const tx = \{ from, data \}/);
+  assert.doesNotMatch(source, /tx\.gas =/);
+  assert.doesNotMatch(source, /tx\.gasPrice =/);
+  assert.match(source, /eth_estimateGas/);
 });
 
 test("no private key, seed phrase, or unattended signing is used", () => {
