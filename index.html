@@ -900,7 +900,7 @@ const AUTH_REDIRECT_URL=`${location.origin}${location.pathname}`;
 // Give each browser tab its own persistent auth namespace and session storage.
 const PLAYER_TAB_ID_KEY='aureon_player_tab_id_v1';
 const playerTabId=(()=>{try{let id=sessionStorage.getItem(PLAYER_TAB_ID_KEY);if(!id){id=(window.crypto?.randomUUID?.()||('tab-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)));sessionStorage.setItem(PLAYER_TAB_ID_KEY,id);}return id;}catch(e){return 'tab-'+(window.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));}})();
-const supabaseClient=(window.supabase&&cfg.url&&cfg.anonKey)?window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+playerTabId,storage:window.sessionStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}}):null;
+const supabaseClient=(window.supabase&&cfg.url&&cfg.anonKey)?window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+playerTabId,storage:window.localStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}}):null;
 let currentUser=null,currentProfile=null,linkedWalletAddress=null,authReady=false,playerDataReady=false;
 const accountRead=()=>currentUser?{name:currentProfile?.username||currentUser.user_metadata?.username||currentUser.email?.split('@')[0]||'Explorer',country:currentProfile?.country_code||currentUser.user_metadata?.country_code||'OTHER',wallet:currentProfile?.wallet_preference||currentUser.user_metadata?.wallet_preference||'later'}:null;
 const authMessage=(id,msg)=>{const el=$(id);if(el)el.textContent=msg||''};
@@ -962,10 +962,10 @@ const getSavedWalletConnectionType=()=>{try{return sessionStorage.getItem(wallet
 const saveWalletConnectionType=type=>{try{sessionStorage.setItem(walletConnectionStorageKey(),type);}catch(e){}};
 const REMEMBER_DEVICE_KEY='aureon_remember_device';
 const rememberDeviceStorageKey=()=>`${REMEMBER_DEVICE_KEY}:${playerTabId}`;
-const shouldRememberDevice=()=>{try{return sessionStorage.getItem(rememberDeviceStorageKey())==='1';}catch(e){return false;}};
+const shouldRememberDevice=()=>{try{return localStorage.getItem(rememberDeviceStorageKey())==='1';}catch(e){return false;}};
 function syncRememberDevicePreference(){const remember=shouldRememberDevice();const form=$('loginForm'),password=$('loginPassword');if(form)form.autocomplete=remember?'on':'off';if(password)password.autocomplete=remember?'current-password':'off';if(activeWalletProvider&&connectedWallet){const type=activeWalletProvider===walletConnectProvider?'walletconnect':usingOkxUniversal?'okxconnect':'injected';try{saveWalletConnectionType(type);}catch(e){}}}
-$('rememberDevice')?.addEventListener('change',()=>{const remember=$('rememberDevice').checked;try{if(remember)sessionStorage.setItem(rememberDeviceStorageKey(),'1');else sessionStorage.removeItem(rememberDeviceStorageKey());}catch(e){console.warn('AUREON remember-device preference:',e);}syncRememberDevicePreference();});
-try{$('rememberDevice').checked=sessionStorage.getItem(rememberDeviceStorageKey())==='1';}catch(e){}
+$('rememberDevice')?.addEventListener('change',()=>{const remember=$('rememberDevice').checked;try{if(remember)localStorage.setItem(rememberDeviceStorageKey(),'1');else localStorage.removeItem(rememberDeviceStorageKey());}catch(e){console.warn('AUREON remember-device preference:',e);}syncRememberDevicePreference();});
+try{$('rememberDevice').checked=localStorage.getItem(rememberDeviceStorageKey())==='1';}catch(e){}
 async function connectAureonWallet(){
  const walletOwnerUserId=currentUser?.id||null;
  if(!walletOwnerUserId){$('walletStatus').textContent='საფულის დასაკავშირებლად ჯერ შედი AUREON ანგარიშში.';return;}
