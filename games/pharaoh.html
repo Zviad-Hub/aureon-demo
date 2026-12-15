@@ -1029,7 +1029,7 @@
     if(!window.supabase||!cfg.url||!cfg.anonKey){$('authStatus').textContent='კონფიგურაცია ვერ ჩაიტვირთა';updateUI();return;}
     const key='aureon_player_tab_id_v1';let id;
     try{id=sessionStorage.getItem(key);if(!id){id=crypto.randomUUID();sessionStorage.setItem(key,id);}}catch(e){id='tab-'+Date.now();}
-    aureon=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+id,storage:window.sessionStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
+    aureon=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+id,storage:window.localStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
     aureon.auth.onAuthStateChange(()=>{void loadAureonState();});
     void loadAureonState();
   }
