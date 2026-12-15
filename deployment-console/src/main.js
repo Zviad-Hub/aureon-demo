@@ -310,9 +310,11 @@ async function runNextStep() {
       data = configurationData(step.config);
     }
 
-    // Send explicit zero value: some mobile wallet parsers reject an
-    // omitted value field even though JSON-RPC treats it as optional.
-    const tx = { from, data, value: "0x0" };
+    // OKX handles fee estimation on supported networks. For contract
+    // creation, omit "to"; value, gas and gasPrice are optional. Supplying
+    // locally estimated legacy fee fields can conflict with the wallet's
+    // EIP-1559 transaction builder and trigger its generic Parameter error.
+    const tx = { from, data };
     if (to) tx.to = to;
     setDeployStatus("Estimating gas for " + step.title + "…");
     const estimate = BigInt(await rpc("eth_estimateGas", [tx]));
@@ -321,8 +323,6 @@ async function runNextStep() {
     const estimatedFee = gasLimit * gasPrice;
     const balance = BigInt(await rpc("eth_getBalance", [from, "latest"]));
     if (balance < estimatedFee) throw new Error("Insufficient Sepolia ETH for the estimated gas limit. Current balance: " + formatEth(balance) + " ETH; estimated fee: " + formatEth(estimatedFee) + " ETH.");
-    tx.gas = "0x" + gasLimit.toString(16);
-    tx.gasPrice = "0x" + gasPrice.toString(16);
     stepDetail.textContent = step.detail + " Estimated gas limit: " + gasLimit.toString() + "; estimated fee at current gas price: " + formatEth(estimatedFee) + " Sepolia ETH. Actual wallet fee can differ.";
     setDeployStatus("Waiting for your OKX approval. No transaction is sent until you confirm in the wallet.");
     const hash = await rpc("eth_sendTransaction", [tx]);
