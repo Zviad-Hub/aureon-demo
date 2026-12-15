@@ -222,7 +222,7 @@ async function roll(){
  busy=true;rolling=true;render();status('სერვერი აგორებს კამათელს…');
  try{const data=await api('nardi_roll',{sessionId});applyServer(data);
   if(over){status('თამაში დასრულდა.');}
-  else if(turn===C){status('სვლა არ გაქვს — კომპიუტერის ჯერია.');await aiTurn();}
+  else if(turn===C){status('სვლა არ გაქვს — კომპიუტერის ჯერია.');busy=false;await aiTurn();}
   else status('შენი სვლაა — აირჩიე ქვა.');
  }catch(e){rolling=false;status(e.message||'კამათლის გაგორება ვერ მოხერხდა.');}
  finally{busy=false;render();}
@@ -245,7 +245,7 @@ async function clickPoint(d){
  busy=true;render();status('სვლა მოწმდება სერვერზე…');
  try{const data=await api('nardi_move',{sessionId,from:chosen.from,to:chosen.to,die:chosen.die});applyServer(data);
   if(over)status(data.state.winner===P?'🎉 გაიმარჯვე! ყველა ქვა სახლში გადაიტანე.':'კომპიუტერმა მოიგო.');
-  else if(turn===C){status('სვლა დასრულდა — კომპიუტერის ჯერია.');await aiTurn();}
+  else if(turn===C){status('სვლა დასრულდა — კომპიუტერის ჯერია.');busy=false;await aiTurn();}
   else status('აირჩიე შემდეგი ქვა.');
  }catch(e){status(e.message||'სვლა ვერ შესრულდა.');}
  finally{busy=false;render();}
@@ -253,7 +253,7 @@ async function clickPoint(d){
 async function pass(){
  if(busy||turn!==P||moves(P).length||!dice.length)return;
  busy=true;render();status('სვლა სრულდება…');
- try{const data=await api('nardi_pass',{sessionId});applyServer(data);await aiTurn();}
+ try{const data=await api('nardi_pass',{sessionId});applyServer(data);busy=false;await aiTurn();}
  catch(e){status(e.message||'სვლის დასრულება ვერ მოხერხდა.');}
  finally{busy=false;render();}
 }
