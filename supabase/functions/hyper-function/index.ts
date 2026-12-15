@@ -300,6 +300,53 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders });
 }
 
+
+type BJCard = { r: string; v: number; s: string };
+function bjShuffle<T>(a:T[]):T[] {
+  for(let i=a.length-1;i>0;i--){const x=new Uint32Array(1);crypto.getRandomValues(x);const j=x[0]%(i+1);[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+function bjDeck():BJCard[] {
+  const suits=["♠","♥","♦","♣"], ranks=[["2",2],["3",3],["4",4],["5",5],["6",6],["7",7],["8",8],["9",9],["10",10],["J",10],["Q",10],["K",10],["A",11]] as const;
+  const d:BJCard[]=[];for(let n=0;n<4;n++)for(const suit of suits)for(const [r,v] of ranks)d.push({r,v,s:suit});
+  return bjShuffle(d);
+}
+function bjTotal(hand:BJCard[]):number {
+  let total=hand.reduce((n,c)=>n+c.v,0),aces=hand.filter(c=>c.r==="A").length;
+  while(total>21&&aces>0){total-=10;aces--;}return total;
+}
+function bjNatural(hand:BJCard[]):boolean{return hand.length===2&&bjTotal(hand)===21;}
+function bjPublic(st:any,finished=false){
+  return {player:st.player,dealer:finished?st.dealer:[st.dealer[0],null],playerTotal:bjTotal(st.player),dealerTotal:finished?bjTotal(st.dealer):null,finished:finished===true,outcome:st.outcome||null};
+}
+
+async function bjSaveActive(userId:string,roundId:string,oldState:any,newState:any,stakeDelta:number,stake:number){
+ const {data,error}=await admin.rpc("aureon_blackjack_commit",{
+  p_user_id:userId,p_round_id:roundId,p_expected_state:oldState,p_new_state:newState,
+  p_stake_delta:stakeDelta,p_payout:0,p_status:"active",p_event:"loss"
+ });
+ if(error||!data)throw new Error(error?.message||"Blackjack round update failed");
+ return {ok:true,roundId,state:bjPublic(data.state,false),stake:Number(data.stake||stake),balance:Number(data.balance||0),status:"active"};
+}
+
+async function bjFinish(userId:string,roundId:string,oldState:any,newState:any,stakeDelta:number,payout:number,outcome:string){
+  newState.outcome=outcome;
+  const {data,error}=await admin.rpc("aureon_blackjack_commit",{
+    p_user_id:userId,p_round_id:roundId,p_expected_state:oldState,p_new_state:newState,
+    p_stake_delta:stakeDelta,p_payout:payout,p_status:"finished",p_event:outcome==="push"?"push":outcome==="loss"?"loss":"payout"
+  });
+  if(error||!data)throw new Error(error?.message||"Blackjack settlement failed");
+  return {ok:true,roundId,state:bjPublic(data.state,true),stake:Number(data.stake||0),payout:Number(data.payout||0),balance:Number(data.balance||0),status:"finished",replayed:data.replayed===true};
+}
+async function bjDealerPlay(st:any){
+  while(bjTotal(st.dealer)<17&&st.deck.length)st.dealer.push(st.deck.pop());
+  const p=bjTotal(st.player),d=bjTotal(st.dealer);
+  if(p>21)return "loss";
+  if(d>21||p>d)return "win";
+  if(p<d)return "loss";
+  return "push";
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "მხოლოდ POST მოთხოვნაა დაშვებული." }, 405);
@@ -812,6 +859,60 @@ Deno.serve(async (req: Request) => {
         balance: settled.balance,
         replayed: settled.replayed,
       });
+    }
+
+
+    if (action === "blackjack_start") {
+      const stake=Number(body?.stake),roundId=body?.roundId;
+      if(!Number.isSafeInteger(stake)||stake<2||stake>500||stake%2!==0||
+         typeof roundId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(roundId)){
+        return json({error:"ფსონი უნდა იყოს ლუწი რიცხვი 2-დან 500 AUC-მდე."},400);
+      }
+      const deck=bjDeck(),st={deck,player:[deck.pop()!,deck.pop()!],dealer:[deck.pop()!,deck.pop()!],outcome:null};
+      const {data:started,error}=await admin.rpc("aureon_blackjack_commit",{
+        p_user_id:userId,p_round_id:roundId,p_expected_state:null,p_new_state:st,
+        p_stake_delta:stake,p_payout:0,p_status:"active",p_event:"bet"
+      });
+      if(error||!started){
+        const msg=error?.message||"ფსონი ვერ დარეგისტრირდა.";
+        return json({error:msg.toLowerCase().includes("insufficient")?"არასაკმარისი withdrawable AUC ბალანსია.": "ფსონის რეგისტრაცია ვერ მოხერხდა."},409);
+      }
+      if(bjNatural(st.player)||bjNatural(st.dealer)){
+        const old=started.state;
+        let payout=0,outcome="loss";
+        if(bjNatural(st.player)&&bjNatural(st.dealer)){payout=stake;outcome="push";}
+        else if(bjNatural(st.player)){payout=stake*2.5;outcome="blackjack";}
+        const settled=await bjFinish(userId,roundId,old,st,0,payout,outcome);
+        return json({...settled,stake,balance:settled.balance});
+      }
+      return json({ok:true,roundId,state:bjPublic(st,false),stake,balance:Number(started.balance||0),status:"active"});
+    }
+
+    if (action === "blackjack_action") {
+      const roundId=body?.roundId,move=body?.move;
+      if(typeof roundId!=="string"||!["hit","stand","double"].includes(move))return json({error:"მოქმედება არასწორია."},400);
+      const {data:round,error:roundError}=await admin.from("aureon_blackjack_rounds").select("state,stake,status,payout").eq("round_id",roundId).eq("user_id",userId).maybeSingle();
+      if(roundError||!round)return json({error:"აქტიური Blackjack ხელი ვერ მოიძებნა."},404);
+      if(round.status!=="active")return json({ok:true,roundId,state:bjPublic(round.state,true),stake:Number(round.stake),payout:Number(round.payout),status:"finished",replayed:true});
+      const old=round.state,st=structuredClone(old);
+      let extra=0;
+      if(move==="hit"){
+        if(!st.deck.length)return json({error:"ბარათების დასტა ამოიწურა."},409);
+        st.player.push(st.deck.pop());
+        if(bjTotal(st.player)>21)return json(await bjFinish(userId,roundId,old,st,0,0,"loss"));
+        return await bjSaveActive(userId,roundId,old,st,0,Number(round.stake));
+      }
+      if(move==="double"){
+        if(st.player.length!==2)return json({error:"Double Down შესაძლებელია მხოლოდ პირველ ორ ბარათზე."},409);
+        extra=Number(round.stake);
+      }
+      if(move==="double"){
+        if(!st.deck.length)return json({error:"ბარათების დასტა ამოიწურა."},409);
+        st.player.push(st.deck.pop());
+      }
+      const outcome=await bjDealerPlay(st),totalStake=Number(round.stake)+extra;
+      const payout=outcome==="win"?totalStake*2:outcome==="push"?totalStake:0;
+      return json(await bjFinish(userId,roundId,old,st,extra,payout,outcome));
     }
 
     if (action === "get_treasure_options") {
