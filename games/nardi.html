@@ -46,8 +46,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .board.offok{border-color:#3fbf6a}
 .game-head{height:36px;min-height:36px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:31;padding:0 2px}
 .game-brand{font-size:13px;font-weight:900;letter-spacing:2px;color:#f1cf83}
-.burger{width:36px;height:34px;border:1.5px solid #c69b52;border-radius:9px;background:#1c130e;color:#f4d38b;font-size:21px;line-height:1;cursor:pointer;display:grid;place-items:center;touch-action:manipulation}
-.menu-panel{position:fixed;z-index:50;right:max(10px,calc((100vw - 520px)/2 + 10px));top:calc(env(safe-area-inset-top,0px) + 48px);width:min(230px,72vw);padding:10px;border:1px solid #c69b52;border-radius:12px;background:linear-gradient(145deg,#302014,#100b08);box-shadow:0 10px 30px #000c;display:none}
+.burger{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:max(8px,env(safe-area-inset-right,0px));z-index:60;width:40px;height:38px;border:1.5px solid #c69b52;border-radius:9px;background:#1c130e;color:#f4d38b;font-size:21px;line-height:1;cursor:pointer;display:grid;place-items:center;touch-action:manipulation}
+.menu-panel{position:fixed;z-index:59;right:max(8px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 54px);width:min(230px,72vw);padding:10px;border:1px solid #c69b52;border-radius:12px;background:linear-gradient(145deg,#302014,#100b08);box-shadow:0 10px 30px #000c;display:none}
 .menu-panel.open{display:flex;flex-direction:column;gap:7px}
 .menu-panel a,.menu-panel button{display:block;text-align:left;padding:10px;border:1px solid #9d772c66;border-radius:8px;background:#ffffff0a;color:#ffedb1;text-decoration:none;font:600 12px system-ui,sans-serif;cursor:pointer}
 .menu-panel .menu-status{font:11px system-ui,sans-serif;color:#bfe9ce;padding:5px 7px;overflow-wrap:anywhere}
