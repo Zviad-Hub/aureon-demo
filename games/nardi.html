@@ -139,7 +139,7 @@ function render(){
  let h='';
  order.forEach(([n,pos])=>{
   const v=pts[n-1],p=v>0?P:C;
-  const col=pos==='top'?(n<=18?n-12:n-11):(n>=7?13-n:19-n);
+  const col=pos==='top'?(n<=18?n-12:n-11):(n>=7?13-n:14-n);
   const can=src.includes(n);
   h+='<div class="pt '+(n%2?'a':'b')+' '+pos+(tg.some(x=>x.to===n)?' tgt':'')+(selected===n?' sel':'')+'" style="grid-column:'+col+'" data-n="'+n+'"><div class="tri"></div>'+(v?checkerHTML(p,Math.abs(v),can):'')+'</div>';
  });
@@ -230,6 +230,7 @@ $('roll').addEventListener('click',roll);
 $('start').addEventListener('click',start);
 $('new').addEventListener('click',()=>{if(over||!started)start();});
 $('dbl').addEventListener('click',()=>msg('ფსონების სისტემა ჯერ არ არის ჩართული.'));
+$('bal').parentElement.addEventListener('click',()=>{if(busy||selected===null||turn!==P||!dice.length)return;const m=legalFrom(selected).find(x=>x.to===0);if(m)sendMove(m);});
 $('bm').addEventListener('click',()=>{});
 $('bp').addEventListener('click',()=>{});
 initBoard();
