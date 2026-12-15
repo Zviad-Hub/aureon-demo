@@ -877,7 +877,9 @@ Deno.serve(async (req: Request) => {
       const {data:account,error:accountError}=await admin.from("demo_credit_accounts")
         .select("balance,withdrawable_balance").eq("user_id",userId).maybeSingle();
       if(accountError||!account)return json({error:"AUREON ბალანსი ვერ ჩაიტვირთა."},500);
-      return json({ok:true,balance:Number(account.withdrawable_balance||0),totalBalance:Number(account.balance||0)});
+      const freeSpinBalance=Number(account.free_spin_balance||0);
+      const withdrawableBalance=Number(account.withdrawable_balance||0);
+      return json({ok:true,balance:freeSpinBalance+withdrawableBalance,playableBalance:freeSpinBalance+withdrawableBalance,freeSpinBalance,withdrawableBalance,totalBalance:Number(account.balance||0)});
     }
 
     if (action === "blackjack_start") {
