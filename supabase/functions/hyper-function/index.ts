@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { ethers } from "npm:ethers@6";
+import { evaluateServerGrid } from "./game_math.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -40,9 +41,6 @@ async function rpc(method: string, params: unknown[]) {
 }
 
 const GAME_SYMBOLS = ["diamond", "orb", "moon", "key", "coin", "star", "joker"] as const;
-const GAME_PAYOUTS: Record<string, number> = {
-  diamond: 5.2, orb: 3.9, moon: 3.25, key: 2.6, coin: 1.95, star: 1.3,
-};
 
 function secureRandomIndex(max: number): number {
   const values = new Uint32Array(1);
@@ -60,39 +58,6 @@ function createServerGrid(): string[][] {
         : GAME_SYMBOLS[secureRandomIndex(6)]
     )
   );
-}
-
-function evaluateServerGrid(grid: string[][], stake: number, selectedLines: number[]) {
-  const lineStake = stake / selectedLines.length;
-  let win = 0;
-  const marked: string[] = [];
-  const winningRows: number[] = [];
-  let jokerHit = false;
-
-  for (const row of selectedLines) {
-    let best: { begin: number; end: number; value: number; hasJoker: boolean } | null = null;
-    for (const target of Object.keys(GAME_PAYOUTS)) {
-      let c = 0;
-      while (c < 5) {
-        if (grid[row][c] !== target && grid[row][c] !== "joker") { c++; continue; }
-        const begin = c;
-        while (c < 5 && (grid[row][c] === target || grid[row][c] === "joker")) c++;
-        const run = c - begin;
-        if (run >= 3) {
-          const hasJoker = grid[row].slice(begin, c).includes("joker");
-          const value = GAME_PAYOUTS[target] * (run - 2) * (hasJoker ? 2 : 1);
-          if (!best || value > best.value) best = { begin, end: c, value, hasJoker };
-        }
-      }
-    }
-    if (best) {
-      win += lineStake * best.value;
-      winningRows.push(row);
-      if (best.hasJoker) jokerHit = true;
-      for (let k = best.begin; k < best.end; k++) marked.push(row + ":" + k);
-    }
-  }
-  return { winAmount: Math.floor(win), marked, winningRows, jokerHit };
 }
 
 function json(body: unknown, status = 200) {
@@ -509,8 +474,13 @@ Deno.serve(async (req: Request) => {
         ? body.requestType
         : "balance";
       const credits = Number(body?.credits);
+      const idempotencyKey = body?.idempotencyKey;
       if (!Number.isSafeInteger(credits) || credits < 1) {
         return json({ error: "შეიყვანე მინიმუმ 1 AUC." }, 400);
+      }
+      if (typeof idempotencyKey !== "string" ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) {
+        return json({ error: "მოთხოვნის უნიკალური იდენტიფიკატორი არასწორია. განაახლე გვერდი და სცადე თავიდან." }, 400);
       }
       const { data: walletLink, error: walletError } = await admin.from("user_wallet_links")
         .select("wallet_address").eq("user_id", userId).maybeSingle();
@@ -524,6 +494,7 @@ Deno.serve(async (req: Request) => {
         p_user_id: userId,
         p_request_type: requestType,
         p_credits: credits,
+        p_idempotency_key: idempotencyKey,
       });
       if (requestError) {
         console.error("withdrawal request:", requestError);
