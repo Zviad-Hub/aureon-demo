@@ -1,12 +1,12 @@
 # AUREON Player Protection Reserve — Liability Accounting and Solvency
 
-Status: **DESIGN SPECIFICATION ONLY — NO CLAIM, LIABILITY-MINTING OR PAYOUT FUNCTION IS ENABLED**
+Status: **PARTIALLY IMPLEMENTED — BASIC VAULT-FUNDED CLAIM LEDGER AND PLAYER CLAIM EXIST; FULL PRODUCTION LIABILITY SYSTEM IS NOT ENABLED**
 
 ## 1. Purpose and boundary
 
 The Player Protection Reserve exists to back finalized, withdrawable AUC obligations to players. Its raw ERC-20 balance is not free liquidity. A liability is created only from an authoritative, finalized source event under a versioned accounting policy; a browser balance, DEMO_AUC record, admin note or client-supplied amount is never sufficient.
 
-This specification defines the accounting model needed before any claim function or outgoing reallocation path can be implemented. It does not enable real-AUC game settlement, deposits, claims, signer use or deployment.
+This specification defines the complete target accounting model. The current contract implements a narrower per-claim funded amount, aggregate `totalUnpaidLiability`, exact reserve-backing checks, and a one-time claim to the wallet frozen in the claim. It does not yet implement per-player aggregate liability, claim reservation/authorization signer, deposits, production backend reconciliation, or outgoing reallocation.
 
 ## 2. One canonical accounting convention
 
@@ -166,8 +166,9 @@ Before implementation: settle these policy inputs, design the atomic Game Treasu
 
 ## 11. Current implementation status
 
-- `AureonPlayerProtectionReserve.sol` remains a locked-balance shell inherited from `AureonSegmentBase`.
-- No liability counters, claim reservation, signer, claim authorization, payout or outbound reallocation function exists.
+- `AureonPlayerProtectionReserve.sol` is no longer a locked-balance-only shell: it records Vault-only claims, tracks `totalFunded`, `totalClaimed` and `totalUnpaidLiability`, verifies token backing, and pays the exact amount once to the frozen wallet through `claim(claimId)`.
+- `AureonTreasuryVault.fundPlayerSettlement` atomically forwards the frozen finalized payable from Game Treasury, records the funded claim and marks the Controller settlement funded.
+- The current claim is a direct player-wallet transaction; no claim signer or relayer is implemented. The agreed 1% withdrawal fee is not applied by this contract.
+- The target per-player aggregate liability model, deposit-backed liability flow, reallocation accounting and full production backend reconciliation remain unimplemented.
 - Existing Supabase balances and withdrawals remain DEMO_AUC and are not real AUC liabilities.
-- No AUC game wager, settlement or player withdrawal is enabled.
-- No contract has been deployed to Sepolia or Mainnet.
+- The current game controller explicitly remains a foundation boundary, not production wagering infrastructure. No contract has been deployed to Sepolia or Mainnet.
