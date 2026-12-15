@@ -9,11 +9,11 @@
 :root{--w:#f6e7c6;--b:#2b1d14;--gold:#ffd24a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{font-family:'Segoe UI',system-ui,sans-serif;background:#1a1410;color:#f3e9d8;display:flex;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:manipulation;overflow:hidden}
-.app{width:100%;max-width:520px;height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:6px 8px;display:flex;flex-direction:column;gap:6px}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#1a1410;color:#f3e9d8;display:flex;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:manipulation;overflow-x:hidden;overflow-y:auto;min-height:100dvh}
+.app{width:100%;max-width:570px;min-height:100dvh;height:auto;padding:6px 8px calc(10px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px}
 h1{text-align:center;letter-spacing:4px;color:var(--gold);font-size:22px}
 .status{text-align:center;min-height:20px;line-height:20px;font-weight:700;font-size:14px;flex:none}
-.board{display:grid;grid-template-columns:repeat(6,1fr) .8fr repeat(6,1fr);grid-template-rows:1fr 1fr;flex:1;min-height:0;background:#5a3a22;border:5px solid #3a2414;border-radius:10px;overflow:hidden}
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(24px,.8fr) repeat(6,minmax(0,1fr));grid-template-rows:1fr 1fr;flex:1 0 auto;min-height:clamp(300px,52dvh,620px);background:#5a3a22;border:5px solid #3a2414;border-radius:10px;overflow:hidden}
 .pt{position:relative;display:flex;align-items:center;cursor:pointer}
 .pt.top{flex-direction:column;justify-content:flex-start;grid-row:1}
 .pt.bot{flex-direction:column-reverse;justify-content:flex-start;grid-row:2}
@@ -42,6 +42,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .off.tgt{border-color:#3fbf6a;background:#3fbf6a33;cursor:pointer}
 .bet button{padding:0 10px;min-width:44px}.bet b{min-width:40px;text-align:center}.bet .off{font-size:14px;gap:4px}
 .board{order:1}#dlg{order:2;flex-wrap:wrap}#dlgm{flex-basis:100%}.ctl{order:3}.bet{order:4}.act{order:5}
+@media(max-width:420px){.app{padding-left:5px;padding-right:5px;gap:5px}.board{min-height:clamp(280px,48dvh,520px);border-width:4px}.ck{font-size:10px;border-width:1.5px}.row{gap:4px}button{padding:0 8px;font-size:13px}.dice{min-width:76px;gap:4px}.die{width:36px;height:36px}.bet button{min-width:38px;padding:0 7px}}
+@media(min-width:700px){.app{min-height:100dvh;max-width:570px}.board{min-height:clamp(420px,60dvh,680px)}}
 #roll{flex:1;font-size:16px}#dbl,#start{flex:1}#new{padding:0;width:44px}.act .off{flex:none;min-width:60px}
 .board.offok{border-color:#3fbf6a}
 .game-head{height:36px;min-height:36px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:31;padding:0 2px}
@@ -208,7 +210,7 @@ function render(){
  $('bp').disabled=started&&!over||busy||bet>=100;
  $('top').disabled=started&&!over||busy||balance<1;
  $('start').disabled=busy||started&&!over||balance<bet;
- $('new').disabled=busy||(!over&&!started);
+ $('new').disabled=busy||(started&&!over)||balance<bet;
  $('roll').disabled=busy||!started||over||turn!==P||dice.length>0||pendingBy!==null;
  $('cube').textContent='×'+cubeMultiplier+(cubeOwner?(cubeOwner===P?' · შენ':' · კომპ.'):'');
  $('dbl').textContent=cubeMultiplier===1?'დაუ ×2':'სე ×3';
@@ -222,6 +224,14 @@ function render(){
   $('se').style.display=pendingMultiplier===2&&cubeMultiplier===1?'':'none';
   $('se').disabled=busy;
  }
+}
+/* Re-check the game balance when Supabase finishes restoring this tab's login. */
+if(client){
+ client.auth.onAuthStateChange((event,session)=>{
+  if(session&&(event==='INITIAL_SESSION'||event==='SIGNED_IN'||event==='TOKEN_REFRESHED')){
+   queueMicrotask(()=>loadBalance());
+  }
+ });
 }
 async function loadBalance(){
  try{
