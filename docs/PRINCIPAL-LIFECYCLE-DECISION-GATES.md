@@ -22,7 +22,7 @@ Status: founder-approved losing-round 93/7 disposition is implemented in the pre
 
 The Controller round states (`OPEN`, `STAKE_CONFIRMED`, `RESULT_FINALIZED`, `LOSS_FINALIZED`, `CANCELLED`, `SETTLEMENT_FUNDED`, `DISPUTED`) describe game execution and payout funding.
 
-The principal states (`HELD`, `ALLOCATED`, `REFUNDABLE`, `REFUNDED`) describe ownership/liability treatment of the original stake.
+The principal states (`HELD`, `ALLOCATED`, `REFUNDABLE`, `REFUNDED`, `LOSS_ALLOCATED`) describe ownership/liability treatment of the original stake.
 
 Do not infer a principal transition from a round status:
 - `LOSS_FINALIZED` authorizes only the approved 93/7 loss allocation after the explicit Vault settlement call; it does not send the entire stake to the company.
@@ -31,7 +31,7 @@ Do not infer a principal transition from a round status:
 
 ## 3. Decisions required before implementing transitions
 
-Keep all principal in `HELD` until each relevant rule is approved and documented.
+Keep principal in `HELD` until its applicable disposition rule is approved and documented; the losing-round 93/7 route is the only disposition implemented in this version.
 
 1. **Ordinary losing round:** resolved for this version — 7% of the frozen gross stake to the fixed Company Treasury, 93% remainder to Game Treasury liquidity, with integer floor rounding and one-time atomic settlement.
 2. **Ordinary winning round:** does the original stake remain player-owned, become allocated, or follow a different rule? The win payable is currently tracked separately.
