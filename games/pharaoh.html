@@ -815,6 +815,34 @@
     }
   }
   const symbolHTML = s=>`<div class="symbol" data-id="${s.id}">${s.svg}</div>`;
+  let waitingAnimations=[];
+  function startWaitingReels(){
+    stopWaitingReels(false);
+    const sh=SYMBOL_HEIGHT();
+    reelElements.forEach(({reel,strip})=>{
+      const stream=Array.from({length:12},()=>randomSymbol());
+      strip.innerHTML=stream.map(symbolHTML).join('');
+      strip.style.transition='none';
+      strip.style.transform='translateY(0px)';
+      const animation=strip.animate(
+        [{transform:'translateY(0px)'},{transform:`translateY(-${sh*3}px)`}],
+        {duration:190,easing:'linear',iterations:Infinity}
+      );
+      waitingAnimations.push(animation);
+      reel.classList.add('spinning');
+    });
+  }
+  function stopWaitingReels(reset=true){
+    waitingAnimations.forEach(animation=>animation.cancel());
+    waitingAnimations=[];
+    reelElements.forEach(({reel,strip},i)=>{
+      reel.classList.remove('spinning');
+      if(reset){
+        const grid=generateGrid();
+        setReelStrip(i,[grid[i*CONFIG.rows],grid[i*CONFIG.rows+1],grid[i*CONFIG.rows+2]]);
+      }
+    });
+  }
   function setReelStrip(i,syms){
     const {strip}=reelElements[i];
     strip.innerHTML=syms.map(symbolHTML).join('');
@@ -975,18 +1003,19 @@
     isSpinning=true;spinBtn.disabled=true;spinBtn.classList.add('spinning');
     machineFrame.style.transform='rotateX(4deg) scale(1.01)';
     updateUI();
-    // Give instant visual feedback while the server authorizes and settles the spin.
-    reelElements.forEach(({reel})=>reel.classList.add('spinning'));
+    // Start continuous reel motion immediately; the server remains authoritative for every result.
+    startWaitingReels();
     let data;
     const roundId=crypto.randomUUID();
     try{
       data=await invokeAureon({action:'play_pharaoh_round',stake:bet,roundId,paylines:PAYLINES});
     }catch(error){
-      reelElements.forEach(({reel})=>reel.classList.remove('spinning'));
+      stopWaitingReels(true);
       machineFrame.style.transform='';isSpinning=false;spinBtn.classList.remove('spinning');
       autoplay=false;$('autoplay-btn').classList.remove('active');$('autoplay-btn').textContent='⚡ ავტო';
       updateUI();Sound.error();showToast(error.message);return;
     }
+    stopWaitingReels(false);
     const grid=data.grid.map(id=>SYMBOLS[id]);
     await spinReels(grid);
     machineFrame.style.transform='';
