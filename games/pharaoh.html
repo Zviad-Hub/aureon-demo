@@ -975,11 +975,14 @@
     isSpinning=true;spinBtn.disabled=true;spinBtn.classList.add('spinning');
     machineFrame.style.transform='rotateX(4deg) scale(1.01)';
     updateUI();
+    // Give instant visual feedback while the server authorizes and settles the spin.
+    reelElements.forEach(({reel})=>reel.classList.add('spinning'));
     let data;
     const roundId=crypto.randomUUID();
     try{
       data=await invokeAureon({action:'play_pharaoh_round',stake:bet,roundId,paylines:PAYLINES});
     }catch(error){
+      reelElements.forEach(({reel})=>reel.classList.remove('spinning'));
       machineFrame.style.transform='';isSpinning=false;spinBtn.classList.remove('spinning');
       autoplay=false;$('autoplay-btn').classList.remove('active');$('autoplay-btn').textContent='⚡ ავტო';
       updateUI();Sound.error();showToast(error.message);return;
