@@ -99,7 +99,7 @@ function loadProgress() {
     const value = JSON.parse(sessionStorage.getItem(PROGRESS_KEY) || "null");
     if (value && value.chainId === 11155111 && value.owner?.toLowerCase() === FOUNDER_ADDRESS.toLowerCase()) return value;
   } catch {}
-  return { chainId: 11155111, owner: FOUNDER_ADDRESS, contracts: {}, completed: [], hashes: [] };
+  return { chainId: 11155111, owner: FOUNDER_ADDRESS, contracts: {}, completed: [], hashes: [], pending: null };
 }
 function saveProgress() {
   sessionStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
@@ -121,6 +121,13 @@ function renderProgress() {
     : count + " of 15 transactions confirmed · " + Object.keys(progress.contracts).length + " of 6 contracts deployed";
   resetBtn.disabled = busy || (count === 0 && Object.keys(progress.contracts).length === 0);
   const next = getNextStep();
+  if (progress.pending) {
+    stepTitle.textContent = "Transaction pending confirmation";
+    stepDetail.textContent = "A transaction hash is already saved. The console will check its receipt before it allows another transaction.";
+    deployBtn.textContent = "Resume receipt check";
+    deployBtn.disabled = busy || !walletVerified;
+    return;
+  }
   if (!next) {
     stepTitle.textContent = "Deployment sequence complete";
     stepDetail.textContent = "All six contracts and nine wiring transactions have receipts. Do not configure segment budgets or release tokens.";
@@ -240,6 +247,21 @@ function configurationData(config) {
   const target = progress.contracts[targetKey];
   return selector + padAddress(target);
 }
+function formatEth(wei) {
+  const whole = wei / 10n ** 18n;
+  const fraction = (wei % 10n ** 18n).toString().padStart(18, "0").slice(0, 6).replace(/0+$/, "");
+  return fraction ? whole.toString() + "." + fraction : whole.toString();
+}
+function applyConfirmedStep(step, hash, receipt) {
+  if (receipt.status !== "0x1") throw new Error("Transaction reverted on Sepolia. Hash: " + hash);
+  if (step.type === "deploy") {
+    if (!receipt.contractAddress || !/^0x[a-fA-F0-9]{40}$/.test(receipt.contractAddress)) throw new Error("Deployment receipt has no contract address.");
+    progress.contracts[contractKey(step.name)] = receipt.contractAddress;
+  }
+  progress.completed.push({ title: step.title, hash, blockNumber: receipt.blockNumber, contractAddress: receipt.contractAddress || null });
+  progress.pending = null;
+  saveProgress();
+}
 async function waitForReceipt(hash) {
   for (let i = 0; i < 120; i++) {
     const receipt = await rpc("eth_getTransactionReceipt", [hash]);
@@ -257,6 +279,13 @@ async function runNextStep() {
   deployBtn.disabled = true;
   resetBtn.disabled = true;
   try {
+    if (progress.pending) {
+      setDeployStatus("Resuming pending transaction " + progress.pending.hash + " — checking its receipt before allowing another send.");
+      const receipt = await waitForReceipt(progress.pending.hash);
+      applyConfirmedStep(progress.pending.step, progress.pending.hash, receipt);
+      setDeployStatus("Pending transaction confirmed on Sepolia · " + progress.pending.hash, "success");
+      return;
+    }
     const accounts = await rpc("eth_accounts");
     const chainId = await rpc("eth_chainId");
     const from = Array.isArray(accounts) ? accounts[0] : "";
@@ -280,23 +309,22 @@ async function runNextStep() {
     if (to) tx.to = to;
     setDeployStatus("Estimating gas for " + step.title + "…");
     const estimate = BigInt(await rpc("eth_estimateGas", [tx]));
-    const gas = (estimate * 120n / 100n).toString(16);
-    tx.gas = "0x" + gas;
-    stepDetail.textContent = step.detail + " Estimated gas limit: " + estimate.toString() + ". OKX will show the final transaction for your approval.";
+    const gasLimit = estimate * 120n / 100n;
+    const gasPrice = BigInt(await rpc("eth_gasPrice"));
+    const estimatedFee = gasLimit * gasPrice;
+    const balance = BigInt(await rpc("eth_getBalance", [from, "latest"]));
+    if (balance < estimatedFee) throw new Error("Insufficient Sepolia ETH for the estimated gas limit. Current balance: " + formatEth(balance) + " ETH; estimated fee: " + formatEth(estimatedFee) + " ETH.");
+    tx.gas = "0x" + gasLimit.toString(16);
+    stepDetail.textContent = step.detail + " Estimated gas limit: " + gasLimit.toString() + "; estimated fee at current gas price: " + formatEth(estimatedFee) + " Sepolia ETH. Actual wallet fee can differ.";
     setDeployStatus("Waiting for your OKX approval. No transaction is sent until you confirm in the wallet.");
     const hash = await rpc("eth_sendTransaction", [tx]);
     if (typeof hash !== "string" || !/^0x[a-fA-F0-9]{64}$/.test(hash)) throw new Error("Wallet did not return a valid transaction hash.");
     progress.hashes.push(hash);
+    progress.pending = { hash, step };
     saveProgress();
     setDeployStatus("Transaction submitted: " + hash + ". Waiting for Sepolia confirmation…");
     const receipt = await waitForReceipt(hash);
-    if (receipt.status !== "0x1") throw new Error("Transaction reverted on Sepolia. Hash: " + hash);
-    if (step.type === "deploy") {
-      if (!receipt.contractAddress || !/^0x[a-fA-F0-9]{40}$/.test(receipt.contractAddress)) throw new Error("Deployment receipt has no contract address.");
-      progress.contracts[contractKey(step.name)] = receipt.contractAddress;
-    }
-    progress.completed.push({ title: step.title, hash, blockNumber: receipt.blockNumber, contractAddress: receipt.contractAddress || null });
-    saveProgress();
+    applyConfirmedStep(step, hash, receipt);
     setDeployStatus("Confirmed on Sepolia · " + hash, "success");
     renderProgress();
   } catch (error) {
