@@ -49,6 +49,12 @@ interface IAureonGamePayoutSource {
     function releaseFinalizedPayout(bytes32 roundId, uint256 exactAmount) external;
 }
 
+interface IAureonGameLossAllocator {
+    function settleLosingPrincipal(bytes32 roundId)
+        external
+        returns (uint256 stakeAmount, uint256 gameFundAmount, uint256 companyAmount);
+}
+
 interface IAureonProtectionClaimRecorder {
     function recordFundedClaim(
         bytes32 claimId,
@@ -137,6 +143,7 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
     error InvalidSettlementTerms();
     error SettlementNotConfigured();
     error UnexpectedSettlementTokenDelta();
+    error InvalidLossAllocation();
 
     event TokenConfigured(address indexed token);
     event SegmentBudgetsConfigured(uint256 game, uint256 playerProtection, uint256 jackpot, uint256 company);
@@ -159,6 +166,13 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
         address indexed playerWallet,
         uint256 amount,
         bytes32 rulesVersion
+    );
+    event LosingRoundAllocated(
+        bytes32 indexed roundId,
+        address indexed playerWallet,
+        uint256 stakeAmount,
+        uint256 gameFundAmount,
+        uint256 companyAmount
     );
 
     constructor(
@@ -388,6 +402,64 @@ contract AureonTreasuryVault is Ownable2Step, ReentrancyGuard {
 
         emit PlayerSettlementFunded(
             roundId, claimId, terms.playerWallet, terms.amount, terms.rulesVersion
+        );
+    }
+
+    /// @notice Finalizes the approved 93/7 allocation for a zero-payable losing round.
+    /// @dev Anyone may trigger it. The Game Treasury releases only 7% to this Vault;
+    ///      this Vault forwards the exact amount to the fixed Company Treasury. All steps revert together.
+    function allocateLosingRound(bytes32 roundId) external nonReentrant {
+        if (
+            !tokenConfigured || !segmentBudgetsConfigured ||
+            address(stakeController) == address(0) || roundId == bytes32(0)
+        ) revert InvalidLossAllocation();
+
+        (
+            bytes32 playerRef,
+            address playerWallet,
+            uint256 payableAmount,
+            bytes32 rulesVersion,
+            uint8 status
+        ) = stakeController.getSettlementTerms(roundId);
+        // Controller LOSS_FINALIZED is enum value 4.
+        if (
+            playerRef == bytes32(0) || playerWallet == address(0) ||
+            payableAmount != 0 || rulesVersion == bytes32(0) || status != 4
+        ) revert InvalidLossAllocation();
+
+        address game = segmentRecipient[Segment.GAME];
+        address company = segmentRecipient[Segment.COMPANY];
+        if (game.code.length == 0 || company.code.length == 0 || game == company) {
+            revert InvalidLossAllocation();
+        }
+
+        uint256 vaultBefore = token.balanceOf(address(this));
+        (uint256 stakeAmount, uint256 gameFundAmount, uint256 companyAmount) =
+            IAureonGameLossAllocator(game).settleLosingPrincipal(roundId);
+
+        if (
+            stakeAmount == 0 || gameFundAmount + companyAmount != stakeAmount ||
+            companyAmount != (stakeAmount * 700) / 10_000
+        ) revert InvalidLossAllocation();
+
+        uint256 vaultAfterIngress = token.balanceOf(address(this));
+        if (
+            vaultAfterIngress < vaultBefore ||
+            vaultAfterIngress - vaultBefore != companyAmount
+        ) revert UnexpectedSettlementTokenDelta();
+
+        uint256 companyBefore = token.balanceOf(company);
+        if (companyAmount != 0) token.safeTransfer(company, companyAmount);
+        uint256 vaultAfterForward = token.balanceOf(address(this));
+        uint256 companyAfter = token.balanceOf(company);
+        if (
+            vaultAfterForward != vaultBefore ||
+            companyAfter < companyBefore ||
+            companyAfter - companyBefore != companyAmount
+        ) revert UnexpectedSettlementTokenDelta();
+
+        emit LosingRoundAllocated(
+            roundId, playerWallet, stakeAmount, gameFundAmount, companyAmount
         );
     }
 
