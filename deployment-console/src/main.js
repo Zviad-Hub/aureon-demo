@@ -310,18 +310,15 @@ async function runNextStep() {
       data = configurationData(step.config);
     }
 
-    // OKX handles fee estimation on supported networks. For contract
-    // creation, omit "to"; value, gas and gasPrice are optional. Supplying
-    // locally estimated legacy fee fields can conflict with the wallet's
-    // EIP-1559 transaction builder and trigger its generic Parameter error.
-    const tx = { from, data, value: "0x0", chainId: "0xaa36a7" };
+    // Keep the transaction payload minimal for OKX. Contract creation
+    // omits "to"; configuration calls include it. The wallet estimates gas
+    // and constructs the final fee fields when the user approves.
+    const tx = { from, data };
     if (to) tx.to = to;
     setDeployStatus("Estimating gas for " + step.title + "…");
     const estimate = BigInt(await rpc("eth_estimateGas", [tx]));
-    const gasLimit = estimate * 120n / 100n;
-    tx.gas = "0x" + gasLimit.toString(16);
     const gasPrice = BigInt(await rpc("eth_gasPrice"));
-    const estimatedFee = gasLimit * gasPrice;
+    const estimatedFee = estimate * 120n / 100n * gasPrice;
     const balance = BigInt(await rpc("eth_getBalance", [from, "latest"]));
     if (balance < estimatedFee) throw new Error("Insufficient Sepolia ETH for the estimated gas limit. Current balance: " + formatEth(balance) + " ETH; estimated fee: " + formatEth(estimatedFee) + " ETH.");
     stepDetail.textContent = step.detail + " Estimated gas limit: " + gasLimit.toString() + "; estimated fee at current gas price: " + formatEth(estimatedFee) + " Sepolia ETH. Actual wallet fee can differ.";
