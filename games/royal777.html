@@ -25,6 +25,8 @@ background:radial-gradient(circle,#fffbe0 0 2px,#ffcf3a 2.6px 3.6px,transparent 
 .reel{width:var(--c);height:calc(var(--c)*3);overflow:hidden;position:relative;background:linear-gradient(#e6dcc2,#fffdf4 22%,#fffdf4 78%,#e6dcc2);box-shadow:inset -2px 0 #0003,inset 2px 0 #fff8}
 .reel::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0008,transparent 20%,transparent 80%,#0008)}
 .strip{will-change:transform}
+.reel.spinning .strip{animation:reel-scroll .16s linear infinite;filter:blur(2px)}
+@keyframes reel-scroll{to{transform:translateY(-50%)}}
 .reel.blur .strip{filter:blur(2.5px)}
 .cell{height:var(--c);display:grid;place-items:center;font-size:calc(var(--c)*.58);line-height:1;filter:drop-shadow(0 3px 3px #0006)}
 .cell.seven{font-family:Cinzel,serif;font-weight:900;font-size:calc(var(--c)*.78);background:linear-gradient(#ff8a80,#d3121f 55%,#7a0a10);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:calc(var(--c)*.03) #5a0710;filter:drop-shadow(0 2px 0 #f5c542) drop-shadow(0 4px 4px #0007)}
@@ -125,8 +127,22 @@ function snd(k){
 const cell=i=>`<div class="cell${i===6?' seven':''}">${i===6?'7':S[i].k}</div>`;
 const reelsEl=$('reels'),strips=[],reelEls=[];let grid=[];
 for(let i=0;i<5;i++){const r=document.createElement('div'),st=document.createElement('div');r.className='reel';st.className='strip';r.appendChild(st);reelsEl.appendChild(r);strips.push(st);reelEls.push(r);grid.push([pick(),pick(),pick()]);st.innerHTML=grid[i].map(cell).join('')}
+function startSpinVisual(){
+  for(let i=0;i<5;i++){
+    strips[i].innerHTML=[...grid[i],...grid[i]].map(cell).join('');
+    strips[i].style.transition='none';strips[i].style.transform='translateY(0)';
+    reelEls[i].classList.add('spinning');
+  }
+}
+function stopSpinVisual(){
+  for(let i=0;i<5;i++){
+    reelEls[i].classList.remove('spinning');
+    strips[i].style.animation='none';strips[i].style.transform='translateY(0)';
+    strips[i].innerHTML=grid[i].map(cell).join('');
+  }
+}
 function roll(i,fin){return new Promise(res=>{
-  const st=strips[i],n=16+i*6,d=1+i*.3,dl=i*130,cells=[...grid[i]];
+  const st=strips[i],n=16+i*6,d=.72+i*.13,dl=i*95,cells=[...grid[i]];
   for(let k=0;k<n-6;k++)cells.push(pick());
   cells.push(...fin);
   st.style.transition='none';st.innerHTML=cells.map(cell).join('');st.style.transform='translateY(0)';void st.offsetHeight;
@@ -197,7 +213,7 @@ async function spin(){
   if(busy)return;
   if(!authReady||!currentUser){msg('ჯერ შედი AUREON ანგარიშში.');return;}
   const free=fs>0,b=free?lastBet:BETS[bi];
-  clearInterval(timer);clearHit();drawLine();busy=true;$('win').textContent='0';msg('');ui();snd('spin');
+  clearInterval(timer);clearHit();drawLine();busy=true;$('win').textContent='0';msg('ტრიალებს…');ui();snd('spin');startSpinVisual();
   let result;
   try{
     const {data,error}=await aureon.functions.invoke('hyper-function',{body:{action:'play_royal777_round',stake:b,useFreeSpin:free,roundId:crypto.randomUUID()}});
@@ -206,9 +222,10 @@ async function spin(){
   }catch(error){
     let detail=error?.message||'AUREON სერვერთან კავშირი ვერ შედგა.';
     try{if(error?.context&&typeof error.context.json==='function'){const body=await error.context.json();if(body?.error)detail=body.error;}}catch(_){}
-    busy=false;auto=false;ui();msg(detail);return;
+    stopSpinVisual();busy=false;auto=false;ui();msg(detail);return;
   }
   const fin=result.grid;
+  stopSpinVisual();
   await Promise.all(fin.map((x,i)=>roll(i,x)));
   grid=fin;
   const wins=result.wins||[],tot=Number(result.winAmount||0),sc=Number(result.scatterCount||0);
