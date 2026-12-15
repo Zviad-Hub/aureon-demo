@@ -61,7 +61,7 @@ The following founder-discussed economics must remain configuration-free until a
 - 7% of incoming player activity;
 - 7% of winnings;
 - 93% player distribution;
-- a possible 1% jackpot contribution carved from the company share;
+- a 1% jackpot contribution carved from the company share; the current contract branch now routes 1% of the company allocation from finalized losing rounds to Jackpot Treasury, but incoming-fund and winnings allocation paths remain unimplemented;
 - a separate 1% withdrawal fee.
 
 The implementation specification must define the exact base for every percentage, including whether “incoming” means deposits, accepted stakes or settled stakes, and whether “winnings” means gross awards or net profit. It must define calculation order, interaction with the 93% player allocation, jackpot carve-out, void/refund treatment, bonuses, promotional credits, failed deposits, rounding, dust and corrections.
@@ -157,7 +157,7 @@ Unit, integration, invariant and fuzz tests must prove:
 
 Before implementation, formally approve:
 1. the precise 7% incoming and 7% winnings calculation bases and order;
-2. the 93% player distribution interaction and exact jackpot carve-out, if any;
+2. the precise event bases and calculation order for applying the confirmed 93% player pool and 1% of the company share across deposits/incoming funds, accepted/settled stakes and winnings; the losing-round contract path is only a partial implementation;
 3. the separate 1% withdrawal-fee basis and accounting destination;
 4. the 24-hour epoch anchor, late-event and correction policy;
 5. company operating buffer methodology and target;
