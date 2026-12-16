@@ -1680,8 +1680,8 @@ let selectedLines=[0,1,2];
   // Never restore legacy 25/40/60 chest prizes from old cloud saves.
   chestPrizes=portalOpen?shuffleChestPrizes():makeChestPrizeValues(Number($('bet').value));
   if(v.language==='ka'||v.language==='en'||v.language==='ru'){
-   language=v.language;document.documentElement.lang=language;
-   $('langBtn').textContent=language==='ka'?'EN':'ქარ';
+   language=window.AureonI18n?.get()||v.language;document.documentElement.lang=language;
+   $('langBtn').textContent=language==='ka'?'EN / RU':language==='en'?'РУ / ქარ':'ქარ / EN';
    document.querySelectorAll('[data-i]').forEach(el=>{
     const key=el.dataset.i;
     if((translations[language]||translations.ka)[key])el.textContent=(translations[language]||translations.ka)[key];
