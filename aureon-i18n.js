@@ -196,10 +196,12 @@
   function get(){try{const v=localStorage.getItem(KEY);return supported.includes(v)?v:'ka';}catch(_){return 'ka';}}
   function set(lang){const v=supported.includes(lang)?lang:'ka';try{localStorage.setItem(KEY,v);}catch(_){}document.documentElement.lang=v;apply();window.dispatchEvent(new CustomEvent('aureon:languagechange',{detail:v}));return v;}
   function cycle(){return set(supported[(supported.indexOf(get())+1)%supported.length]);}
+  const reverseWords=new Map();Object.entries(words).forEach(([ka,pair])=>{reverseWords.set(ka,ka);pair.forEach(v=>reverseWords.set(v,ka));});
+  const reverseAttrs=new Map();Object.entries(attrMap).forEach(([ka,pair])=>{reverseAttrs.set(ka,ka);pair.forEach(v=>reverseAttrs.set(v,ka));});
   function translateTextNode(node,lang){
     const raw=node.nodeValue,trim=raw.trim();if(!trim)return;
-    const pair=words[trim];if(!pair)return;
-    const translated=lang==='ka'?trim:pair[lang==='ru'?1:0];
+    const source=reverseWords.get(trim);if(!source)return;
+    const pair=words[source];const translated=lang==='ka'?source:pair[lang==='ru'?1:0];
     if(translated!==trim)node.nodeValue=raw.replace(trim,translated);
   }
   function apply(root=document){
@@ -209,7 +211,7 @@
     });
     const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);nodes.forEach(n=>translateTextNode(n,lang));
     root.querySelectorAll?.('[placeholder],[aria-label],[title]').forEach(el=>{
-      for(const a of ['placeholder','aria-label','title']){const v=el.getAttribute(a);if(v&&attrMap[v])el.setAttribute(a,lang==='ka'?v:attrMap[v][lang==='ru'?1:0]);}
+      for(const a of ['placeholder','aria-label','title']){const v=el.getAttribute(a);if(v&&reverseAttrs.has(v)){const source=reverseAttrs.get(v),pair=attrMap[source];el.setAttribute(a,lang==='ka'?source:pair[lang==='ru'?1:0]);}}
     });
     const selector=document.getElementById('aureonGlobalLanguage');
     if(selector&&selector.value!==lang)selector.value=lang;
