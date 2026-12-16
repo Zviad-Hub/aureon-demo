@@ -892,7 +892,7 @@ const VALID_BETS=['5','10','20','25','50','100','250','500','1000'];
 const readSavedBet=()=>{try{const v=localStorage.getItem(BET_PREFERENCE_KEY);return VALID_BETS.includes(String(v))?String(v):null;}catch(e){return null;}};
 const saveSelectedBet=()=>{try{if(VALID_BETS.includes(String($('bet').value)))localStorage.setItem(BET_PREFERENCE_KEY,String($('bet').value));}catch(e){}};
 // Initialize shared UI language before any wallet/auth callbacks can reference it.
-let language='ka';
+let language=window.AureonI18n?.get()||'ka';
 if(readSavedBet())$('bet').value=readSavedBet();
 
 const cfg=window.AUREON_SUPABASE_CONFIG||{};
@@ -1476,6 +1476,7 @@ function applyAureonLanguage(){
  if(result&&!en&&result.textContent.includes('Choose your stake'))result.textContent='აირჩიე ფსონი და დააჭირე „დატრიალებას“';
 
  $('langBtn').textContent=en?'ქარ':'EN';document.documentElement.lang=language;
+ window.AureonI18n?.apply();
 }
 
 
@@ -1678,12 +1679,12 @@ let selectedLines=[0,1,2];
   const preferredBet=readSavedBet()||String(v.bet||'');if(VALID_BETS.includes(preferredBet))$('bet').value=preferredBet;saveSelectedBet();
   // Never restore legacy 25/40/60 chest prizes from old cloud saves.
   chestPrizes=portalOpen?shuffleChestPrizes():makeChestPrizeValues(Number($('bet').value));
-  if(v.language==='ka'||v.language==='en'){
+  if(v.language==='ka'||v.language==='en'||v.language==='ru'){
    language=v.language;document.documentElement.lang=language;
    $('langBtn').textContent=language==='ka'?'EN':'ქარ';
    document.querySelectorAll('[data-i]').forEach(el=>{
     const key=el.dataset.i;
-    if(translations[language][key])el.textContent=translations[language][key];
+    if((translations[language]||translations.ka)[key])el.textContent=(translations[language]||translations.ka)[key];
    });
   }
  }
@@ -1698,7 +1699,7 @@ let selectedLines=[0,1,2];
   $('result').textContent='ბალანსის ბრაუზერიდან განულება გამორთულია — სერვერული კრედიტები დაცულია.';
  }
 
- function resetSessionState(){balance=500;spins=0;totalWin=0;discoveries=0;portalProgress=0;consecutiveMisses=0;world=0;unlocked=0;portalOpen=false;freeTutorialSpin=false;freeBonusSpins=0;selectedLines=[0,1,2];$('bet').value=readSavedBet()||'10';saveSelectedBet();chestPrizes=makeChestPrizeValues(Number($('bet').value));language='ka';document.documentElement.lang='ka';$('langBtn').textContent='EN';document.querySelectorAll('.line-choice').forEach(b=>{b.classList.add('active');b.setAttribute('aria-pressed','true')});$('portalChoice').classList.remove('show');$('bonusBanner').classList.remove('show');closeWinCelebration();renderGrid(randomGrid());update();}
+ function resetSessionState(){balance=500;spins=0;totalWin=0;discoveries=0;portalProgress=0;consecutiveMisses=0;world=0;unlocked=0;portalOpen=false;freeTutorialSpin=false;freeBonusSpins=0;selectedLines=[0,1,2];$('bet').value=readSavedBet()||'10';saveSelectedBet();chestPrizes=makeChestPrizeValues(Number($('bet').value));language=window.AureonI18n?.get()||'ka';document.documentElement.lang=language;$('langBtn').textContent=language==='ka'?'EN / RU':language==='en'?'РУ / ქარ':'ქარ / EN';document.querySelectorAll('.line-choice').forEach(b=>{b.classList.add('active');b.setAttribute('aria-pressed','true')});$('portalChoice').classList.remove('show');$('bonusBanner').classList.remove('show');closeWinCelebration();renderGrid(randomGrid());update();}
 function evaluate(grid,stake){const lineStake=stake/selectedLines.length;let win=0,marked=[],winningRows=[],jokerHit=false;for(const r of selectedLines){let best=null;for(const target of Object.keys(payouts).filter(x=>x!=='joker')){let c=0;while(c<5){if(grid[r][c]!==target&&grid[r][c]!=='joker'){c++;continue}let begin=c;while(c<5&&(grid[r][c]===target||grid[r][c]==='joker'))c++;const run=c-begin;if(run>=3){const hasJoker=grid[r].slice(begin,c).includes('joker');const value=payouts[target]*(run-2)*(hasJoker?2:1);if(!best||value>best.value)best={begin,end:c,value,hasJoker}}}}if(best){win+=lineStake*best.value;winningRows.push(r);if(best.hasJoker)jokerHit=true;for(let k=best.begin;k<best.end;k++)marked.push(r+':'+k)}}return {win,marked,winningRows,jokerHit}}
 function playTone(freq=440,duration=.12,type='sine',volume=.055){if(!soundOn||!audioCtx)return;const schedule=()=>{if(!soundOn||!audioCtx||audioCtx.state!=='running')return;try{const now=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,now);g.gain.setValueAtTime(volume,now);g.gain.exponentialRampToValueAtTime(.001,now+duration);o.connect(g);g.connect(audioCtx.destination);o.start(now);o.stop(now+duration)}catch(e){}};if(audioCtx.state!=='running'){audioCtx.resume().then(schedule).catch(()=>{});return}schedule()}
 function playSweep(from,to,duration=.5,volume=.045,type='sawtooth'){if(!soundOn||!audioCtx)return;const schedule=()=>{if(!soundOn||!audioCtx||audioCtx.state!=='running')return;try{const now=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(from,now);o.frequency.exponentialRampToValueAtTime(Math.max(25,to),now+duration);g.gain.setValueAtTime(.001,now);g.gain.linearRampToValueAtTime(volume,now+.06);g.gain.exponentialRampToValueAtTime(.001,now+duration);o.connect(g);g.connect(audioCtx.destination);o.start(now);o.stop(now+duration)}catch(e){}};if(audioCtx.state!=='running'){audioCtx.resume().then(schedule).catch(()=>{});return}schedule()}
@@ -1825,7 +1826,8 @@ async function chooseChest(i){
 }
 document.querySelectorAll('.line-choice').forEach(btn=>btn.addEventListener('click',()=>{if(busy)return;const row=Number(btn.dataset.line);if(selectedLines.includes(row)){if(selectedLines.length===1){$('result').textContent='მინიმუმ ერთი სათამაშო ზოლი უნდა იყოს ჩართული.';return}selectedLines=selectedLines.filter(x=>x!==row)}else{selectedLines.push(row);selectedLines.sort()}document.querySelectorAll('.line-choice').forEach(b=>{const on=selectedLines.includes(Number(b.dataset.line));b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});$('result').textContent='ჩართულია '+selectedLines.length+' სათამაშო ზოლი.';update()}));$('spinBtn').addEventListener('click',spin);$('bet').addEventListener('change',()=>{saveSelectedBet();chestPrizes=makeChestPrizeValues(Number($('bet').value));update();});$('soundBtn').addEventListener('click',async()=>{if(soundOn){soundOn=false;localStorage.setItem('aureon_sound_preference','off');$('soundBtn').textContent='♫ ხმა: გამორთ.';$('soundBtn').setAttribute('aria-pressed','false');return}try{const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)throw new Error('Web Audio unavailable');audioCtx=audioCtx||new AudioContextClass({latencyHint:'interactive'});await audioCtx.resume();if(audioCtx.state!=='running')throw new Error('Audio context did not resume');soundOn=true;localStorage.setItem('aureon_sound_preference','on');$('soundBtn').textContent='♫ ხმა: ჩართულია';$('soundBtn').setAttribute('aria-pressed','true');playTone(660,.24,'sine',.09);setTimeout(()=>playTone(880,.2,'triangle',.07),180)}catch(e){soundOn=false;$('soundBtn').textContent='♫ აუდიო მიუწვდომელია — ისევ სცადე';$('soundBtn').setAttribute('aria-pressed','false')}});$('closeBigWin').addEventListener('click',closeWinCelebration);$('bigWin').addEventListener('click',e=>{if(e.target===$('bigWin'))closeWinCelebration()});document.querySelectorAll('.world').forEach((b,i)=>b.addEventListener('click',()=>{if(i<=unlocked){world=i;update()}else{$('result').textContent=language==='ka'?'ეს სამყარო ჯერ ჩაკეტილია.':'This world is not unlocked yet.'}}));document.querySelectorAll('.portal-chest').forEach((b)=>b.addEventListener('click',()=>chooseChest(Number(b.dataset.chest))));
 $('guideBtn').addEventListener('click',()=>$('tutorial').showModal());$('startTutorial').addEventListener('click',()=>{if(!authReady||!currentUser){$('tutorial').close();$('loginDialog').showModal();return}$('tutorial').close();freeTutorialSpin=false;$('result').textContent='ინსტრუქცია დასრულებულია. დატრიალება ხორციელდება სერვერზე და მითითებული ფსონი ჩამოიჭრება.';update();});$('skipTutorial').addEventListener('click',()=>$('tutorial').close());
-$('langBtn').addEventListener('click',()=>{language=language==='ka'?'en':'ka';applyAureonLanguage();$('worldTitle').textContent=worlds[world].title;$('worldDesc').textContent=language==='en'?['Where every journey begins','A realm of energy · A different atmosphere','A world of treasure · A different atmosphere'][world]:worlds[world].desc;update()});
+$('langBtn').addEventListener('click',()=>{language=window.AureonI18n?.cycle()||'ka';applyAureonLanguage();$('worldTitle').textContent=worlds[world].title;$('worldDesc').textContent=language==='en'?['Where every journey begins','A realm of energy · A different atmosphere','A world of treasure · A different atmosphere'][world]:worlds[world].desc;update()});
+window.addEventListener('aureon:languagechange',event=>{language=event.detail||'ka';applyAureonLanguage();update();});
 
 
 const withdrawalAUC=$('withdrawalAUC');
@@ -1943,4 +1945,5 @@ loadGameState();renderGrid(randomGrid());update();if(portalOpen)$('portalChoice'
 })();
 </script>
 
+<script src="./aureon-i18n.js"></script>
 </body></html>
