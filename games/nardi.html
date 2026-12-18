@@ -322,26 +322,23 @@ async function runAI(){
  }catch(e){msg(e.message||'კომპიუტერის სვლა ვერ შესრულდა.');}
  finally{busy=false;render();}
 }
+function rollingDieHTML(){
+ return '<div class="die roll" aria-label="კამათელი იგორება"></div>';
+}
 async function roll(){
  if(busy||!started||over||turn!==P||dice.length||pendingBy!==null)return;
- busy=true;rolling=true;render();msg('კამათელი იგორება…');
- let n=0;
- const timer=setInterval(()=>{
-  $('dc').innerHTML=dieHTML(1+Math.floor(Math.random()*6))+dieHTML(1+Math.floor(Math.random()*6));
-  if(++n>=6){
-   clearInterval(timer);
-   (async()=>{
-    try{
-     const d=await api('nardi_roll',{sessionId});applyServer(d);
-     if(over)msg(d.state.winner===P?'🎉 გაიმარჯვე!':'კომპიუტერმა მოიგო.');
-     else if(turn===C){msg('სვლა არ გაქვს — კომპიუტერის ჯერია.');busy=false;await runAI();}
-     else if(!sources().length){msg('სვლა არ გაქვს.');}
-     else msg('შენი სვლაა — აირჩიე ქვა.');
-    }catch(e){rolling=false;msg(e.message||'კამათლის გაგორება ვერ მოხერხდა.');}
-    finally{busy=false;rolling=false;render();}
-   })();
-  }
- },100);
+ busy=true;rolling=true;render();
+ $('dc').innerHTML=rollingDieHTML()+rollingDieHTML();
+ $('diceLabel').textContent='კამათელი იგორება…';
+ msg('კამათელი იგორება…');
+ try{
+  const d=await api('nardi_roll',{sessionId});applyServer(d);
+  if(over)msg(d.state.winner===P?'🎉 გაიმარჯვე!':'კომპიუტერმა მოიგო.');
+  else if(turn===C){msg('სვლა არ გაქვს — კომპიუტერის ჯერია.');busy=false;await runAI();}
+  else if(!sources().length){msg('სვლა არ გაქვს.');}
+  else msg('შენი სვლაა — აირჩიე ქვა.');
+ }catch(e){msg(e.message||'კამათლის გაგორება ვერ მოხერხდა.');}
+ finally{busy=false;rolling=false;render();}
 }
 async function sendMove(m){
  if(busy)return;
