@@ -138,7 +138,7 @@ function applyServer(data){
  rolling=false;
  render();
 }
-function idx(p,d){return p===P?d-1:24-d;}
+function idx(p,d){return d-1;}
 function count(p,d){return pts[idx(p,d)]*p;}
 function allHome(p){
  if(bar[p])return false;
