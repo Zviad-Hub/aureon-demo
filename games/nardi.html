@@ -110,7 +110,7 @@ const client=(window.supabase&&cfg.url&&cfg.anonKey)
  : null;
 
 let pts=Array(24).fill(0),bar={1:0,'-1':0},off={1:0,'-1':0};
-let turn=P,dice=[],turnRoll=[],lastAiDice=[],started=false,over=false,busy=false,rolling=false;
+let turn=P,dice=[],turnRoll=[],lastAiDice=[],playerRollDisplay=[],started=false,over=false,busy=false,rolling=false;
 let sessionId=null,version=0,balance=0,bet=1,stake=0,payout=0;
 let cubeMultiplier=1,cubeOwner=0,pendingBy=null,pendingMultiplier=null;
 let selected=null,lastPoint=null,lastTap=0;
@@ -249,7 +249,7 @@ function render(){
   const move=selected!==null?moves.find(m=>m.from===selected):null;
   if(move||moves.length)sendMove(move||moves[0]);
  });
- const shownRoll=turnRoll.length?turnRoll:lastAiDice;
+ const shownRoll=playerRollDisplay.length?playerRollDisplay:(turnRoll.length?turnRoll:lastAiDice);
  const remaining=new Map();dice.forEach(v=>remaining.set(v,(remaining.get(v)||0)+1));
  $('dc').innerHTML=shownRoll.map(v=>{const n=remaining.get(v)||0;if(n>0){remaining.set(v,n-1);return dieHTML(v);}return dieHTML(v,true);}).join('');
  $('diceLabel').textContent=turnRoll.length?'შენი კამათელი':lastAiDice.length?'კომპიუტერის კამათელი':'';
@@ -301,6 +301,7 @@ async function start(){
  busy=true;render();msg('AUREON-ის ფსონი მოწმდება…');
  try{
   const d=await api('nardi_start',{stake:bet});
+  playerRollDisplay=[];
   applyServer(d);msg('თამაში დაიწყო — შენი სვლაა. გააგორე კამათელი.');
  }catch(e){msg(e.message||'თამაშის დაწყება ვერ მოხერხდა.');}
  finally{busy=false;render();}
@@ -332,7 +333,11 @@ async function roll(){
  $('diceLabel').textContent='კამათელი იგორება…';
  msg('კამათელი იგორება…');
  try{
-  const d=await api('nardi_roll',{sessionId});applyServer(d);
+  const d=await api('nardi_roll',{sessionId});
+  // Freeze the exact server roll for the whole player turn. Board selection/re-render
+  // must never replace the visible dice with another turn's values.
+  playerRollDisplay=[...(d.state?.turnRoll?.length?d.state.turnRoll:(d.state?.dice||[]))];
+  applyServer(d);
   if(over)msg(d.state.winner===P?'🎉 გაიმარჯვე!':'კომპიუტერმა მოიგო.');
   else if(turn===C){msg('სვლა არ გაქვს — კომპიუტერის ჯერია.');busy=false;await runAI();}
   else if(!sources().length){msg('სვლა არ გაქვს.');}
@@ -344,7 +349,9 @@ async function sendMove(m){
  if(busy)return;
  busy=true;render();msg('სვლა მოწმდება AUREON-ის სერვერზე…');
  try{
-  const d=await api('nardi_move',{sessionId,from:m.from,to:m.to,die:m.die});applyServer(d);
+  const d=await api('nardi_move',{sessionId,from:m.from,to:m.to,die:m.die});
+  if(d.state?.turn!==P)playerRollDisplay=[];
+  applyServer(d);
   if(over)msg(d.state.winner===P?'🎉 გაიმარჯვე! მოგება ჩაირიცხა AUREON-ის ანგარიშზე.':'კომპიუტერმა მოიგო.');
   else if(turn===C){busy=false;await runAI();}
   else msg('აირჩიე შემდეგი ქვა.');
