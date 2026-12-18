@@ -196,14 +196,22 @@ function localLegalMoves(s,p=P){
  if(max===1&&new Set(s.dice).size>1){const highest=Math.max(...moves.map(m=>m.die));allowed=allowed.filter(m=>m.die===highest);}
  return allowed;
 }
+// Cache legal moves for an unchanged board/dice state. render() runs often;
+// recomputing the recursive backgammon move tree on every redraw caused UI freezes.
+let legalCacheKey='',legalCacheMoves=[];
+function cachedLocalLegalMoves(s,p=P){
+ const key=localStateKey(s,p);
+ if(key!==legalCacheKey){legalCacheMoves=localLegalMoves(s,p);legalCacheKey=key;}
+ return legalCacheMoves;
+}
 function legalFrom(from){
  if(turn!==P||!dice.length)return [];
  const s={pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]};
- return localLegalMoves(s,P).filter(m=>m.from===from);
+ return cachedLocalLegalMoves(s,P).filter(m=>m.from===from);
 }
 function sources(){
  const s={pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]};
- return [...new Set(localLegalMoves(s,P).map(m=>m.from))];
+ return [...new Set(cachedLocalLegalMoves(s,P).map(m=>m.from))];
 }
 const PIPS={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
 function dieHTML(v,used=false){
@@ -220,7 +228,7 @@ function checkerHTML(p,n,can){
 }
 function render(){
  const bd=$('bd'),myTurn=started&&turn===P&&dice.length>0&&!over&&!busy;
- const currentMoves=myTurn?localLegalMoves({pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]},P):[];
+ const currentMoves=myTurn?cachedLocalLegalMoves({pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]},P):[];
  const src=[...new Set(currentMoves.map(m=>m.from))];
  const targets=myTurn&&selected!==null?currentMoves.filter(m=>m.from===selected):[];
  const order=[];
@@ -245,7 +253,7 @@ function render(){
   e.stopPropagation();
   if(!myTurn)return;
   const s={pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]};
-  const moves=localLegalMoves(s,P).filter(m=>m.to===0);
+  const moves=cachedLocalLegalMoves(s,P).filter(m=>m.to===0);
   const move=selected!==null?moves.find(m=>m.from===selected):null;
   if(move||moves.length)sendMove(move||moves[0]);
  });
