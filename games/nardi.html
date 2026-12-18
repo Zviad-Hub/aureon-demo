@@ -82,7 +82,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
     <button id="no">✖ უარი (წააგებ)</button>
   </div>
   <div class="row ctl">
-    <small id="diceLabel" class="off"></small>
+    <small id="diceLabel"></small>
     <div class="dice" id="dc"></div>
     <button id="roll" disabled>🎲 გააგორე</button>
   </div>
@@ -249,10 +249,10 @@ function render(){
   const move=selected!==null?moves.find(m=>m.from===selected):null;
   if(move||moves.length)sendMove(move||moves[0]);
  });
- const shownRoll=turn===P&&turnRoll.length?turnRoll:lastAiDice;
+ const shownRoll=turnRoll.length?turnRoll:lastAiDice;
  const remaining=new Map();dice.forEach(v=>remaining.set(v,(remaining.get(v)||0)+1));
  $('dc').innerHTML=shownRoll.map(v=>{const n=remaining.get(v)||0;if(n>0){remaining.set(v,n-1);return dieHTML(v);}return dieHTML(v,true);}).join('');
- $('diceLabel').textContent=turn===P&&turnRoll.length?'შენი კამათელი':lastAiDice.length?'კომპიუტერის კამათელი':'';
+ $('diceLabel').textContent=turnRoll.length?'შენი კამათელი':lastAiDice.length?'კომპიუტერის კამათელი':'';
  bd.classList.toggle('offok',targets.some(m=>m.to===0));
  $('bal').textContent=balance.toLocaleString('en-US');
  $('bv').textContent=String(bet);
@@ -310,7 +310,11 @@ async function runAI(){
  busy=true;render();msg(pendingBy===P?'კომპიუტერი პასუხობს…':'კომპიუტერი ფიქრობს…');
  try{
   await new Promise(r=>setTimeout(r,280));
-  const d=await api('nardi_ai',{sessionId});applyServer(d);
+  let d=await api('nardi_ai',{sessionId});applyServer(d);
+  if(d.state?.dice?.length){
+   await new Promise(r=>setTimeout(r,650));
+   d=await api('nardi_ai',{sessionId});applyServer(d);
+  }
   if(pendingBy===C)msg('კომპიუტერი გთავაზობს ფსონის გაზრდას.');
   else if(over)msg(d.state.winner===P?'🎉 გაიმარჯვე! მოგება ჩაირიცხა AUREON-ის ანგარიშზე.':'კომპიუტერმა მოიგო.');
   else if(turn===P)msg('შენი სვლაა — გააგორე კამათელი.');
