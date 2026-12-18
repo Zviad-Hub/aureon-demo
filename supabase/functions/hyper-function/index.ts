@@ -356,15 +356,15 @@ function nardiStartState():NardiState {
 }
 function nardiHome(s:NardiState,p:number):boolean {
  if(s.bar[String(p)]>0)return false;
- for(let d=1;d<=24;d++){const n=s.pts[(p===1?d-1:24-d)]*p;if((p===1&&d>6&&n>0)||(p===-1&&d<19&&n>0))return false;}
+ for(let d=1;d<=24;d++){const n=s.pts[(d-1)]*p;if((p===1&&d>6&&n>0)||(p===-1&&d<19&&n>0))return false;}
  return true;
 }
 function nardiFarthest(s:NardiState,p:number):number {
- let f=0;for(let d=1;d<=24;d++)if(s.pts[(p===1?d-1:24-d)]*p>0)f=p===1?Math.max(f,d):Math.max(f,25-d);return f;
+ let f=0;for(let d=1;d<=24;d++)if(s.pts[(d-1)]*p>0)f=p===1?Math.max(f,d):Math.max(f,25-d);return f;
 }
 function nardiDest(s:NardiState,p:number,from:number,die:number):number[] {
  const to=from===25?(p===1?25-die:die):(p===1?from-die:from+die);
- if(to>=1&&to<=24){const v=s.pts[(p===1?to-1:24-to)];return v*p>=-1?[to]:[];}
+ if(to>=1&&to<=24){const v=s.pts[(to-1)];return v*p>=-1?[to]:[];}
  if(!nardiHome(s,p))return [];
  const inHome=p===1?from>=1&&from<=6:from>=19&&from<=24;
  if(!inHome)return [];
@@ -372,7 +372,7 @@ function nardiDest(s:NardiState,p:number,from:number,die:number):number[] {
  return exact||(over&&from===nardiFarthest(s,p))?[0]:[];
 }
 function nardiMoves(s:NardiState,p:number):{from:number;to:number;die:number}[] {
- const sources=s.bar[String(p)]>0?[25]:Array.from({length:24},(_,i)=>i+1).filter(d=>s.pts[(p===1?d-1:24-d)]*p>0);
+ const sources=s.bar[String(p)]>0?[25]:Array.from({length:24},(_,i)=>i+1).filter(d=>s.pts[(d-1)]*p>0);
  const out:{from:number;to:number;die:number}[]=[];
  for(const from of sources)for(const die of [...new Set(s.dice)])for(const to of nardiDest(s,p,from,die))out.push({from,to,die});
  return out;
@@ -407,15 +407,15 @@ function nardiLegalMoves(s:NardiState,p:number):{from:number;to:number;die:numbe
  return allowed;
 }
 function nardiApply(s:NardiState,p:number,m:{from:number;to:number;die:number}):void {
- if(m.from===25)s.bar[String(p)]--;else s.pts[(p===1?m.from-1:24-m.from)]-=p;
- if(m.to===0)s.off[String(p)]++;else{const i=(p===1?m.to-1:24-m.to);if(s.pts[i]*p===-1){s.pts[i]=0;s.bar[String(-p)]++;}s.pts[i]+=p;}
+ if(m.from===25)s.bar[String(p)]--;else s.pts[(m.from-1)]-=p;
+ if(m.to===0)s.off[String(p)]++;else{const i=(m.to-1);if(s.pts[i]*p===-1){s.pts[i]=0;s.bar[String(-p)]++;}s.pts[i]+=p;}
  const ix=s.dice.indexOf(m.die);if(ix<0)throw new Error("კამათლის ეს მნიშვნელობა აღარ არის ხელმისაწვდომი.");s.dice.splice(ix,1);
  if(s.off[String(p)]===15){s.over=true;s.winner=p;}
 }
 function nardiPip(s:NardiState,p:number):number {
  let total=(s.bar[String(p)]||0)*25;
  for(let d=1;d<=24;d++){
-  const n=s.pts[(p===1?d-1:24-d)]*p;
+  const n=s.pts[(d-1)]*p;
   if(n>0)total+=n*(p===1?d:25-d);
  }
  return total;
@@ -627,7 +627,7 @@ Deno.serve(async (req: Request) => {
       while(st.dice.length&&guard++<4){
         const opts=nardiLegalMoves(st,-1);if(!opts.length)break;
         opts.sort((x,y)=>{
-          const score=(m:{from:number;to:number})=>{let v=0;if(m.to===0)v+=30;if(m.to>0&&st.pts[(24-m.to)]===1)v+=20;if(m.to>0&&Math.abs(st.pts[(24-m.to)])===1)v+=3;return v;};
+          const score=(m:{from:number;to:number})=>{let v=0;if(m.to===0)v+=30;if(m.to>0&&st.pts[(m.to-1)]===1)v+=20;if(m.to>0&&Math.abs(st.pts[(m.to-1)])===1)v+=3;return v;};
           return score(y)-score(x);
         });
         nardiApply(st,-1,opts[0]);if(st.over)break;
