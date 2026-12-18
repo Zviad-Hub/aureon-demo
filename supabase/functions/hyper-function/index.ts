@@ -622,7 +622,11 @@ Deno.serve(async (req: Request) => {
         const saved=await nardiSave(sessionId,userId,row.version,st,"active");
         return json({ok:true,...nardiPublic(saved.state,sessionId,saved.version),stake:Number(saved.stake||0),payout:Number(saved.payout||0),balance:Number(saved.balance||0)});
       }
-      if(!st.dice.length){const a=nardiDie(),b=nardiDie();st.dice=a===b?[a,a,a,a]:[a,b];st.lastAiDice=[...st.dice];}
+      if(!st.dice.length){
+        const a=nardiDie(),b=nardiDie();st.dice=a===b?[a,a,a,a]:[a,b];st.lastAiDice=[...st.dice];
+        const rolled=await nardiSave(sessionId,userId,row.version,st,"active");
+        return json({ok:true,...nardiPublic(rolled.state,sessionId,rolled.version),stake:Number(rolled.stake||0),payout:Number(rolled.payout||0),balance:Number(rolled.balance||0)});
+      }
       let guard=0;
       while(st.dice.length&&guard++<4){
         const opts=nardiLegalMoves(st,-1);if(!opts.length)break;
