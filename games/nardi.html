@@ -82,6 +82,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
     <button id="no">✖ უარი (წააგებ)</button>
   </div>
   <div class="row ctl">
+    <small id="diceLabel" class="off"></small>
     <div class="dice" id="dc"></div>
     <button id="roll" disabled>🎲 გააგორე</button>
   </div>
@@ -109,7 +110,7 @@ const client=(window.supabase&&cfg.url&&cfg.anonKey)
  : null;
 
 let pts=Array(24).fill(0),bar={1:0,'-1':0},off={1:0,'-1':0};
-let turn=P,dice=[],started=false,over=false,busy=false,rolling=false;
+let turn=P,dice=[],turnRoll=[],lastAiDice=[],started=false,over=false,busy=false,rolling=false;
 let sessionId=null,version=0,balance=0,bet=1,stake=0,payout=0;
 let cubeMultiplier=1,cubeOwner=0,pendingBy=null,pendingMultiplier=null;
 let selected=null,lastPoint=null,lastTap=0;
@@ -128,6 +129,8 @@ function applyServer(data){
  if(data.state){
   const s=data.state;
   pts=s.pts;bar=s.bar;off=s.off;turn=s.turn;dice=s.dice||[];
+  turnRoll=Array.isArray(s.turnRoll)?s.turnRoll:[];
+  lastAiDice=Array.isArray(s.lastAiDice)?s.lastAiDice:[];
   over=!!s.over;started=true;selected=null;
   cubeMultiplier=Number(s.cubeMultiplier||1);cubeOwner=Number(s.cubeOwner||0);
   pendingBy=s.pendingBy??null;pendingMultiplier=s.pendingMultiplier??null;
@@ -178,17 +181,19 @@ function localApply(s,p,m){
  else{const i=idx(p,m.to);if(s.pts[i]*p===-1){s.pts[i]=0;s.bar[-p]++;}s.pts[i]+=p;}
  const i=s.dice.indexOf(m.die);if(i>=0)s.dice.splice(i,1);
 }
-function localMaxPlays(s,p=P){
+function localStateKey(s,p){return p+'|'+s.pts.join(',')+'|'+s.bar[P]+','+s.bar[C]+'|'+s.off[P]+','+s.off[C]+'|'+[...s.dice].sort((a,b)=>a-b).join(',');}
+function localMaxPlays(s,p=P,memo=new Map()){
  if(!s.dice.length)return 0;
+ const key=localStateKey(s,p);if(memo.has(key))return memo.get(key);
  let best=0;
- for(const move of localMoves(s,p)){const next=localClone(s);localApply(next,p,move);best=Math.max(best,1+localMaxPlays(next,p));if(best===s.dice.length)return best;}
- return best;
+ for(const move of localMoves(s,p)){const next=localClone(s);localApply(next,p,move);best=Math.max(best,1+localMaxPlays(next,p,memo));if(best===s.dice.length)break;}
+ memo.set(key,best);return best;
 }
 function localLegalMoves(s,p=P){
  const moves=localMoves(s,p);if(!moves.length)return [];
- const max=localMaxPlays(s,p);
- let allowed=moves.filter(move=>{const next=localClone(s);localApply(next,p,move);return 1+localMaxPlays(next,p)===max;});
- if(max===1&&new Set(s.dice).size>1){const highest=Math.max(...moves.map(move=>move.die));allowed=allowed.filter(move=>move.die===highest);}
+ const memo=new Map(),max=localMaxPlays(s,p,memo);
+ let allowed=moves.filter(move=>{const next=localClone(s);localApply(next,p,move);return 1+localMaxPlays(next,p,memo)===max;});
+ if(max===1&&new Set(s.dice).size>1){const highest=Math.max(...moves.map(m=>m.die));allowed=allowed.filter(m=>m.die===highest);}
  return allowed;
 }
 function legalFrom(from){
@@ -197,8 +202,8 @@ function legalFrom(from){
  return localLegalMoves(s,P).filter(m=>m.from===from);
 }
 function sources(){
- const list=bar[P]?[25]:Array.from({length:24},(_,i)=>i+1).filter(d=>count(P,d)>0);
- return list.filter(d=>legalFrom(d).length);
+ const s={pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]};
+ return [...new Set(localLegalMoves(s,P).map(m=>m.from))];
 }
 const PIPS={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
 function dieHTML(v,used=false){
@@ -215,8 +220,9 @@ function checkerHTML(p,n,can){
 }
 function render(){
  const bd=$('bd'),myTurn=started&&turn===P&&dice.length>0&&!over&&!busy;
- const src=myTurn?sources():[];
- const targets=myTurn&&selected!==null?legalFrom(selected):[];
+ const currentMoves=myTurn?localLegalMoves({pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]},P):[];
+ const src=[...new Set(currentMoves.map(m=>m.from))];
+ const targets=myTurn&&selected!==null?currentMoves.filter(m=>m.from===selected):[];
  const order=[];
  for(let n=13;n<=18;n++)order.push([n,'top']);
  for(let n=19;n<=24;n++)order.push([n,'top']);
@@ -228,7 +234,7 @@ function render(){
   const col=pos==='top'?(n<=18?n-12:n-11):(n>=7?13-n:14-n);
   h+='<div class="pt '+(n%2?'a':'b')+' '+pos+(targets.some(m=>m.to===n)?' tgt':'')+(selected===n?' sel':'')+'" style="grid-column:'+col+'" data-n="'+n+'"><div class="tri"></div>'+(v?checkerHTML(p,Math.abs(v),src.includes(n)): '')+'</div>';
  });
- const bearMoves=myTurn?localLegalMoves({pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]},P).filter(m=>m.to===0):[];
+ const bearMoves=currentMoves.filter(m=>m.to===0);
  h+='<div class="mid" id="mid"><div class="box offbox" id="offC"><small>OUT</small><b>'+off[C]+'</b></div><div class="box">'+checkerHTML(C,bar[C]||0,false)+'</div><div class="box">'+checkerHTML(P,bar[P]||0,myTurn&&bar[P]>0)+'</div><div class="box offbox'+(bearMoves.length?' tgt':'')+'" id="offP"><small>OUT</small><b>'+off[P]+'</b></div></div>';
  bd.innerHTML=h;
  bd.querySelectorAll('.pt').forEach(el=>el.addEventListener('click',()=>clickPoint(+el.dataset.n)));
@@ -243,7 +249,10 @@ function render(){
   const move=selected!==null?moves.find(m=>m.from===selected):null;
   if(move||moves.length)sendMove(move||moves[0]);
  });
- $('dc').innerHTML=dice.map(v=>dieHTML(v)).join('');
+ const shownRoll=turn===P&&turnRoll.length?turnRoll:lastAiDice;
+ const remaining=new Map();dice.forEach(v=>remaining.set(v,(remaining.get(v)||0)+1));
+ $('dc').innerHTML=shownRoll.map(v=>{const n=remaining.get(v)||0;if(n>0){remaining.set(v,n-1);return dieHTML(v);}return dieHTML(v,true);}).join('');
+ $('diceLabel').textContent=turn===P&&turnRoll.length?'შენი კამათელი':lastAiDice.length?'კომპიუტერის კამათელი':'';
  bd.classList.toggle('offok',targets.some(m=>m.to===0));
  $('bal').textContent=balance.toLocaleString('en-US');
  $('bv').textContent=String(bet);
