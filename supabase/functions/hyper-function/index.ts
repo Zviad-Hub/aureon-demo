@@ -347,6 +347,89 @@ async function bjDealerPlay(st:any){
   return "push";
 }
 
+
+type NardiState = { pts:number[]; bar:Record<string,number>; off:Record<string,number>; turn:number; dice:number[]; over:boolean; winner:number|null; baseStake:number; cubeMultiplier:number; cubeOwner:number; pendingBy:number|null; pendingMultiplier:number|null };
+const nardiDie=()=>{const a=new Uint32Array(1);do{crypto.getRandomValues(a);}while(a[0]>=4294967292);return (a[0]%6)+1;};
+function nardiStartState():NardiState {
+ const pts=Array(24).fill(0);pts[23]=2;pts[12]=5;pts[7]=3;pts[5]=5;pts[0]=-2;pts[11]=-5;pts[16]=-3;pts[18]=-5;
+ return {pts,bar:{"1":0,"-1":0},off:{"1":0,"-1":0},turn:1,dice:[],over:false,winner:null,baseStake:0,cubeMultiplier:1,cubeOwner:0,pendingBy:null,pendingMultiplier:null};
+}
+function nardiHome(s:NardiState,p:number):boolean {
+ if(s.bar[String(p)]>0)return false;
+ for(let d=1;d<=24;d++){const n=s.pts[(p===1?d-1:24-d)]*p;if((p===1&&d>6&&n>0)||(p===-1&&d<19&&n>0))return false;}
+ return true;
+}
+function nardiFarthest(s:NardiState,p:number):number {
+ let f=0;for(let d=1;d<=24;d++)if(s.pts[(p===1?d-1:24-d)]*p>0)f=p===1?Math.max(f,d):Math.max(f,25-d);return f;
+}
+function nardiDest(s:NardiState,p:number,from:number,die:number):number[] {
+ const to=from===25?(p===1?25-die:die):(p===1?from-die:from+die);
+ if(to>=1&&to<=24){const v=s.pts[(p===1?to-1:24-to)];return v*p>=-1?[to]:[];}
+ if(!nardiHome(s,p))return [];
+ const inHome=p===1?from>=1&&from<=6:from>=19&&from<=24;
+ if(!inHome)return [];
+ const exact=p===1?from===die:25-from===die, over=p===1?from<die:25-from<die;
+ return exact||(over&&from===nardiFarthest(s,p))?[0]:[];
+}
+function nardiMoves(s:NardiState,p:number):{from:number;to:number;die:number}[] {
+ const sources=s.bar[String(p)]>0?[25]:Array.from({length:24},(_,i)=>i+1).filter(d=>s.pts[(p===1?d-1:24-d)]*p>0);
+ const out:{from:number;to:number;die:number}[]=[];
+ for(const from of sources)for(const die of [...new Set(s.dice)])for(const to of nardiDest(s,p,from,die))out.push({from,to,die});
+ return out;
+}
+function nardiClone(s:NardiState):NardiState {
+ return {...s,pts:[...s.pts],bar:{...s.bar},off:{...s.off},dice:[...s.dice]};
+}
+function nardiMaxPlays(s:NardiState,p:number):number {
+ if(!s.dice.length||s.over)return 0;
+ let best=0;
+ for(const move of nardiMoves(s,p)){
+  const next=nardiClone(s);
+  nardiApply(next,p,move);
+  best=Math.max(best,1+nardiMaxPlays(next,p));
+  if(best===s.dice.length)return best;
+ }
+ return best;
+}
+function nardiLegalMoves(s:NardiState,p:number):{from:number;to:number;die:number}[] {
+ const moves=nardiMoves(s,p);
+ if(!moves.length)return [];
+ const max=nardiMaxPlays(s,p);
+ let allowed=moves.filter(move=>{
+  const next=nardiClone(s);
+  nardiApply(next,p,move);
+  return 1+nardiMaxPlays(next,p)===max;
+ });
+ if(max===1&&new Set(s.dice).size>1){
+  const highest=Math.max(...moves.map(move=>move.die));
+  allowed=allowed.filter(move=>move.die===highest);
+ }
+ return allowed;
+}
+function nardiApply(s:NardiState,p:number,m:{from:number;to:number;die:number}):void {
+ if(m.from===25)s.bar[String(p)]--;else s.pts[(p===1?m.from-1:24-m.from)]-=p;
+ if(m.to===0)s.off[String(p)]++;else{const i=(p===1?m.to-1:24-m.to);if(s.pts[i]*p===-1){s.pts[i]=0;s.bar[String(-p)]++;}s.pts[i]+=p;}
+ const ix=s.dice.indexOf(m.die);if(ix<0)throw new Error("კამათლის ეს მნიშვნელობა აღარ არის ხელმისაწვდომი.");s.dice.splice(ix,1);
+ if(s.off[String(p)]===15){s.over=true;s.winner=p;}
+}
+function nardiPip(s:NardiState,p:number):number {
+ let total=(s.bar[String(p)]||0)*25;
+ for(let d=1;d<=24;d++){
+  const n=s.pts[(p===1?d-1:24-d)]*p;
+  if(n>0)total+=n*(p===1?d:25-d);
+ }
+ return total;
+}
+function nardiPublic(s:NardiState,sessionId:string,version:number){return {sessionId,version,state:s};}
+async function nardiSave(sessionId:string,userId:string,version:number,state:NardiState,status:string,stakeDelta=0){
+ const {data,error}=await admin.rpc("aureon_nardi_commit_session",{
+  p_session_id:sessionId,p_user_id:userId,p_expected_version:version,
+  p_state:state,p_status:status,p_stake_delta:stakeDelta
+ });
+ if(error||!data)throw new Error(error?.message||"ნარდის სესიის/ბალანსის შენახვა ვერ მოხერხდა.");
+ return data;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "მხოლოდ POST მოთხოვნაა დაშვებული." }, 405);
@@ -396,6 +479,163 @@ Deno.serve(async (req: Request) => {
       if (!playerRow) {
         return json({ error: "მოთამაშის ანგარიში ვერ მოიძებნა." }, 403);
       }
+    }
+
+
+    if (action === "nardi_balance") {
+      const {data:account,error}=await admin.from("demo_credit_accounts")
+        .select("balance,free_spin_balance,withdrawable_balance").eq("user_id",userId).maybeSingle();
+      if(error||!account)return json({error:"AUREON ბალანსი ვერ ჩაიტვირთა."},500);
+      return json({ok:true,balance:Number(account.balance||0),freeSpinBalance:Number(account.free_spin_balance||0),withdrawableBalance:Number(account.withdrawable_balance||0)});
+    }
+
+    if (action === "nardi_start") {
+      const stake=Number(body?.stake);
+      if(!Number.isSafeInteger(stake)||stake<1||stake>100)return json({error:"ნარდის ფსონი უნდა იყოს 1-დან 100 AUC-მდე."},400);
+      const sessionId=crypto.randomUUID(), state=nardiStartState();
+      state.baseStake=stake;
+      const {data,error}=await admin.rpc("aureon_nardi_create_session",{
+        p_session_id:sessionId,p_user_id:userId,p_stake:stake,p_state:state
+      });
+      if(error||!data)throw new Error(error?.message||"ნარდის სესიის დაწყება ან ფსონის ჩამოჭრა ვერ მოხერხდა.");
+      return json({ok:true,...data});
+    }
+    if (action === "nardi_roll") {
+      const sessionId=body?.sessionId;
+      if(typeof sessionId!=="string")return json({error:"სესიის ID არასწორია."},400);
+      const {data:row,error}=await admin.from("aureon_nardi_sessions").select("session_id,state,version,status").eq("session_id",sessionId).eq("user_id",userId).maybeSingle();
+      if(error||!row)return json({error:"ნარდის სესია ვერ მოიძებნა."},404);
+      if(row.status!=="active")return json({error:"თამაში დასრულებულია."},409);
+      const st=row.state as NardiState;
+      if(st.over||st.turn!==1||st.dice.length)return json({error:"ახლა კამათლის გაგორება არ შეიძლება."},409);
+      const a=nardiDie(),b=nardiDie();st.dice=a===b?[a,a,a,a]:[a,b];
+      if(!nardiLegalMoves(st,1).length){st.dice=[];st.turn=-1;}
+      const saved=await nardiSave(sessionId,userId,row.version,st,st.over?(st.winner===1?"won":"lost"):"active");
+      return json({ok:true,...nardiPublic(saved.state,sessionId,saved.version),stake:Number(saved.stake||0),payout:Number(saved.payout||0),balance:Number(saved.balance||0)});
+    }
+    if (action === "nardi_move") {
+      const sessionId=body?.sessionId,from=Number(body?.from),to=Number(body?.to),die=Number(body?.die);
+      if(typeof sessionId!=="string"||!Number.isInteger(from)||!Number.isInteger(to)||!Number.isInteger(die))return json({error:"სვლის მონაცემები არასწორია."},400);
+      const {data:row,error}=await admin.from("aureon_nardi_sessions").select("session_id,state,version,status").eq("session_id",sessionId).eq("user_id",userId).maybeSingle();
+      if(error||!row)return json({error:"ნარდის სესია ვერ მოიძებნა."},404);
+      if(row.status!=="active")return json({error:"თამაში დასრულებულია."},409);
+      const st=row.state as NardiState;
+      if(st.over||st.turn!==1)return json({error:"ახლა შენი სვლა არ არის."},409);
+      const legal=nardiLegalMoves(st,1).find(m=>m.from===from&&m.to===to&&m.die===die);
+      if(!legal)return json({error:"ეს სვლა წესებით დაშვებული არ არის."},400);
+      nardiApply(st,1,legal);
+      if(!st.over&&!nardiLegalMoves(st,1).length){st.dice=[];st.turn=-1;}
+      const status=st.over?(st.winner===1?"won":"lost"):"active";
+      const saved=await nardiSave(sessionId,userId,row.version,st,status);
+      return json({ok:true,...nardiPublic(saved.state,sessionId,saved.version),stake:Number(saved.stake||0),payout:Number(saved.payout||0),balance:Number(saved.balance||0)});
+    }
+
+    if (action === "nardi_pass") {
+      const sessionId=body?.sessionId;
+      if(typeof sessionId!=="string")return json({error:"სესიის ID არასწორია."},400);
+      const {data:row,error}=await admin.from("aureon_nardi_sessions").select("session_id,state,version,status").eq("session_id",sessionId).eq("user_id",userId).maybeSingle();
+      if(error||!row)return json({error:"ნარდის სესია ვერ მოიძებნა."},404);
+      if(row.status!=="active")return json({error:"თამაში დასრულებულია."},409);
+      const st=row.state as NardiState;
+      if(st.over||st.turn!==1||nardiLegalMoves(st,1).length)return json({error:"სვლა ჯერ კიდევ გაქვს შესაძლებელი."},409);
+      st.dice=[];st.turn=-1;
+      const saved=await nardiSave(sessionId,userId,row.version,st,"active");
+      return json({ok:true,...nardiPublic(saved.state,sessionId,saved.version),stake:Number(saved.stake||0),payout:Number(saved.payout||0),balance:Number(saved.balance||0)});
+    }
+
+    if (action === "nardi_offer_double") {
+      const sessionId=body?.sessionId;
+      if(typeof sessionId!=="string")return json({error:"სესიის ID არასწორია."},400);
+      const {data:row,error}=await admin.from("aureon_nardi_sessions").select("session_id,state,version,status").eq("session_id",sessionId).eq("user_id",userId).maybeSingle();
+      if(error||!row)return json({error:"ნარდის სესია ვერ მოიძებნა."},404);
+      if(row.status!=="active")return json({error:"თამაში დასრულებულია."},409);
+      const st=row.state as NardiState;
+      const multiplier=Number(st.cubeMultiplier||1),owner=Number(st.cubeOwner||0);
+      if(st.over||st.turn!==1||st.dice.length||st.pendingBy!==null||multiplier>=3||(owner!==0&&owner!==1))
+        return json({error:"ახლა ფსონის გაზრდა არ შეიძლება."},409);
+      st.pendingBy=1;st.pendingMultiplier=multiplier===1?2:3;
+      const saved=await nardiSave(sessionId,userId,row.version,st,"active");
+      return json({ok:true,...nardiPublic(saved.state,sessionId,saved.version),stake:Number(saved.stake||0),payout:Number(saved.payout||0),balance:Number(saved.balance||0)});
+    }
+
+    if (action === "nardi_respond_double") {
+      const sessionId=body?.sessionId,accept=body?.accept===true;
+      if(typeof sessionId!=="string")return json({error:"სესიის ID არასწორია."},400);
+      const {data:row,error}=await admin.from("aureon_nardi_sessions").select("session_id,state,version,status").eq("session_id",sessionId).eq("user_id",userId).maybeSingle();
+      if(error||!row)return json({error:"ნარდის სესია ვერ მოიძებნა."},404);
+      if(row.status!=="active")return json({error:"თამაში დასრულებულია."},409);
+      const st=row.state as NardiState;
+      if(st.pendingBy!==-1||!st.pendingMultiplier)return json({error:"კომპიუტერს ფსონი არ შეუთავაზებია."},409);
+      let status="active",delta=0;
+      if(accept){
+        delta=Number(st.baseStake||0);
+        st.cubeMultiplier=Number(st.pendingMultiplier);
+        st.cubeOwner=1;
+        st.pendingBy=null;st.pendingMultiplier=null;
+      }else{
+        st.over=true;st.winner=-1;st.dice=[];st.pendingBy=null;st.pendingMultiplier=null;status="lost";
+      }
+      const saved=await nardiSave(sessionId,userId,row.version,st,status,delta);
+      return json({ok:true,...nardiPublic(saved.state,sessionId,saved.version),stake:Number(saved.stake||0),payout:Number(saved.payout||0),balance:Number(saved.balance||0)});
+    }
+
+    if (action === "nardi_counter_se") {
+      const sessionId=body?.sessionId;
+      if(typeof sessionId!=="string")return json({error:"სესიის ID არასწორია."},400);
+      const {data:row,error}=await admin.from("aureon_nardi_sessions").select("session_id,state,version,status").eq("session_id",sessionId).eq("user_id",userId).maybeSingle();
+      if(error||!row)return json({error:"ნარდის სესია ვერ მოიძებნა."},404);
+      if(row.status!=="active")return json({error:"თამაში დასრულებულია."},409);
+      const st=row.state as NardiState;
+      if(st.pendingBy!==-1||Number(st.pendingMultiplier)!==2||Number(st.cubeMultiplier||1)!==1||Number(st.baseStake||0)<1)
+        return json({error:"სე ახლა მიუწვდომელია."},409);
+      st.pendingBy=1;st.pendingMultiplier=3;st.cubeOwner=1;
+      const saved=await nardiSave(sessionId,userId,row.version,st,"active");
+      return json({ok:true,...nardiPublic(saved.state,sessionId,saved.version),stake:Number(saved.stake||0),payout:Number(saved.payout||0),balance:Number(saved.balance||0)});
+    }
+
+    if (action === "nardi_ai") {
+      const sessionId=body?.sessionId;
+      if(typeof sessionId!=="string")return json({error:"სესიის ID არასწორია."},400);
+      const {data:row,error}=await admin.from("aureon_nardi_sessions").select("session_id,state,version,status").eq("session_id",sessionId).eq("user_id",userId).maybeSingle();
+      if(error||!row)return json({error:"ნარდის სესია ვერ მოიძებნა."},404);
+      if(row.status!=="active")return json({error:"თამაში დასრულებულია."},409);
+      const st=row.state as NardiState;
+      if(st.over)return json({error:"თამაში დასრულებულია."},409);
+      if(st.pendingBy===1){
+        const accept=nardiPip(st,-1)<=nardiPip(st,1)+30;
+        let status="active",delta=0;
+        if(accept){
+          delta=Number(st.baseStake||0);
+          st.cubeMultiplier=Number(st.pendingMultiplier||2);
+          st.cubeOwner=-1;
+          st.pendingBy=null;st.pendingMultiplier=null;
+        }else{
+          st.over=true;st.winner=1;st.dice=[];st.pendingBy=null;st.pendingMultiplier=null;status="won";
+        }
+        const saved=await nardiSave(sessionId,userId,row.version,st,status,delta);
+        return json({ok:true,...nardiPublic(saved.state,sessionId,saved.version),stake:Number(saved.stake||0),payout:Number(saved.payout||0),balance:Number(saved.balance||0)});
+      }
+      if(st.pendingBy!==null)return json({error:"დაუ/სე უკვე მოლოდინშია."},409);
+      if(st.turn!==-1)return json({error:"კომპიუტერის სვლა ჯერ არ არის."},409);
+      if(!st.dice.length&&Number(st.cubeMultiplier||1)<3&&(Number(st.cubeOwner||0)===0||Number(st.cubeOwner||0)===-1)&&nardiPip(st,-1)+24<nardiPip(st,1)){
+        st.pendingBy=-1;st.pendingMultiplier=Number(st.cubeMultiplier||1)===1?2:3;
+        const saved=await nardiSave(sessionId,userId,row.version,st,"active");
+        return json({ok:true,...nardiPublic(saved.state,sessionId,saved.version),stake:Number(saved.stake||0),payout:Number(saved.payout||0),balance:Number(saved.balance||0)});
+      }
+      if(!st.dice.length){const a=nardiDie(),b=nardiDie();st.dice=a===b?[a,a,a,a]:[a,b];}
+      let guard=0;
+      while(st.dice.length&&guard++<4){
+        const opts=nardiLegalMoves(st,-1);if(!opts.length)break;
+        opts.sort((x,y)=>{
+          const score=(m:{from:number;to:number})=>{let v=0;if(m.to===0)v+=30;if(m.to>0&&st.pts[(24-m.to)]===1)v+=20;if(m.to>0&&Math.abs(st.pts[(24-m.to)])===1)v+=3;return v;};
+          return score(y)-score(x);
+        });
+        nardiApply(st,-1,opts[0]);if(st.over)break;
+      }
+      st.dice=[];if(!st.over)st.turn=1;
+      const status=st.over?(st.winner===1?"won":"lost"):"active";
+      const saved=await nardiSave(sessionId,userId,row.version,st,status);
+      return json({ok:true,...nardiPublic(saved.state,sessionId,saved.version),stake:Number(saved.stake||0),payout:Number(saved.payout||0),balance:Number(saved.balance||0)});
     }
 
     if (action === "admin_process_withdrawal") {
@@ -920,7 +1160,7 @@ Deno.serve(async (req: Request) => {
         if(!st.deck.length)return json({error:"ბარათების დასტა ამოიწურა."},409);
         st.player.push(st.deck.pop());
         if(bjTotal(st.player)>21)return json(await bjFinish(userId,roundId,old,st,0,0,"loss"));
-        return await bjSaveActive(userId,roundId,old,st,0,Number(round.stake));
+        return json(await bjSaveActive(userId,roundId,old,st,0,Number(round.stake)));
       }
       if(move==="double"){
         if(st.player.length!==2)return json({error:"Double Down შესაძლებელია მხოლოდ პირველ ორ ბარათზე."},409);
