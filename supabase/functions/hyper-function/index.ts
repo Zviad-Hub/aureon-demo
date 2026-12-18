@@ -394,8 +394,8 @@ function nardiMaxPlays(s:NardiState,p:number,memo=new Map<string,number>()):numb
  }
  memo.set(key,best);return best;
 }
-function nardiLegalMoves(s:NardiState,p:number):{from:number;to:number;die:number}[] {
- const moves=nardiMoves(s,p);if(!moves.length)return [];
+function nardiLegalMovePlan(s:NardiState,p:number):{moves:{from:number;to:number;die:number}[];maxPlays:number} {
+ const moves=nardiMoves(s,p);if(!moves.length)return {moves:[],maxPlays:0};
  const memo=new Map<string,number>();const max=nardiMaxPlays(s,p,memo);
  let allowed=moves.filter(move=>{
   const next=nardiClone(s);nardiApply(next,p,move);
@@ -404,7 +404,10 @@ function nardiLegalMoves(s:NardiState,p:number):{from:number;to:number;die:numbe
  if(max===1&&new Set(s.dice).size>1){
   const highest=Math.max(...moves.map(move=>move.die));allowed=allowed.filter(move=>move.die===highest);
  }
- return allowed;
+ return {moves:allowed,maxPlays:max};
+}
+function nardiLegalMoves(s:NardiState,p:number):{from:number;to:number;die:number}[] {
+ return nardiLegalMovePlan(s,p).moves;
 }
 function nardiApply(s:NardiState,p:number,m:{from:number;to:number;die:number}):void {
  if(m.from===25)s.bar[String(p)]--;else s.pts[(m.from-1)]-=p;
@@ -509,7 +512,7 @@ Deno.serve(async (req: Request) => {
       const st=row.state as NardiState;
       if(st.over||st.turn!==1||st.dice.length)return json({error:"ახლა კამათლის გაგორება არ შეიძლება."},409);
       const a=nardiDie(),b=nardiDie();st.dice=a===b?[a,a,a,a]:[a,b];st.turnRoll=[...st.dice];
-      if(!nardiLegalMoves(st,1).length){st.dice=[];st.turn=-1;}
+      if(!nardiMoves(st,1).length){st.dice=[];st.turn=-1;}
       const saved=await nardiSave(sessionId,userId,row.version,st,st.over?(st.winner===1?"won":"lost"):"active");
       return json({ok:true,...nardiPublic(saved.state,sessionId,saved.version),stake:Number(saved.stake||0),payout:Number(saved.payout||0),balance:Number(saved.balance||0)});
     }
@@ -521,10 +524,13 @@ Deno.serve(async (req: Request) => {
       if(row.status!=="active")return json({error:"თამაში დასრულებულია."},409);
       const st=row.state as NardiState;
       if(st.over||st.turn!==1)return json({error:"ახლა შენი სვლა არ არის."},409);
-      const legal=nardiLegalMoves(st,1).find(m=>m.from===from&&m.to===to&&m.die===die);
+      const plan=nardiLegalMovePlan(st,1);
+      const legal=plan.moves.find(m=>m.from===from&&m.to===to&&m.die===die);
       if(!legal)return json({error:"ეს სვლა წესებით დაშვებული არ არის."},400);
       nardiApply(st,1,legal);
-      if(!st.over&&!nardiLegalMoves(st,1).length){st.dice=[];st.turnRoll=[];st.turn=-1;}
+      // The optimal move plan already proves whether another die must be played.
+      // Avoid recalculating the full recursive move tree after every accepted move.
+      if(!st.over&&plan.maxPlays<=1){st.dice=[];st.turnRoll=[];st.turn=-1;}
       const status=st.over?(st.winner===1?"won":"lost"):"active";
       const saved=await nardiSave(sessionId,userId,row.version,st,status);
       return json({ok:true,...nardiPublic(saved.state,sessionId,saved.version),stake:Number(saved.stake||0),payout:Number(saved.payout||0),balance:Number(saved.balance||0)});
@@ -537,7 +543,7 @@ Deno.serve(async (req: Request) => {
       if(error||!row)return json({error:"ნარდის სესია ვერ მოიძებნა."},404);
       if(row.status!=="active")return json({error:"თამაში დასრულებულია."},409);
       const st=row.state as NardiState;
-      if(st.over||st.turn!==1||nardiLegalMoves(st,1).length)return json({error:"სვლა ჯერ კიდევ გაქვს შესაძლებელი."},409);
+      if(st.over||st.turn!==1||nardiMoves(st,1).length)return json({error:"სვლა ჯერ კიდევ გაქვს შესაძლებელი."},409);
       st.dice=[];st.turn=-1;
       const saved=await nardiSave(sessionId,userId,row.version,st,"active");
       return json({ok:true,...nardiPublic(saved.state,sessionId,saved.version),stake:Number(saved.stake||0),payout:Number(saved.payout||0),balance:Number(saved.balance||0)});
