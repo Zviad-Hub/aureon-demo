@@ -351,14 +351,12 @@ async function roll(){
 async function sendMove(m){
  if(busy)return;
  const before={pts:[...pts],bar:{...bar},off:{...off},dice:[...dice],turn,over,selected,playerRollDisplay:[...playerRollDisplay]};
- const planMax=localMaxPlays({pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]},P);
- // Optimistic board update: the server remains authoritative and will confirm
- // or roll back this exact move.
+ // Optimistic board update uses the already-selected legal move only.
+ // Do not recursively recalculate the full move tree before sending the request.
  const optimistic={pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]};
  localApply(optimistic,P,m);
  pts=optimistic.pts;bar=optimistic.bar;off=optimistic.off;dice=optimistic.dice;
- if(off[P]===15){over=true;}
- else if(planMax<=1){dice=[];turn=-1;}
+ if(off[P]===15)over=true;
  selected=null;busy=true;legalCacheKey='';render();
  try{
   const d=await api('nardi_move',{sessionId,from:m.from,to:m.to,die:m.die});
