@@ -226,11 +226,9 @@ function checkerHTML(p,n,can){
  }
  return h;
 }
-let legalPaintToken=0;
 function render(){
  const bd=$('bd'),myTurn=started&&turn===P&&dice.length>0&&!over&&!busy;
  // Paint the board and dice before the recursive legal-move calculation.
- const paintToken=++legalPaintToken;
  const currentMoves=[];
  const src=[];
  const targets=myTurn&&selected!==null?currentMoves.filter(m=>m.from===selected):[];
@@ -262,13 +260,16 @@ function render(){
  });
  // Keep each side's displayed roll tied to the active turn. The AI roll
  // must not be replaced by the previous player's turnRoll during its move.
- const shownRoll=turn===C
+ const showAiRoll=lastAiDice.length>0&&(
+  turn===C||(turn===P&&!dice.length&&!playerRollDisplay.length&&!turnRoll.length)
+ );
+ const shownRoll=showAiRoll
   ?lastAiDice
   :(playerRollDisplay.length?playerRollDisplay:(turnRoll.length?turnRoll:dice));
  const remaining=new Map();dice.forEach(v=>remaining.set(v,(remaining.get(v)||0)+1));
  $('dc').innerHTML=shownRoll.map(v=>{const n=remaining.get(v)||0;if(n>0){remaining.set(v,n-1);return dieHTML(v);}return dieHTML(v,true);}).join('');
- $('diceLabel').textContent=turn===C
-  ?(lastAiDice.length?'კომპიუტერის კამათელი':'')
+ $('diceLabel').textContent=showAiRoll
+  ?'კომპიუტერის კამათელი'
   :(shownRoll.length?'შენი კამათელი':'');
  bd.classList.toggle('offok',targets.some(m=>m.to===0));
  $('bal').textContent=balance.toLocaleString('en-US');
@@ -295,9 +296,9 @@ function render(){
   const stateKey=localStateKey({pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]},P);
   // Let the browser paint the newly rolled dice before doing the heavier move-tree search.
   requestAnimationFrame(()=>setTimeout(()=>{
-   if(paintToken!==legalPaintToken||busy||!started||turn!==P||over||!dice.length)return;
+   if(busy||!started||turn!==P||over||!dice.length)return;
    const moves=cachedLocalLegalMoves({pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]},P);
-   if(paintToken!==legalPaintToken||stateKey!==localStateKey({pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]},P))return;
+   if(stateKey!==localStateKey({pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]},P))return;
    const sourceSet=new Set(moves.map(m=>m.from));
    bd.querySelectorAll('.pt').forEach(el=>{
     const n=Number(el.dataset.n),isOwn=pts[n-1]*P>0;
@@ -348,6 +349,7 @@ async function start(){
 }
 async function runAI(){
  if(busy||over||turn!==C&&pendingBy!==P)return;
+ lastAiDice=[];playerRollDisplay=[];
  busy=true;render();msg(pendingBy===P?'კომპიუტერი პასუხობს…':'კომპიუტერი ფიქრობს…');
  try{
   const d=await api('nardi_ai',{sessionId});applyServer(d);
