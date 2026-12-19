@@ -629,12 +629,18 @@ Deno.serve(async (req: Request) => {
         const saved=await nardiSave(sessionId,userId,row.version,st,"active");
         return json({ok:true,...nardiPublic(saved.state,sessionId,saved.version),stake:Number(saved.stake||0),payout:Number(saved.payout||0),balance:Number(saved.balance||0)});
       }
-      // Every computer turn starts with a fresh server roll. Never reuse
-      // leftover/stale dice from a previous turn or display a different roll.
-      st.dice=[];
-      const aiDie1=nardiDie(),aiDie2=nardiDie();
-      st.dice=aiDie1===aiDie2?[aiDie1,aiDie1,aiDie1,aiDie1]:[aiDie1,aiDie2];
-      st.lastAiDice=[...st.dice];
+      // Roll once and persist the actual dice before calculating the AI moves.
+      // The client can display this response, then request the move phase.
+      if(!st.dice.length){
+        const aiDie1=nardiDie(),aiDie2=nardiDie();
+        st.dice=aiDie1===aiDie2?[aiDie1,aiDie1,aiDie1,aiDie1]:[aiDie1,aiDie2];
+        st.lastAiDice=[...st.dice];
+        if(!nardiMoves(st,-1).length){
+          st.dice=[];st.turnRoll=[];st.turn=1;
+        }
+        const rolled=await nardiSave(sessionId,userId,row.version,st,"active");
+        return json({ok:true,...nardiPublic(rolled.state,sessionId,rolled.version),stake:Number(rolled.stake||0),payout:Number(rolled.payout||0),balance:Number(rolled.balance||0)});
+      }
       let guard=0;
       while(st.dice.length&&guard++<4){
         // nardiLegalMoves enforces the full move tree (including blocked points,
