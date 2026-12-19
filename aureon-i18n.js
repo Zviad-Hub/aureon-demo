@@ -355,6 +355,8 @@
     'AUREON PHARAOH 3D — Ultimate Egyptian Slot (Demo)':['AUREON PHARAOH 3D — Ultimate Egyptian Slot (Demo)','AUREON PHARAOH 3D — Египетский слот (Демо)'],
     'ROYAL BLACKJACK':['ROYAL BLACKJACK','РОЯЛЬНЫЙ БЛЭКДЖЕК']
   };
+  const reversePageTitles=new Map();
+  Object.entries(pageTitles).forEach(([ka,pair])=>{reversePageTitles.set(ka,ka);pair.forEach(v=>reversePageTitles.set(v,ka));});
   const attrMap={
     'თამაშის ძებნა…':['Search games…','Поиск игр…'],
     'თამაშის ძებნა':['Search games','Поиск игр'],
@@ -381,7 +383,7 @@
     const variants=[];
     for(const [ka,pair] of Object.entries(words)){
       const all=[ka,...pair];
-      for(const variant of all)if(variant.length>=6&&(trim.startsWith(variant)||trim.endsWith(variant)))variants.push({variant,ka});
+      for(const variant of all)if(variant.length>=4&&(trim.startsWith(variant)||trim.endsWith(variant)))variants.push({variant,ka});
     }
     variants.sort((a,b)=>b.variant.length-a.variant.length);
     let next=raw;
@@ -395,7 +397,7 @@
   }
   function apply(root=document){
     const lang=get();
-    if(root===document){document.documentElement.lang=lang;const titlePair=pageTitles[document.title];if(titlePair)document.title=lang==='ka'?Object.keys(pageTitles).find(k=>pageTitles[k]===titlePair):titlePair[lang==='ru'?1:0];}
+    if(root===document){document.documentElement.lang=lang;const titleSource=reversePageTitles.get(document.title);if(titleSource){const pair=pageTitles[titleSource];document.title=lang==='ka'?titleSource:pair[lang==='ru'?1:0];}}
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{
       acceptNode(node){const p=node.parentElement;if(!p||/^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|INPUT|OPTION)$/i.test(p.tagName))return NodeFilter.FILTER_REJECT;return NodeFilter.FILTER_ACCEPT;}
     });
@@ -420,8 +422,6 @@
       const style=document.createElement('style');style.textContent='.aureon-language-switch{border:1px solid #9b7b46;border-radius:9px;background:#111c2c;color:#f4e5bd;padding:8px 9px;font:700 11px system-ui;max-width:148px;min-width:112px;cursor:pointer}.aureon-language-switch.floating{position:fixed;z-index:9999;top:12px;right:62px;box-shadow:0 4px 18px #0008}@media(max-width:520px){.aureon-language-switch{max-width:122px;min-width:100px;padding:7px 5px;font-size:10px}}';
       document.head.appendChild(style);
     }
-    const old=document.getElementById('langBtn');
-    if(old&&!old.dataset.i18nBound){old.dataset.i18nBound='1';old.addEventListener('click',e=>{e.preventDefault();cycle();});}
     apply();
     const observer=new MutationObserver(records=>{for(const record of records){if(record.type==='characterData')translateTextNode(record.target,get());else if(record.addedNodes?.length)for(const n of record.addedNodes){if(n.nodeType===Node.TEXT_NODE)translateTextNode(n,get());else if(n.nodeType===Node.ELEMENT_NODE)apply(n);}}});
     observer.observe(document.body,{subtree:true,childList:true,characterData:true});
