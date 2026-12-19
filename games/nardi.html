@@ -226,10 +226,13 @@ function checkerHTML(p,n,can){
  }
  return h;
 }
+let legalPaintToken=0;
 function render(){
  const bd=$('bd'),myTurn=started&&turn===P&&dice.length>0&&!over&&!busy;
- const currentMoves=myTurn?cachedLocalLegalMoves({pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]},P):[];
- const src=[...new Set(currentMoves.map(m=>m.from))];
+ // Paint the board and dice before the recursive legal-move calculation.
+ const paintToken=++legalPaintToken;
+ const currentMoves=[];
+ const src=[];
  const targets=myTurn&&selected!==null?currentMoves.filter(m=>m.from===selected):[];
  const order=[];
  for(let n=13;n<=18;n++)order.push([n,'top']);
@@ -281,6 +284,23 @@ function render(){
   $('no').disabled=busy;
   $('se').style.display=pendingMultiplier===2&&cubeMultiplier===1?'':'none';
   $('se').disabled=busy;
+ }
+ if(myTurn){
+  const stateKey=localStateKey({pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]},P);
+  requestAnimationFrame(()=>{
+   if(paintToken!==legalPaintToken||busy||!started||turn!==P||over||!dice.length)return;
+   const moves=cachedLocalLegalMoves({pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]},P);
+   if(paintToken!==legalPaintToken||stateKey!==localStateKey({pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]},P))return;
+   const sourceSet=new Set(moves.map(m=>m.from));
+   bd.querySelectorAll('.pt').forEach(el=>{
+    const n=Number(el.dataset.n);
+    el.classList.toggle('tgt',selected!==null&&moves.some(m=>m.from===selected&&m.to===n));
+    el.querySelectorAll('.ck').forEach(ck=>ck.classList.toggle('can',sourceSet.has(n)));
+   });
+   bd.classList.toggle('offok',moves.some(m=>m.to===0));
+   const offBox=$('offP');if(offBox)offBox.classList.toggle('tgt',moves.some(m=>m.to===0));
+   const mid=$('mid');if(mid){const checkers=mid.querySelectorAll('.ck');if(checkers.length)checkers[checkers.length-1].classList.toggle('can',bar[P]>0);}
+  });
  }
 }
 /* Re-check the game balance when Supabase finishes restoring this tab's login. */
