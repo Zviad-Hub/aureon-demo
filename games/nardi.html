@@ -287,20 +287,26 @@ function render(){
  }
  if(myTurn){
   const stateKey=localStateKey({pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]},P);
-  requestAnimationFrame(()=>{
+  // Let the browser paint the newly rolled dice before doing the heavier move-tree search.
+  requestAnimationFrame(()=>setTimeout(()=>{
    if(paintToken!==legalPaintToken||busy||!started||turn!==P||over||!dice.length)return;
    const moves=cachedLocalLegalMoves({pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]},P);
    if(paintToken!==legalPaintToken||stateKey!==localStateKey({pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]},P))return;
    const sourceSet=new Set(moves.map(m=>m.from));
    bd.querySelectorAll('.pt').forEach(el=>{
-    const n=Number(el.dataset.n);
+    const n=Number(el.dataset.n),isOwn=pts[n-1]*P>0;
     el.classList.toggle('tgt',selected!==null&&moves.some(m=>m.from===selected&&m.to===n));
-    el.querySelectorAll('.ck').forEach(ck=>ck.classList.toggle('can',sourceSet.has(n)));
+    const stack=el.querySelectorAll('.ck');
+    stack.forEach((ck,i)=>ck.classList.toggle('can',isOwn&&i===stack.length-1&&sourceSet.has(n)));
    });
    bd.classList.toggle('offok',moves.some(m=>m.to===0));
    const offBox=$('offP');if(offBox)offBox.classList.toggle('tgt',moves.some(m=>m.to===0));
-   const mid=$('mid');if(mid){const checkers=mid.querySelectorAll('.ck');if(checkers.length)checkers[checkers.length-1].classList.toggle('can',bar[P]>0);}
-  });
+   const mid=$('mid');
+   if(mid){
+    const playerStack=mid.querySelectorAll('.box:nth-child(3) .ck');
+    playerStack.forEach((ck,i)=>ck.classList.toggle('can',bar[P]>0&&i===playerStack.length-1));
+   }
+  },0));
  }
 }
 /* Re-check the game balance when Supabase finishes restoring this tab's login. */
