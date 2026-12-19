@@ -12,7 +12,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{font-family:'Segoe UI',system-ui,sans-serif;background:#1a1410;color:#f3e9d8;display:flex;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:manipulation;overflow-x:hidden;overflow-y:auto;min-height:100dvh}
 .app{width:100%;max-width:570px;min-height:100dvh;height:auto;padding:6px 8px calc(10px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px}
 h1{text-align:center;letter-spacing:4px;color:var(--gold);font-size:22px}
-.status{text-align:center;min-height:20px;line-height:20px;font-weight:700;font-size:14px;flex:none}
+.status,#diceLabel{display:none!important}
 .board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(24px,.8fr) repeat(6,minmax(0,1fr));grid-template-rows:1fr 1fr;flex:1 0 auto;min-height:clamp(300px,52dvh,620px);background:#5a3a22;border:5px solid #3a2414;border-radius:10px;overflow:hidden}
 .pt{position:relative;display:flex;align-items:center;cursor:pointer}
 .pt.top{flex-direction:column;justify-content:flex-start;grid-row:1}
@@ -318,7 +318,6 @@ async function runAI(){
  if(busy||over||turn!==C&&pendingBy!==P)return;
  busy=true;render();msg(pendingBy===P?'კომპიუტერი პასუხობს…':'კომპიუტერი ფიქრობს…');
  try{
-  await new Promise(r=>setTimeout(r,280));
   let d=await api('nardi_ai',{sessionId});applyServer(d);
   if(d.state?.dice?.length){
    await new Promise(r=>setTimeout(r,650));
