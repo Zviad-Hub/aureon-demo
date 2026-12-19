@@ -352,11 +352,26 @@ async function runAI(){
  lastAiDice=[];playerRollDisplay=[];
  busy=true;render();msg(pendingBy===P?'კომპიუტერი პასუხობს…':'კომპიუტერი ფიქრობს…');
  try{
-  const d=await api('nardi_ai',{sessionId});applyServer(d);
-  if(pendingBy===C)msg('კომპიუტერი გთავაზობს ფსონის გაზრდას.');
-  else if(over)msg(d.state.winner===P?'🎉 გაიმარჯვე! მოგება ჩაირიცხა AUREON-ის ანგარიშზე.':'კომპიუტერმა მოიგო.');
-  else if(turn===P)msg('შენი სვლაა — გააგორე კამათელი.');
-  else msg('კომპიუტერის სვლაა…');
+  let d=await api('nardi_ai',{sessionId});
+  applyServer(d);
+  if(pendingBy===C){
+   msg('კომპიუტერი გთავაზობს ფსონის გაზრდას.');
+  }else if(over){
+   msg(d.state.winner===P?'🎉 გაიმარჯვე! მოგება ჩაირიცხა AUREON-ის ანგარიშზე.':'კომპიუტერმა მოიგო.');
+  }else if(turn===C&&dice.length){
+   // The first server response contains the actual AI dice. Keep them visible
+   // briefly before requesting the already-rolled legal moves.
+   msg('კომპიუტერის კამათელი…');
+   await new Promise(resolve=>setTimeout(resolve,650));
+   d=await api('nardi_ai',{sessionId});
+   applyServer(d);
+   if(over)msg(d.state.winner===P?'🎉 გაიმარჯვე! მოგება ჩაირიცხა AUREON-ის ანგარიშზე.':'კომპიუტერმა მოიგო.');
+   else msg('შენი სვლაა — გააგორე კამათელი.');
+  }else if(turn===P){
+   msg('შენი სვლაა — გააგორე კამათელი.');
+  }else{
+   msg('კომპიუტერის სვლაა…');
+  }
  }catch(e){msg(e.message||'კომპიუტერის სვლა ვერ შესრულდა.');}
  finally{busy=false;render();}
 }
@@ -377,7 +392,6 @@ async function roll(){
   applyServer(d);
   if(over)msg(d.state.winner===P?'🎉 გაიმარჯვე!':'კომპიუტერმა მოიგო.');
   else if(turn===C){msg('სვლა არ გაქვს — კომპიუტერის ჯერია.');busy=false;await runAI();}
-  else if(!sources().length){msg('სვლა არ გაქვს.');}
   else msg('შენი სვლაა — აირჩიე ქვა.');
  }catch(e){msg(e.message||'კამათლის გაგორება ვერ მოხერხდა.');}
  finally{busy=false;rolling=false;render();}
