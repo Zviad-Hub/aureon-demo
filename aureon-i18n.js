@@ -307,8 +307,20 @@
     'სერვერმა მოთხოვნა არ დაადასტურა.':['The server did not confirm the request.','Сервер не подтвердил запрос.'],
     'შედი AUREON ანგარიშში':['Sign in to AUREON','Войдите в AUREON'],
     'ანგარიშის გვერდი':['Account page','Страница аккаунта'],
-    'მთავარი მენიუ':['Main menu','Главное меню']
+    'მთავარი მენიუ':['Main menu','Главное меню'],
 
+    'AUREON-ის სერვერთან კავშირი ვერ შეიქმნა.':['Could not connect to the AUREON server.','Не удалось подключиться к серверу AUREON.'],
+    'კომპიუტერის კამათელი…':['Computer dice…','Кости компьютера…'],
+    'AUC ბალანსი:':['AUC balance:','Баланс AUC:'],
+    'კომპიუტერი გთავაზობს':['Computer offers','Компьютер предлагает'],
+    'სეს':['Se','Се'],
+    'დაუს':['Dau','Дау'],
+    '— ფსონი ×':['— stake ×','— ставка ×'],
+    '· შენ':['· You','· Вы'],
+    '· კომპ.':['· Comp.','· Комп.'],
+    'ანგარიშიდან გასვლა ვერ მოხერხდა:':['Could not sign out:','Не удалось выйти из аккаунта:'],
+    'კამათელი იგორება…':['Rolling dice…','Бросаем кости…'],
+    'AUREON-ის ანგარიშს ვამოწმებ…':['Checking your AUREON account…','Проверяем ваш аккаунт AUREON…'],
     'დაწყება':['Start','Начать'],
     'გააგორე':['Roll dice','Бросить кости'],
     '🎲 გააგორე':['🎲 Roll dice','🎲 Бросить кости'],
@@ -336,6 +348,13 @@
 
 
   };
+  const pageTitles={
+    'AUREON — ნარდი':['AUREON — Backgammon','AUREON — Нарды'],
+    'AUREON — ადმინისტრატორი':['AUREON — Administrator','AUREON — Администратор'],
+    'ROYAL 777 — AUREON TEST':['ROYAL 777 — AUREON TEST','ROYAL 777 — AUREON ТЕСТ'],
+    'AUREON PHARAOH 3D — Ultimate Egyptian Slot (Demo)':['AUREON PHARAOH 3D — Ultimate Egyptian Slot (Demo)','AUREON PHARAOH 3D — Египетский слот (Демо)'],
+    'ROYAL BLACKJACK':['ROYAL BLACKJACK','РОЯЛЬНЫЙ БЛЭКДЖЕК']
+  };
   const attrMap={
     'თამაშის ძებნა…':['Search games…','Поиск игр…'],
     'თამაშის ძებნა':['Search games','Поиск игр'],
@@ -352,12 +371,31 @@
   const reverseAttrs=new Map();Object.entries(attrMap).forEach(([ka,pair])=>{reverseAttrs.set(ka,ka);pair.forEach(v=>reverseAttrs.set(v,ka));});
   function translateTextNode(node,lang){
     const raw=node.nodeValue,trim=raw.trim();if(!trim)return;
-    const source=reverseWords.get(trim);if(!source)return;
-    const pair=words[source];const translated=lang==='ka'?source:pair[lang==='ru'?1:0];
-    if(translated!==trim)node.nodeValue=raw.replace(trim,translated);
+    const source=reverseWords.get(trim);
+    if(source){
+      const pair=words[source],translated=lang==='ka'?source:pair[lang==='ru'?1:0];
+      if(translated!==trim){node.nodeValue=raw.replace(trim,translated);return;}
+    }
+    // Translate known prefixes/suffixes in live status strings that contain
+    // server values (balances, multipliers, IDs) beside localized text.
+    const variants=[];
+    for(const [ka,pair] of Object.entries(words)){
+      const all=[ka,...pair];
+      for(const variant of all)if(variant.length>=6&&(trim.startsWith(variant)||trim.endsWith(variant)))variants.push({variant,ka});
+    }
+    variants.sort((a,b)=>b.variant.length-a.variant.length);
+    let next=raw;
+    for(const item of variants){
+      const pair=words[item.ka],translated=lang==='ka'?item.ka:pair[lang==='ru'?1:0];
+      if(trim.startsWith(item.variant))next=next.replace(item.variant,translated);
+      else if(trim.endsWith(item.variant))next=next.slice(0,next.length-item.variant.length)+translated;
+      if(next!==raw)break;
+    }
+    if(next!==raw)node.nodeValue=next;
   }
   function apply(root=document){
     const lang=get();
+    if(root===document){document.documentElement.lang=lang;const titlePair=pageTitles[document.title];if(titlePair)document.title=lang==='ka'?Object.keys(pageTitles).find(k=>pageTitles[k]===titlePair):titlePair[lang==='ru'?1:0];}
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{
       acceptNode(node){const p=node.parentElement;if(!p||/^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|INPUT|OPTION)$/i.test(p.tagName))return NodeFilter.FILTER_REJECT;return NodeFilter.FILTER_ACCEPT;}
     });
@@ -370,6 +408,7 @@
     const old=document.getElementById('langBtn');if(old){old.textContent=lang==='ka'?'EN / RU':lang==='en'?'РУ / ქარ':'ქარ / EN';}
   }
   function install(){
+    document.documentElement.lang=get();
     if(!document.getElementById('aureonGlobalLanguage')){
       const select=document.createElement('select');select.id='aureonGlobalLanguage';select.className='aureon-language-switch';
       select.setAttribute('aria-label','Language');
