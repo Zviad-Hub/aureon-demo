@@ -511,6 +511,7 @@ Deno.serve(async (req: Request) => {
       if(row.status!=="active")return json({error:"თამაში დასრულებულია."},409);
       const st=row.state as NardiState;
       if(st.over||st.turn!==1||st.dice.length)return json({error:"ახლა კამათლის გაგორება არ შეიძლება."},409);
+      st.lastAiDice=[];
       const a=nardiDie(),b=nardiDie();st.dice=a===b?[a,a,a,a]:[a,b];st.turnRoll=[...st.dice];
       if(!nardiMoves(st,1).length){st.dice=[];st.turn=-1;}
       const saved=await nardiSave(sessionId,userId,row.version,st,st.over?(st.winner===1?"won":"lost"):"active");
@@ -640,10 +641,30 @@ Deno.serve(async (req: Request) => {
         // bar priority, both dice and the maximum number of playable dice).
         const opts=nardiLegalMoves(st,-1).filter(m=>nardiDest(st,-1,m.from,m.die).includes(m.to));
         if(!opts.length)break;
-        opts.sort((x,y)=>{
-          const score=(m:{from:number;to:number})=>{let v=0;if(m.to===0)v+=30;if(m.to>0&&st.pts[(m.to-1)]===1)v+=20;if(m.to>0&&Math.abs(st.pts[(m.to-1)])===1)v+=3;return v;};
-          return score(y)-score(x);
-        });
+        const score=(m:{from:number;to:number;die:number})=>{
+          const next=nardiClone(st);
+          nardiApply(next,-1,m);
+          let value=0;
+          // Bearing off and hitting an opposing blot are the strongest priorities.
+          value+=(next.off["-1"]-st.off["-1"])*160;
+          value+=(next.bar["1"]-st.bar["1"])*110;
+          // Prefer reducing the computer's pip count (race progress).
+          value+=(nardiPip(st,-1)-nardiPip(next,-1))*2;
+          // Reward making points and penalize leaving additional single checkers exposed.
+          for(let i=0;i<24;i++){
+            const before=st.pts[i]*-1,after=next.pts[i]*-1;
+            if(before<2&&after>=2)value+=18;
+            if(before>=2&&after<2)value-=12;
+            if(before!==1&&after===1)value-=14;
+            if(before===1&&after!==1)value+=5;
+          }
+          // A made point in the home board helps bearing off and blocks the opponent.
+          for(let point=19;point<=24;point++){
+            if(st.pts[point-1]!==-1&&next.pts[point-1]===-2)value+=7;
+          }
+          return value;
+        };
+        opts.sort((x,y)=>score(y)-score(x));
         const chosen=opts[0];
         // Final defensive validation immediately before mutating the board.
         if(!nardiDest(st,-1,chosen.from,chosen.die).includes(chosen.to))
