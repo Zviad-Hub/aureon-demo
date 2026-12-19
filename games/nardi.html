@@ -36,7 +36,7 @@ h1{text-align:center;letter-spacing:4px;color:var(--gold);font-size:22px}
 .die{width:42px;height:42px;border-radius:10px;background:linear-gradient(145deg,#fff,#d4d4d4);box-shadow:0 3px 6px #0009,inset 0 -3px 4px #0003;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:6px;gap:1px}
 .die i{display:block}.pip{border-radius:50%;margin:1px;background:radial-gradient(circle at 35% 35%,#555,#111)}
 .die.one .pip{background:radial-gradient(circle at 35% 35%,#f55,#a00)}
-.die.roll{animation:dr .32s ease-in-out 2}
+.die.roll{animation:dr .18s ease-out 1}
 @keyframes dr{0%,100%{transform:rotate(-14deg) translateY(-3px)}50%{transform:rotate(12deg) translateY(2px)}}
 .die.used{opacity:.35}
 button{background:linear-gradient(180deg,#8a5a32,#5a3a22);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:0 12px;min-height:44px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
@@ -350,7 +350,16 @@ async function roll(){
 }
 async function sendMove(m){
  if(busy)return;
- busy=true;render();msg('სვლა მოწმდება AUREON-ის სერვერზე…');
+ const before={pts:[...pts],bar:{...bar},off:{...off},dice:[...dice],turn,over,selected,playerRollDisplay:[...playerRollDisplay]};
+ const planMax=localMaxPlays({pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]},P);
+ // Optimistic board update: the server remains authoritative and will confirm
+ // or roll back this exact move.
+ const optimistic={pts:[...pts],bar:{...bar},off:{...off},dice:[...dice]};
+ localApply(optimistic,P,m);
+ pts=optimistic.pts;bar=optimistic.bar;off=optimistic.off;dice=optimistic.dice;
+ if(off[P]===15){over=true;}
+ else if(planMax<=1){dice=[];turn=-1;}
+ selected=null;busy=true;legalCacheKey='';render();
  try{
   const d=await api('nardi_move',{sessionId,from:m.from,to:m.to,die:m.die});
   if(d.state?.turn!==P)playerRollDisplay=[];
@@ -358,8 +367,11 @@ async function sendMove(m){
   if(over)msg(d.state.winner===P?'🎉 გაიმარჯვე! მოგება ჩაირიცხა AUREON-ის ანგარიშზე.':'კომპიუტერმა მოიგო.');
   else if(turn===C){busy=false;await runAI();}
   else msg('აირჩიე შემდეგი ქვა.');
- }catch(e){msg(e.message||'სვლა ვერ შესრულდა.');}
- finally{busy=false;render();}
+ }catch(e){
+  pts=before.pts;bar=before.bar;off=before.off;dice=before.dice;turn=before.turn;
+  over=before.over;selected=before.selected;playerRollDisplay=before.playerRollDisplay;
+  legalCacheKey='';render();msg(e.message||'სვლა ვერ შესრულდა.');
+ }finally{busy=false;render();}
 }
 function clickPoint(n){
  if(busy||turn!==P||!dice.length||over)return;
