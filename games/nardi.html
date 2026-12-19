@@ -260,10 +260,16 @@ function render(){
   const move=selected!==null?moves.find(m=>m.from===selected):null;
   if(move||moves.length)sendMove(move||moves[0]);
  });
- const shownRoll=playerRollDisplay.length?playerRollDisplay:(turnRoll.length?turnRoll:lastAiDice);
+ // Keep each side's displayed roll tied to the active turn. The AI roll
+ // must not be replaced by the previous player's turnRoll during its move.
+ const shownRoll=turn===C
+  ?lastAiDice
+  :(playerRollDisplay.length?playerRollDisplay:(turnRoll.length?turnRoll:dice));
  const remaining=new Map();dice.forEach(v=>remaining.set(v,(remaining.get(v)||0)+1));
  $('dc').innerHTML=shownRoll.map(v=>{const n=remaining.get(v)||0;if(n>0){remaining.set(v,n-1);return dieHTML(v);}return dieHTML(v,true);}).join('');
- $('diceLabel').textContent=turnRoll.length?'შენი კამათელი':lastAiDice.length?'კომპიუტერის კამათელი':'';
+ $('diceLabel').textContent=turn===C
+  ?(lastAiDice.length?'კომპიუტერის კამათელი':'')
+  :(shownRoll.length?'შენი კამათელი':'');
  bd.classList.toggle('offok',targets.some(m=>m.to===0));
  $('bal').textContent=balance.toLocaleString('en-US');
  $('bv').textContent=String(bet);
