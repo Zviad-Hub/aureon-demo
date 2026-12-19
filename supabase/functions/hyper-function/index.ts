@@ -628,17 +628,27 @@ Deno.serve(async (req: Request) => {
         const saved=await nardiSave(sessionId,userId,row.version,st,"active");
         return json({ok:true,...nardiPublic(saved.state,sessionId,saved.version),stake:Number(saved.stake||0),payout:Number(saved.payout||0),balance:Number(saved.balance||0)});
       }
-      if(!st.dice.length){
-        const a=nardiDie(),b=nardiDie();st.dice=a===b?[a,a,a,a]:[a,b];st.lastAiDice=[...st.dice];
-      }
+      // Every computer turn starts with a fresh server roll. Never reuse
+      // leftover/stale dice from a previous turn or display a different roll.
+      st.dice=[];
+      const aiDie1=nardiDie(),aiDie2=nardiDie();
+      st.dice=aiDie1===aiDie2?[aiDie1,aiDie1,aiDie1,aiDie1]:[aiDie1,aiDie2];
+      st.lastAiDice=[...st.dice];
       let guard=0;
       while(st.dice.length&&guard++<4){
-        const opts=nardiLegalMoves(st,-1);if(!opts.length)break;
+        // nardiLegalMoves enforces the full move tree (including blocked points,
+        // bar priority, both dice and the maximum number of playable dice).
+        const opts=nardiLegalMoves(st,-1).filter(m=>nardiDest(st,-1,m.from,m.die).includes(m.to));
+        if(!opts.length)break;
         opts.sort((x,y)=>{
           const score=(m:{from:number;to:number})=>{let v=0;if(m.to===0)v+=30;if(m.to>0&&st.pts[(m.to-1)]===1)v+=20;if(m.to>0&&Math.abs(st.pts[(m.to-1)])===1)v+=3;return v;};
           return score(y)-score(x);
         });
-        nardiApply(st,-1,opts[0]);if(st.over)break;
+        const chosen=opts[0];
+        // Final defensive validation immediately before mutating the board.
+        if(!nardiDest(st,-1,chosen.from,chosen.die).includes(chosen.to))
+          throw new Error("კომპიუტერის სვლა წესების შემოწმებამ დაბლოკა.");
+        nardiApply(st,-1,chosen);if(st.over)break;
       }
       st.dice=[];st.turnRoll=[];if(!st.over)st.turn=1;
       const status=st.over?(st.winner===1?"won":"lost"):"active";
