@@ -660,7 +660,7 @@ Deno.serve(async (req: Request) => {
           }
           // A made point in the home board helps bearing off and blocks the opponent.
           for(let point=19;point<=24;point++){
-            if(st.pts[point-1]!==-1&&next.pts[point-1]===-2)value+=7;
+            if(st.pts[point-1]!==-2&&next.pts[point-1]===-2)value+=7;
           }
           return value;
         };
