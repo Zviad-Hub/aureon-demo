@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ROYAL 777 — AUREON TEST</title>
+<meta name="aureon-royal-build" content="2026-12-20-diagnostic-1">
 <meta name="claude:search" content="Royal 777 is a luxurious classic fruit slot machine in the style of EGT casino slots. Five reels, ten paylines, cherries, bells, lucky sevens and scatter stars with free spins. Gold frame with blinking lights, coin shower on big wins, sound effects, mobile friendly. Also known as a fruit machine or one-armed bandit.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Sans+Georgian:wght@500;700&display=swap">
 <style>
@@ -127,6 +128,8 @@ body.menu-open{overflow:hidden}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{'use strict';
+window.addEventListener('error',event=>{const status=document.getElementById('authStatus'),message=document.getElementById('msg');const detail=event?.message||'უცნობი JavaScript შეცდომა';if(status)status.textContent='თამაშის შეცდომა';if(message)message.textContent='ROYAL 777: '+detail;console.error('ROYAL 777 startup error:',event.error||detail);});
+window.addEventListener('unhandledrejection',event=>{const status=document.getElementById('authStatus'),message=document.getElementById('msg');const detail=event?.reason?.message||String(event?.reason||'უცნობი შეცდომა');if(status)status.textContent='კავშირის შეცდომა';if(message)message.textContent='ROYAL 777: '+detail;console.error('ROYAL 777 unhandled rejection:',event.reason);});
 const $=id=>document.getElementById(id);
 const S=[{k:'🍒',w:20,p:[12,35,140]},{k:'🍋',w:20,p:[12,35,140]},{k:'🍊',w:16,p:[18,60,230]},{k:'🍇',w:16,p:[18,60,230]},{k:'🍉',w:12,p:[30,115,460]},{k:'🔔',w:8,p:[58,230,1150]},{k:'7',w:5,p:[115,575,5750]},{k:'⭐',w:4}];
 const STAR=7,POOL=[];S.forEach((s,i)=>{for(let n=0;n<s.w;n++)POOL.push(i)});
