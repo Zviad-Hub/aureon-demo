@@ -900,22 +900,6 @@ const AUTH_REDIRECT_URL=`${location.origin}${location.pathname}`;
 // Give each browser tab its own persistent auth namespace and session storage.
 const PLAYER_TAB_ID_KEY='aureon_player_tab_id_v1';
 const playerTabId=(()=>{try{let id=sessionStorage.getItem(PLAYER_TAB_ID_KEY);if(!id){id=(window.crypto?.randomUUID?.()||('tab-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)));sessionStorage.setItem(PLAYER_TAB_ID_KEY,id);}return id;}catch(e){return 'tab-'+(window.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));}})();
-// Expose only this tab's opaque auth namespace so game links can carry it safely.
-window.AUREON_PLAYER_TAB_ID=playerTabId;
-document.querySelectorAll('a[href*="games/royal777.html"]').forEach(link=>{
- const url=new URL(link.getAttribute('href'),location.href);
- url.searchParams.set('aureonTab',playerTabId);
- link.href=url.href;
-});
-// Re-attach the active tab namespace at the actual click, even if the menu
-// re-renders the game link after initial page setup.
-document.addEventListener('click',event=>{
- const link=event.target.closest('a[href*="games/royal777.html"]');
- if(!link)return;
- const url=new URL(link.href,location.href);
- url.searchParams.set('aureonTab',playerTabId);
- link.href=url.href;
-},true);
 const supabaseClient=(window.supabase&&cfg.url&&cfg.anonKey)?window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+playerTabId,storage:window.localStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}}):null;
 let currentUser=null,currentProfile=null,linkedWalletAddress=null,authReady=false,playerDataReady=false;
 const accountRead=()=>currentUser?{name:currentProfile?.username||currentUser.user_metadata?.username||currentUser.email?.split('@')[0]||'Explorer',country:currentProfile?.country_code||currentUser.user_metadata?.country_code||'OTHER',wallet:currentProfile?.wallet_preference||currentUser.user_metadata?.wallet_preference||'later'}:null;
