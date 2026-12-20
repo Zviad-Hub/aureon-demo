@@ -36,8 +36,18 @@ h1{text-align:center;letter-spacing:4px;color:var(--gold);font-size:22px}
 .die{width:42px;height:42px;border-radius:10px;background:linear-gradient(145deg,#fff,#d4d4d4);box-shadow:0 3px 6px #0009,inset 0 -3px 4px #0003;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:6px;gap:1px}
 .die i{display:block}.pip{border-radius:50%;margin:1px;background:radial-gradient(circle at 35% 35%,#555,#111)}
 .die.one .pip{background:radial-gradient(circle at 35% 35%,#f55,#a00)}
-.die.roll{animation:dr .18s ease-out 1}
-@keyframes dr{0%,100%{transform:rotate(-14deg) translateY(-3px)}50%{transform:rotate(12deg) translateY(2px)}}
+.die-roll-scene{--ds:42px;width:var(--ds);height:var(--ds);perspective:180px;flex:none;display:inline-block}
+.die-cube{width:100%;height:100%;position:relative;transform-style:preserve-3d;animation:diceTumble .58s linear infinite}
+.die-cube.slow{animation-duration:.73s;animation-direction:reverse}
+.die-face{position:absolute;inset:0;border-radius:8px;background:linear-gradient(145deg,#fff,#d4d4d4);box-shadow:inset 0 -3px 4px #0003,0 2px 5px #0008;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:6px;gap:1px;backface-visibility:hidden}
+.die-face i{display:block}.die-face .pip{border-radius:50%;margin:1px;background:radial-gradient(circle at 35% 35%,#555,#111)}
+.die-face.front{transform:rotateY(0deg) translateZ(calc(var(--ds)/2))}
+.die-face.back{transform:rotateY(180deg) translateZ(calc(var(--ds)/2))}
+.die-face.right{transform:rotateY(90deg) translateZ(calc(var(--ds)/2))}
+.die-face.left{transform:rotateY(-90deg) translateZ(calc(var(--ds)/2))}
+.die-face.top{transform:rotateX(90deg) translateZ(calc(var(--ds)/2))}
+.die-face.bottom{transform:rotateX(-90deg) translateZ(calc(var(--ds)/2))}
+@keyframes diceTumble{0%{transform:rotateX(0deg) rotateY(0deg) rotateZ(0deg)}100%{transform:rotateX(720deg) rotateY(540deg) rotateZ(360deg)}}
 .die.used{opacity:.35}
 button{background:linear-gradient(180deg,#8a5a32,#5a3a22);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:0 12px;min-height:44px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
 button:disabled{opacity:.4;cursor:not-allowed}
@@ -45,7 +55,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .off.tgt{border-color:#3fbf6a;background:#3fbf6a33;cursor:pointer}
 .bet button{padding:0 10px;min-width:44px}.bet b{min-width:40px;text-align:center}.bet .off{font-size:14px;gap:4px}
 .board{order:1}#dlg{order:2;flex-wrap:wrap}#dlgm{flex-basis:100%}.ctl{order:3}.bet{order:4}.act{order:5}
-@media(max-width:420px){.app{padding-left:5px;padding-right:5px;gap:5px}.board{min-height:clamp(280px,48dvh,520px);border-width:4px}.ck{font-size:10px;border-width:1.5px}.row{gap:4px}button{padding:0 8px;font-size:13px}.dice{min-width:76px;gap:4px}.die{width:36px;height:36px}.bet button{min-width:38px;padding:0 7px}}
+@media(max-width:420px){.app{padding-left:5px;padding-right:5px;gap:5px}.board{min-height:clamp(280px,48dvh,520px);border-width:4px}.ck{font-size:10px;border-width:1.5px}.row{gap:4px}button{padding:0 8px;font-size:13px}.dice{min-width:76px;gap:4px}.die{width:36px;height:36px}.die-roll-scene{--ds:36px}.die-face{padding:5px}.bet button{min-width:38px;padding:0 7px}}
 @media(min-width:700px){.app{min-height:100dvh;max-width:570px}.board{min-height:clamp(420px,60dvh,680px)}}
 #roll{flex:1;font-size:16px}#dbl,#start{flex:1}#new{padding:0;width:44px}.act .off{flex:none;min-width:60px}
 .board.offok{border-color:#3fbf6a}
@@ -267,7 +277,7 @@ function render(){
   ?lastAiDice
   :(playerRollDisplay.length?playerRollDisplay:(turnRoll.length?turnRoll:dice));
  const remaining=new Map();dice.forEach(v=>remaining.set(v,(remaining.get(v)||0)+1));
- $('dc').innerHTML=shownRoll.map(v=>{const n=remaining.get(v)||0;if(n>0){remaining.set(v,n-1);return dieHTML(v);}return dieHTML(v,true);}).join('');
+ if(rolling){$('dc').innerHTML=rollingDieHTML()+rollingDieHTML(true);}else{$('dc').innerHTML=shownRoll.map(v=>{const n=remaining.get(v)||0;if(n>0){remaining.set(v,n-1);return dieHTML(v);}return dieHTML(v,true);}).join('');}
  $('diceLabel').textContent=showAiRoll
   ?'კომპიუტერის კამათელი'
   :(shownRoll.length?'შენი კამათელი':'');
@@ -350,6 +360,7 @@ async function start(){
 async function runAI(){
  if(busy||over||turn!==C&&pendingBy!==P)return;
  lastAiDice=[];playerRollDisplay=[];
+ rolling=turn===C&&pendingBy!==P;
  busy=true;render();msg(pendingBy===P?'კომპიუტერი პასუხობს…':'კომპიუტერი ფიქრობს…');
  try{
   let d=await api('nardi_ai',{sessionId});
@@ -375,13 +386,18 @@ async function runAI(){
  }catch(e){msg(e.message||'კომპიუტერის სვლა ვერ შესრულდა.');}
  finally{busy=false;render();}
 }
-function rollingDieHTML(){
- return '<div class="die roll" aria-label="კამათელი იგორება"></div>';
+function rollingDieHTML(slow=false){
+ const faces=['front','back','right','left','top','bottom'],values=[1,6,3,4,5,2];
+ let h='<div class="die-roll-scene" role="img" aria-label="კამათელი ტრიალებს"><div class="die-cube'+(slow?' slow':'')+'">';
+ faces.forEach((face,index)=>{
+  let p='';for(let n=1;n<=9;n++)p+=PIPS[values[index]].includes(n)?'<i class="pip"></i>':'<i></i>';
+  h+='<div class="die-face '+face+'">'+p+'</div>';
+ });
+ return h+'</div></div>';
 }
 async function roll(){
  if(busy||!started||over||turn!==P||dice.length||pendingBy!==null)return;
  busy=true;rolling=true;render();
- $('dc').innerHTML=rollingDieHTML()+rollingDieHTML();
  $('diceLabel').textContent='კამათელი იგორება…';
  msg('კამათელი იგორება…');
  try{
