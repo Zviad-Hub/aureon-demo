@@ -425,10 +425,22 @@ function nardiPip(s:NardiState,p:number):number {
  return total;
 }
 function nardiPublic(s:NardiState,sessionId:string,version:number){return {sessionId,version,state:s};}
-function nardiExpected(body:any){
+async function nardiExpected(body:any,userId:string){
  const sessionId=body?.sessionId,version=Number(body?.expectedVersion),expectedState=body?.expectedState;
- if(typeof sessionId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId)||
-    !Number.isSafeInteger(version)||version<0||!expectedState||typeof expectedState!=="object"||Array.isArray(expectedState)||
+ if(typeof sessionId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId))return null;
+
+ // Backward compatibility for already-open tabs running the previous frontend.
+ // New clients send a snapshot and take the fast path below; legacy clients
+ // fetch the authoritative session once, then still use the atomic checked commit.
+ if(expectedState==null&&body?.expectedVersion==null){
+  const {data:row,error}=await admin.from("aureon_nardi_sessions")
+   .select("session_id,state,version,status")
+   .eq("session_id",sessionId).eq("user_id",userId).maybeSingle();
+  if(error||!row||row.status!=="active")return null;
+  return {version:Number(row.version),expectedState:row.state,state:structuredClone(row.state) as NardiState};
+ }
+
+ if(!Number.isSafeInteger(version)||version<0||!expectedState||typeof expectedState!=="object"||Array.isArray(expectedState)||
     !Array.isArray(expectedState.pts)||expectedState.pts.length!==24||
     !expectedState.bar||typeof expectedState.bar!=="object"||
     !expectedState.off||typeof expectedState.off!=="object"||
@@ -539,7 +551,7 @@ Deno.serve(async (req: Request) => {
     if (action === "nardi_roll") {
       const sessionId=body?.sessionId;
       if(typeof sessionId!=="string")return json({error:"სესიის ID არასწორია."},400);
-      const expected=nardiExpected(body);
+      const expected=nardiExpected(body,userId);
       if(!expected)return json({error:"ნარდის სესიის მდგომარეობა მოძველებულია ან არასწორია. განაახლე თამაში."},409);
       const st=expected.state;
       if(st.over||st.turn!==1||st.dice.length)return json({error:"ახლა კამათლის გაგორება არ შეიძლება."},409);
@@ -552,7 +564,7 @@ Deno.serve(async (req: Request) => {
     if (action === "nardi_move") {
       const sessionId=body?.sessionId,from=Number(body?.from),to=Number(body?.to),die=Number(body?.die);
       if(typeof sessionId!=="string"||!Number.isInteger(from)||!Number.isInteger(to)||!Number.isInteger(die))return json({error:"სვლის მონაცემები არასწორია."},400);
-      const expected=nardiExpected(body);
+      const expected=nardiExpected(body,userId);
       if(!expected)return json({error:"ნარდის სესიის მდგომარეობა მოძველებულია ან არასწორია. განაახლე თამაში."},409);
       const st=expected.state;
       if(st.over||st.turn!==1)return json({error:"ახლა შენი სვლა არ არის."},409);
@@ -571,7 +583,7 @@ Deno.serve(async (req: Request) => {
     if (action === "nardi_pass") {
       const sessionId=body?.sessionId;
       if(typeof sessionId!=="string")return json({error:"სესიის ID არასწორია."},400);
-      const expected=nardiExpected(body);
+      const expected=nardiExpected(body,userId);
       if(!expected)return json({error:"ნარდის სესიის მდგომარეობა მოძველებულია ან არასწორია. განაახლე თამაში."},409);
       const st=expected.state;
       if(st.over||st.turn!==1||nardiMoves(st,1).length)return json({error:"სვლა ჯერ კიდევ გაქვს შესაძლებელი."},409);
@@ -583,7 +595,7 @@ Deno.serve(async (req: Request) => {
     if (action === "nardi_offer_double") {
       const sessionId=body?.sessionId;
       if(typeof sessionId!=="string")return json({error:"სესიის ID არასწორია."},400);
-      const expected=nardiExpected(body);
+      const expected=nardiExpected(body,userId);
       if(!expected)return json({error:"ნარდის სესიის მდგომარეობა მოძველებულია ან არასწორია. განაახლე თამაში."},409);
       const st=expected.state;
       const multiplier=Number(st.cubeMultiplier||1),owner=Number(st.cubeOwner||0);
@@ -597,7 +609,7 @@ Deno.serve(async (req: Request) => {
     if (action === "nardi_respond_double") {
       const sessionId=body?.sessionId,accept=body?.accept===true;
       if(typeof sessionId!=="string")return json({error:"სესიის ID არასწორია."},400);
-      const expected=nardiExpected(body);
+      const expected=nardiExpected(body,userId);
       if(!expected)return json({error:"ნარდის სესიის მდგომარეობა მოძველებულია ან არასწორია. განაახლე თამაში."},409);
       const st=expected.state;
       if(st.pendingBy!==-1||!st.pendingMultiplier)return json({error:"კომპიუტერს ფსონი არ შეუთავაზებია."},409);
@@ -617,7 +629,7 @@ Deno.serve(async (req: Request) => {
     if (action === "nardi_counter_se") {
       const sessionId=body?.sessionId;
       if(typeof sessionId!=="string")return json({error:"სესიის ID არასწორია."},400);
-      const expected=nardiExpected(body);
+      const expected=nardiExpected(body,userId);
       if(!expected)return json({error:"ნარდის სესიის მდგომარეობა მოძველებულია ან არასწორია. განაახლე თამაში."},409);
       const st=expected.state;
       if(st.pendingBy!==-1||Number(st.pendingMultiplier)!==2||Number(st.cubeMultiplier||1)!==1||Number(st.baseStake||0)<1)
@@ -630,7 +642,7 @@ Deno.serve(async (req: Request) => {
     if (action === "nardi_ai") {
       const sessionId=body?.sessionId;
       if(typeof sessionId!=="string")return json({error:"სესიის ID არასწორია."},400);
-      const expected=nardiExpected(body);
+      const expected=nardiExpected(body,userId);
       if(!expected)return json({error:"ნარდის სესიის მდგომარეობა მოძველებულია ან არასწორია. განაახლე თამაში."},409);
       const st=expected.state;
       if(st.over)return json({error:"თამაში დასრულებულია."},409);
