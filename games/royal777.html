@@ -171,16 +171,16 @@ async function loadAureonState(){
    return false;
  }
  balance=Number(account.balance??0);balanceLoaded=true;ui();
- const {data,error}=await aureon.functions.invoke('hyper-function',{body:{action:'get_royal777_state'}});
+ const {data:gameState,error:gameStateError}=await aureon.functions.invoke('hyper-function',{body:{action:'get_royal777_state'}});
  if(sequence!==authLoadSequence)return false;
- if(error||!data?.ok){
+ if(gameStateError||!gameState?.ok){
    authReady=false;setAuthStatus('თამაშის მონაცემები ვერ ჩაიტვირთა');
    $('spin').disabled=true;ui();
-   msg(data?.error||error?.message||'ROYAL 777-ის მონაცემები ვერ ჩაიტვირთა.');
+   msg(gameState?.error||gameStateError?.message||'ROYAL 777-ის მონაცემები ვერ ჩაიტვირთა.');
    return false;
  }
- balance=Number(data.balance??balance);balanceLoaded=true;
- fs=Number(data.freeSpins||0);lastBet=Number(data.lastBet||5);
+ balance=Number(gameState.balance??balance);balanceLoaded=true;
+ fs=Number(gameState.freeSpins||0);lastBet=Number(gameState.lastBet||5);
  const ix=BETS.indexOf(lastBet);if(ix>=0)bi=ix;
  authReady=true;setAuthStatus('AUREON დაკავშირებულია',true);ui();
  if(!fs&&balance<5)msg('ბალანსი: '+balance+' AUC. მინიმალური ფსონი: 5 AUC. შეავსე ბალანსი AUREON ანგარიშიდან.');
