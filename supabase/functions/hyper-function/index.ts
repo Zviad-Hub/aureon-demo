@@ -14,6 +14,7 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "https://zviad-hub.github.io",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Max-Age": "86400",
   "Content-Type": "application/json",
 };
 
@@ -446,9 +447,13 @@ Deno.serve(async (req: Request) => {
       return json({ error: "საჭიროა შესული მომხმარებლის ავტორიზაცია." }, 401);
     }
     const authClient = userClient(authorization);
-    const { data: authData, error: authError } = await authClient.auth.getUser();
-    if (authError || !authData.user) return json({ error: "სესია არავალიდურია. თავიდან შედი ანგარიშში." }, 401);
-    const userId = authData.user.id;
+    // The Edge gateway already validates this JWT. Verify its ES256 signature
+    // locally against cached JWKS instead of making a second Auth network call.
+    const { data: authData, error: authError } = await authClient.auth.getClaims(authorization.slice(7));
+    const userId = authData?.claims?.sub;
+    if (authError || typeof userId !== "string" || !userId) {
+      return json({ error: "სესია არავალიდურია. თავიდან შედი ანგარიშში." }, 401);
+    }
     const body = await req.json();
     const action = body?.action;
     let royalStatePrefetch: any = null;
