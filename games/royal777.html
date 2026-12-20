@@ -90,19 +90,19 @@ body.menu-open{overflow:hidden}
  <aside class="menu-drawer" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
   <div class="menu-drawer-head"><div><div class="menu-kicker">AUREON</div><h2 id="menuTitle">მენიუ</h2></div><button class="menu-close" id="menuClose" type="button" aria-label="დახურვა">×</button></div>
   <div class="menu-quick-actions">
-   <a href="../index.html">👤 კაბინეტი</a>
+   <a href="/aureon-demo/index.html">👤 კაბინეტი</a>
    
   </div>
   <nav class="menu-nav" aria-label="AUREON ნავიგაცია">
-   <a href="../">⌂ <span>მთავარი მენიუ</span></a>
-   <a href="../index.html">♙ <span>AUREON ანგარიში და ბალანსი</span></a>
+   <a href="/aureon-demo/">⌂ <span>მთავარი მენიუ</span></a>
+   <a href="/aureon-demo/index.html">♙ <span>AUREON ანგარიში და ბალანსი</span></a>
   </nav>
  </aside>
 </div>
 <main class="app">
   <div class="game-top"><span class="top-spacer" aria-hidden="true"></span><h1 class="logo">ROYAL 777</h1><button class="menu-toggle" id="menuToggle" type="button" aria-label="მენიუს გახსნა" aria-expanded="false" aria-controls="menuOverlay"><span></span><span></span><span></span></button></div>
   <div class="frame"><div class="reels" id="reels"></div><canvas id="lines"></canvas></div>
-  <div class="accountbar"><div><small>AUREON ბალანსი</small><b><span id="balance">—</span> AUC</b></div><div class="accountstatus" id="authStatus">ანგარიშის შემოწმება…</div><a href="../index.html" id="loginLink" hidden>AUREON ანგარიშში შესვლა</a></div><div class="msg" id="msg"></div><div style="font-size:11px;text-align:center;color:#ffd978;line-height:1.5;padding:0 8px">AUREON TESTNET · რეალური გადახდები გამორთულია</div>
+  <div class="accountbar"><div><small>AUREON ბალანსი</small><b><span id="balance">—</span> AUC</b></div><div class="accountstatus" id="authStatus">ანგარიშის შემოწმება…</div><a href="/aureon-demo/index.html" id="loginLink" hidden>AUREON ანგარიშში შესვლა</a></div><div class="msg" id="msg"></div><div style="font-size:11px;text-align:center;color:#ffd978;line-height:1.5;padding:0 8px">AUREON TESTNET · რეალური გადახდები გამორთულია</div>
   <div class="fs" id="fs"></div>
   <section class="panel">
     <div class="panel-stats"><div class="box"><small>მოგება AUC</small><b id="win">0.00</b></div><button id="auto" class="auto-control">ავტო</button><div class="box"><small>ფსონი AUC</small><div class="bet"><button class="sm" id="bm">−</button><b id="bet"></b><button class="sm" id="bp">+</button></div></div></div><button class="spin" id="spin">დატრიალება</button>
@@ -196,7 +196,15 @@ function initAureon(){
    void loadAureonState(session,fromAuthEvent,sequence);
  };
  aureon.auth.onAuthStateChange((_event,session)=>{
-   refreshAuthState(session,true);
+   // Supabase holds an internal auth lock while notifying listeners.
+   // Defer database/function work until after the listener returns.
+   const sequence=++authLoadSequence;
+   setTimeout(()=>{void loadAureonState(session,true,sequence).catch(error=>{
+     if(sequence!==authLoadSequence)return;
+     currentUser=null;authReady=false;balanceLoaded=false;
+     setAuthStatus('ავტორიზაციის ჩატვირთვა ვერ მოხერხდა');
+     $('spin').disabled=true;ui();msg(error?.message||'AUREON ავტორიზაციის ჩატვირთვა ვერ მოხერხდა.');
+   });},0);
  });
  refreshAuthState();
 }
