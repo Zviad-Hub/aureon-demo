@@ -296,7 +296,7 @@ function ui(){
   // The browser balance is display-only and may be stale; the server is the sole authority for stake affordability.
   $('spin').disabled=busy;
   $('spin').textContent=free?`უფასო ტრიალი (${fs})`:'დატრიალება';
-  ['bm','bp','max'].forEach(i=>$(i).disabled=busy||free);
+  ['bm','bp'].forEach(i=>$(i).disabled=busy||free);
   $('auto').classList.toggle('on',auto);$('auto').textContent=auto?'ავტო: ჩართ.':'ავტო';
   const b=$('fs');b.style.display=free?'block':'none';b.textContent=`⭐ უფასო ტრიალები: ${fs}`;
 }
