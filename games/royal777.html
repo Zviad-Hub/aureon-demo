@@ -144,11 +144,31 @@ async function loadAureonState(){
  const {data:{session},error:se}=await aureon.auth.getSession();
  if(se||!session?.user){currentUser=null;authReady=false;setAuthStatus('შედი AUREON ანგარიშში');$('spin').disabled=true;msg('თამაშისთვის ჯერ შედი AUREON ანგარიშში.');return false;}
  currentUser=session.user;
+
+ // Read the same per-user balance row used by the main AUREON account page.
+ // Do not replace a failed/missing read with a misleading zero balance.
+ const {data:account,error:balanceError}=await aureon.from('demo_credit_accounts')
+   .select('balance').eq('user_id',currentUser.id).maybeSingle();
+ if(balanceError||!account){
+   authReady=false;setAuthStatus('ბალანსი ვერ ჩაიტვირთა');
+   $('spin').disabled=true;
+   msg(balanceError?.message||'AUREON ანგარიშის ბალანსი ვერ მოიძებნა.');
+   return false;
+ }
+ balance=Number(account.balance??0);
+
  const {data,error}=await aureon.functions.invoke('hyper-function',{body:{action:'get_royal777_state'}});
- if(error||!data?.ok){authReady=false;setAuthStatus('ბალანსი ვერ ჩაიტვირთა');$('spin').disabled=true;msg(data?.error||error?.message||'AUREON ბალანსი ვერ ჩაიტვირთა.');return false;}
- balance=Number(data.balance||0);fs=Number(data.freeSpins||0);lastBet=Number(data.lastBet||5);
+ if(error||!data?.ok){
+   authReady=false;setAuthStatus('თამაშის მონაცემები ვერ ჩაიტვირთა');
+   $('spin').disabled=true;ui();
+   msg(data?.error||error?.message||'ROYAL 777-ის მონაცემები ვერ ჩაიტვირთა.');
+   return false;
+ }
+ fs=Number(data.freeSpins||0);lastBet=Number(data.lastBet||5);
  const ix=BETS.indexOf(lastBet);if(ix>=0)bi=ix;
- authReady=true;setAuthStatus('AUREON დაკავშირებულია',true);ui();if(!fs&&balance<5)msg('ბალანსი: '+balance+' AUC. მინიმალური ფსონი: 5 AUC. შეავსე ბალანსი AUREON ანგარიშიდან.');return true;
+ authReady=true;setAuthStatus('AUREON დაკავშირებულია',true);ui();
+ if(!fs&&balance<5)msg('ბალანსი: '+balance+' AUC. მინიმალური ფსონი: 5 AUC. შეავსე ბალანსი AUREON ანგარიშიდან.');
+ return true;
 }
 function initAureon(){
  const cfg=window.AUREON_SUPABASE_CONFIG||{};
