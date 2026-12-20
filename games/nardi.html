@@ -57,6 +57,13 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .board{order:1}#dlg{order:2;flex-wrap:wrap}#dlgm{flex-basis:100%}.ctl{order:3}.bet{order:4}.act{order:5}
 @media(max-width:420px){.app{padding-left:5px;padding-right:5px;gap:5px}.board{min-height:clamp(280px,48dvh,520px);border-width:4px}.ck{font-size:10px;border-width:1.5px}.row{gap:4px}button{padding:0 8px;font-size:13px}.dice{min-width:76px;gap:4px}.die{width:36px;height:36px}.die-roll-scene{--ds:36px}.die-face{padding:5px}.bet button{min-width:38px;padding:0 7px}}
 @media(min-width:700px){.app{min-height:100dvh;max-width:570px}.board{min-height:clamp(420px,60dvh,680px)}}
+.result-overlay{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:24px;background:#080604d9;backdrop-filter:blur(5px)}
+.result-overlay.show{display:flex}
+.result-card{width:min(360px,100%);padding:28px 22px;border:2px solid #d6ad55;border-radius:18px;background:linear-gradient(145deg,#382518,#130d09);box-shadow:0 18px 60px #000c;text-align:center}
+.result-icon{font-size:42px;margin-bottom:12px}
+.result-title{font-size:25px;font-weight:900;line-height:1.25;color:#ffda78;text-shadow:0 2px 12px #d49b3544;margin-bottom:20px}
+.result-close{min-width:150px;min-height:46px}
+
 #roll{flex:1;font-size:16px}#dbl,#start{flex:1}#new{padding:0;width:44px}.act .off{flex:none;min-width:60px}
 .board.offok{border-color:#3fbf6a}
 .game-head{height:36px;min-height:36px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:31;padding:0 2px}
@@ -71,6 +78,9 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <body>
 <div class="app">
   <header class="game-head"><div class="game-brand">AUREON · NARDI</div><button class="burger" id="burger" aria-label="მენიუ" aria-expanded="false">☰</button></header>
+  <div class="result-overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-live="assertive">
+    <div class="result-card"><div class="result-icon" id="resultIcon">🏆</div><div class="result-title" id="resultTitle"></div><button class="result-close" id="resultClose">გაგრძელება</button></div>
+  </div>
   <nav class="menu-panel" id="menuPanel"><div class="menu-status" id="menuStatus">ანგარიშის შემოწმება…</div><a href="../index.html">მთავარი მენიუ</a><button id="accountBtn">ანგარიშის გვერდი</button><button id="logoutBtn">გასვლა</button></nav>
   <div class="status" id="st">AUREON-ის ანგარიშს ვამოწმებ…</div>
   <div class="board" id="bd"></div>
@@ -126,6 +136,21 @@ let cubeMultiplier=1,cubeOwner=0,pendingBy=null,pendingMultiplier=null;
 let selected=null,lastPoint=null,lastTap=0;
 
 function msg(t){$('st').textContent=t;}
+function showResult(winner){
+ const lang=window.AureonI18n?.get?.()||localStorage.getItem('aureon_language_v1')||'ka';
+ const won=Number(winner)===P;
+ const labels={
+  ka:won?'თქვენ მოიგეთ!':'ოპონენტმა მოიგო!',
+  en:won?'You won!':'Your opponent won!',
+  ru:won?'Вы выиграли!':'Ваш соперник выиграл!'
+ };
+ const title=labels[lang]||labels.ka;
+ $('resultIcon').textContent=won?'🏆':'🎲';
+ $('resultTitle').textContent=title;
+ $('resultClose').textContent=lang==='en'?'Continue':lang==='ru'?'Продолжить':'გაგრძელება';
+ $('resultOverlay').classList.add('show');
+ msg(title);
+}
 async function api(action,payload={}){
  if(!client)throw new Error('AUREON-ის სერვერთან კავშირი ვერ შეიქმნა.');
  const {data,error}=await client.functions.invoke('hyper-function',{body:{action,...payload}});
@@ -347,6 +372,7 @@ async function loadBalance(){
 }
 async function start(){
  if(busy||started&&!over)return;
+ $('resultOverlay').classList.remove('show');
  if(!client){msg('AUREON-ის სერვერთან კავშირი ვერ შეიქმნა.');return;}
  if(balance<bet){msg('არასაკმარისი AUC ბალანსი.');return;}
  busy=true;render();msg('AUREON-ის ფსონი მოწმდება…');
@@ -368,7 +394,7 @@ async function runAI(){
   if(pendingBy===C){
    msg('კომპიუტერი გთავაზობს ფსონის გაზრდას.');
   }else if(over){
-   msg(d.state.winner===P?'🎉 გაიმარჯვე! მოგება ჩაირიცხა AUREON-ის ანგარიშზე.':'კომპიუტერმა მოიგო.');
+   showResult(d.state.winner);
   }else if(turn===C&&dice.length){
    // The first server response contains the actual AI dice. Keep them visible
    // briefly before requesting the already-rolled legal moves.
@@ -376,7 +402,7 @@ async function runAI(){
    await new Promise(resolve=>setTimeout(resolve,650));
    d=await api('nardi_ai',{sessionId});
    applyServer(d);
-   if(over)msg(d.state.winner===P?'🎉 გაიმარჯვე! მოგება ჩაირიცხა AUREON-ის ანგარიშზე.':'კომპიუტერმა მოიგო.');
+   if(over)showResult(d.state.winner);
    else msg('შენი სვლაა — გააგორე კამათელი.');
   }else if(turn===P){
    msg('შენი სვლაა — გააგორე კამათელი.');
@@ -406,7 +432,7 @@ async function roll(){
   // must never replace the visible dice with another turn's values.
   playerRollDisplay=[...(d.state?.turnRoll?.length?d.state.turnRoll:(d.state?.dice||[]))];
   applyServer(d);
-  if(over)msg(d.state.winner===P?'🎉 გაიმარჯვე!':'კომპიუტერმა მოიგო.');
+  if(over)showResult(d.state.winner);
   else if(turn===C){msg('სვლა არ გაქვს — კომპიუტერის ჯერია.');busy=false;await runAI();}
   else msg('შენი სვლაა — აირჩიე ქვა.');
  }catch(e){msg(e.message||'კამათლის გაგორება ვერ მოხერხდა.');}
@@ -426,7 +452,7 @@ async function sendMove(m){
   const d=await api('nardi_move',{sessionId,from:m.from,to:m.to,die:m.die});
   if(d.state?.turn!==P)playerRollDisplay=[];
   applyServer(d);
-  if(over)msg(d.state.winner===P?'🎉 გაიმარჯვე! მოგება ჩაირიცხა AUREON-ის ანგარიშზე.':'კომპიუტერმა მოიგო.');
+  if(over)showResult(d.state.winner);
   else if(turn===C){busy=false;await runAI();}
   else msg('აირჩიე შემდეგი ქვა.');
  }catch(e){
@@ -461,7 +487,7 @@ async function respondDouble(accept){
  busy=true;render();msg(accept?'დაუს მიღება…':'დაუს უარყოფა…');
  try{
   const d=await api('nardi_respond_double',{sessionId,accept});applyServer(d);
-  if(over)msg(d.state.winner===P?'🎉 გაიმარჯვე!':'კომპიუტერმა მოიგო.');
+  if(over)showResult(d.state.winner);
   else {busy=false;await runAI();}
  }catch(e){msg(e.message||'პასუხი ვერ შესრულდა.');}
  finally{busy=false;render();}
@@ -474,6 +500,7 @@ async function counterSe(){
  }catch(e){msg(e.message||'სე ვერ შესრულდა.');}
  finally{busy=false;render();}
 }
+$('resultClose').addEventListener('click',()=>$('resultOverlay').classList.remove('show'));
 $('roll').addEventListener('click',roll);
 $('start').addEventListener('click',start);
 $('new').addEventListener('click',()=>{if(over||!started)start();});
