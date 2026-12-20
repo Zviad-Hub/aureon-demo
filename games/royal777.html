@@ -137,7 +137,7 @@ const BETS=[5,10,20,25,50,100,250,500,1000];
 const r2=n=>Math.round(n*100)/100,f=n=>r2(n).toFixed(2);
 let bi=0,busy=false,auto=false,fs=0,mute=false,timer=null;
 
-let aureon=null,currentUser=null,authReady=false,balance=0,balanceLoaded=false,lastBet=5;
+let aureon=null,currentUser=null,authReady=false,balance=0,balanceLoaded=false,lastBet=5,authLoadSequence=0;
 function setAuthStatus(t,ok=false){$('authStatus').textContent=t;$('loginLink').hidden=ok;}
 async function loadAureonState(sessionOverride=null,fromAuthEvent=false,sequence=0){
  if(!aureon)return false;
@@ -191,7 +191,6 @@ function initAureon(){
  // Match the initialization pattern used by the working AUREON games:
  // process the initial session immediately and refresh on auth changes.
  // A sequence guard prevents an older, slower request from overwriting newer auth state.
- let authLoadSequence=0;
  const refreshAuthState=(session=null,fromAuthEvent=false)=>{
    const sequence=++authLoadSequence;
    void loadAureonState(session,fromAuthEvent,sequence);
