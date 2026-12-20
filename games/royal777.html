@@ -188,25 +188,37 @@ function initAureon(){
  const key='aureon_player_tab_id_v1';let id;
  try{id=sessionStorage.getItem(key);if(!id){id=crypto.randomUUID();sessionStorage.setItem(key,id);}}catch(e){id='tab-'+Date.now();}
  aureon=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+id,storage:window.localStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
- // Match the initialization pattern used by the working AUREON games:
- // process the initial session immediately and refresh on auth changes.
- // A sequence guard prevents an older, slower request from overwriting newer auth state.
- const refreshAuthState=(session=null,fromAuthEvent=false)=>{
-   const sequence=++authLoadSequence;
-   void loadAureonState(session,fromAuthEvent,sequence);
+ // Use one ordered session bootstrap. Supabase auth callbacks are synchronous
+ // notifications; all database/function work is deferred until its auth lock is released.
+ const reportAuthFailure=error=>{
+   currentUser=null;authReady=false;balanceLoaded=false;
+   setAuthStatus('ავტორიზაციის ჩატვირთვა ვერ მოხერხდა');
+   $('spin').disabled=true;ui();
+   msg(error?.message||'AUREON ავტორიზაციის ჩატვირთვა ვერ მოხერხდა.');
  };
  aureon.auth.onAuthStateChange((_event,session)=>{
-   // Supabase holds an internal auth lock while notifying listeners.
-   // Defer database/function work until after the listener returns.
    const sequence=++authLoadSequence;
-   setTimeout(()=>{void loadAureonState(session,true,sequence).catch(error=>{
+   setTimeout(()=>{
      if(sequence!==authLoadSequence)return;
-     currentUser=null;authReady=false;balanceLoaded=false;
-     setAuthStatus('ავტორიზაციის ჩატვირთვა ვერ მოხერხდა');
-     $('spin').disabled=true;ui();msg(error?.message||'AUREON ავტორიზაციის ჩატვირთვა ვერ მოხერხდა.');
-   });},0);
+     void loadAureonState(session,true,sequence).catch(error=>{
+       if(sequence===authLoadSequence)reportAuthFailure(error);
+     });
+   },0);
  });
- refreshAuthState();
+ // Explicitly restore the persisted session after registering the listener.
+ // This covers browsers where the INITIAL_SESSION notification arrives before
+ // the page's game state has finished initializing.
+ setTimeout(async()=>{
+   const sequence=++authLoadSequence;
+   try{
+     const {data,error}=await aureon.auth.getSession();
+     if(sequence!==authLoadSequence)return;
+     if(error)throw error;
+     await loadAureonState(data?.session||null,true,sequence);
+   }catch(error){
+     if(sequence===authLoadSequence)reportAuthFailure(error);
+   }
+ },0);
 }
 const msg=t=>{$('msg').textContent=t};
 
