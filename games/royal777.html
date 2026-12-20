@@ -137,12 +137,12 @@ const BETS=[5,10,20,25,50,100,250,500,1000];
 const r2=n=>Math.round(n*100)/100,f=n=>r2(n).toFixed(2);
 let bi=0,busy=false,auto=false,fs=0,mute=false,timer=null;
 
-let aureon=null,currentUser=null,authReady=false,balance=0,lastBet=5;
+let aureon=null,currentUser=null,authReady=false,balance=0,balanceLoaded=false,lastBet=5;
 function setAuthStatus(t,ok=false){$('authStatus').textContent=t;$('loginLink').hidden=ok;}
 async function loadAureonState(){
  if(!aureon)return false;
  const {data:{session},error:se}=await aureon.auth.getSession();
- if(se||!session?.user){currentUser=null;authReady=false;setAuthStatus('შედი AUREON ანგარიშში');$('spin').disabled=true;msg('თამაშისთვის ჯერ შედი AUREON ანგარიშში.');return false;}
+ if(se||!session?.user){currentUser=null;authReady=false;balanceLoaded=false;setAuthStatus('შედი AUREON ანგარიშში');$('spin').disabled=true;ui();msg('თამაშისთვის ჯერ შედი AUREON ანგარიშში.');return false;}
  currentUser=session.user;
 
  // Read the same per-user balance row used by the main AUREON account page.
@@ -150,12 +150,14 @@ async function loadAureonState(){
  const {data:account,error:balanceError}=await aureon.from('demo_credit_accounts')
    .select('balance').eq('user_id',currentUser.id).maybeSingle();
  if(balanceError||!account){
-   authReady=false;setAuthStatus('ბალანსი ვერ ჩაიტვირთა');
-   $('spin').disabled=true;
+   authReady=false;balanceLoaded=false;setAuthStatus('ბალანსი ვერ ჩაიტვირთა');
+   $('spin').disabled=true;ui();
    msg(balanceError?.message||'AUREON ანგარიშის ბალანსი ვერ მოიძებნა.');
    return false;
  }
  balance=Number(account.balance??0);
+ balanceLoaded=true;
+ ui(); // Show the shared AUREON balance immediately; do not wait for the slower game-state request.
 
  const {data,error}=await aureon.functions.invoke('hyper-function',{body:{action:'get_royal777_state'}});
  if(error||!data?.ok){
@@ -164,6 +166,8 @@ async function loadAureonState(){
    msg(data?.error||error?.message||'ROYAL 777-ის მონაცემები ვერ ჩაიტვირთა.');
    return false;
  }
+ balance=Number(data.balance??balance);
+ balanceLoaded=true;
  fs=Number(data.freeSpins||0);lastBet=Number(data.lastBet||5);
  const ix=BETS.indexOf(lastBet);if(ix>=0)bi=ix;
  authReady=true;setAuthStatus('AUREON დაკავშირებულია',true);ui();
@@ -268,7 +272,7 @@ function loop(){
 /* game flow */
 function ui(){
   const free=fs>0,stake=BETS[bi],canAfford=balance>=stake;
-  $('balance').textContent=String(balance);
+  $('balance').textContent=balanceLoaded?String(balance):'—';
   $('bet').textContent=stake;
   // The browser balance is display-only and may be stale; the server is the sole authority for stake affordability.
   $('spin').disabled=busy;
@@ -297,7 +301,7 @@ async function spin(){
   await Promise.all(fin.map((x,i)=>roll(i,x)));
   grid=fin;
   const wins=result.wins||[],tot=Number(result.winAmount||0),sc=Number(result.scatterCount||0);
-  balance=Number(result.balance??balance);fs=Number(result.freeSpins||0);lastBet=Number(result.lastBet||b);
+  balance=Number(result.balance??balance);balanceLoaded=true;fs=Number(result.freeSpins||0);lastBet=Number(result.lastBet||b);
   if(tot>0){
     countUp($('win'),tot);showWins(wins);
     if(tot>=b*15){snd('big');$('bigt').textContent=tot>=b*50?'მეგა მოგება!':'დიდი მოგება!';countUp($('bigv'),tot,1500);$('big').classList.add('show');rain(160);setTimeout(()=>$('big').classList.remove('show'),3200)}
