@@ -161,16 +161,6 @@ async function loadAureonState(){
    return false;
  }
  currentUser=session.user;
- const {data:account,error:balanceError}=await aureon.from('demo_credit_accounts')
-   .select('balance').eq('user_id',currentUser.id).maybeSingle();
- if(sequence!==authLoadSequence)return false;
- if(balanceError||!account){
-   authReady=false;balanceLoaded=false;setAuthStatus('ბალანსი ვერ ჩაიტვირთა');
-   $('spin').disabled=true;ui();
-   msg(balanceError?.message||'AUREON ანგარიშის ბალანსი ვერ მოიძებნა.');
-   return false;
- }
- balance=Number(account.balance??0);balanceLoaded=true;ui();
  const {data:gameState,error:gameStateError}=await aureon.functions.invoke('hyper-function',{body:{action:'get_royal777_state'}});
  if(sequence!==authLoadSequence)return false;
  if(gameStateError||!gameState?.ok){
