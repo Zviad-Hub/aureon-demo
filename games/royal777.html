@@ -139,43 +139,44 @@ let bi=0,busy=false,auto=false,fs=0,mute=false,timer=null;
 
 let aureon=null,currentUser=null,authReady=false,balance=0,balanceLoaded=false,lastBet=5,authLoadSequence=0;
 function setAuthStatus(t,ok=false){$('authStatus').textContent=t;$('loginLink').hidden=ok;}
-async function loadAureonState(sessionOverride=null,fromAuthEvent=false,sequence=0){
+async function loadAureonState(){
  if(!aureon)return false;
- let session=sessionOverride;
- if(!fromAuthEvent){
-   const {data,error:se}=await aureon.auth.getSession();
-   if(se){currentUser=null;authReady=false;balanceLoaded=false;setAuthStatus('ავტორიზაციის შემოწმება ვერ მოხერხდა');$('spin').disabled=true;ui();msg(se.message||'AUREON ავტორიზაციის შემოწმება ვერ მოხერხდა.');return false;}
-   session=data?.session||null;
+ const sequence=++authLoadSequence;
+ const {data,error:sessionError}=await aureon.auth.getSession();
+ if(sequence!==authLoadSequence)return false;
+ if(sessionError){
+   currentUser=null;authReady=false;balanceLoaded=false;
+   setAuthStatus('ავტორიზაციის შემოწმება ვერ მოხერხდა');
+   $('spin').disabled=true;ui();msg(sessionError.message||'AUREON ავტორიზაციის შემოწმება ვერ მოხერხდა.');
+   return false;
  }
- if(sequence&&sequence!==authLoadSequence)return false;
- if(!session?.user){currentUser=null;authReady=false;balanceLoaded=false;setAuthStatus('შედი AUREON ანგარიშში');$('spin').disabled=true;ui();msg('თამაშისთვის ჯერ შედი AUREON ანგარიშში.');return false;}
+ const session=data?.session||null;
+ if(!session?.user){
+   currentUser=null;authReady=false;balanceLoaded=false;
+   setAuthStatus('შედი AUREON ანგარიშში');$('spin').disabled=true;ui();
+   msg('თამაშისთვის ჯერ შედი AUREON ანგარიშში.');
+   return false;
+ }
  currentUser=session.user;
-
- // Read the same per-user balance row used by the main AUREON account page.
- // Do not replace a failed/missing read with a misleading zero balance.
  const {data:account,error:balanceError}=await aureon.from('demo_credit_accounts')
    .select('balance').eq('user_id',currentUser.id).maybeSingle();
- if(sequence&&sequence!==authLoadSequence)return false;
+ if(sequence!==authLoadSequence)return false;
  if(balanceError||!account){
    authReady=false;balanceLoaded=false;setAuthStatus('ბალანსი ვერ ჩაიტვირთა');
    $('spin').disabled=true;ui();
    msg(balanceError?.message||'AUREON ანგარიშის ბალანსი ვერ მოიძებნა.');
    return false;
  }
- balance=Number(account.balance??0);
- balanceLoaded=true;
- ui(); // Show the shared AUREON balance immediately; do not wait for the slower game-state request.
-
+ balance=Number(account.balance??0);balanceLoaded=true;ui();
  const {data,error}=await aureon.functions.invoke('hyper-function',{body:{action:'get_royal777_state'}});
- if(sequence&&sequence!==authLoadSequence)return false;
+ if(sequence!==authLoadSequence)return false;
  if(error||!data?.ok){
    authReady=false;setAuthStatus('თამაშის მონაცემები ვერ ჩაიტვირთა');
    $('spin').disabled=true;ui();
    msg(data?.error||error?.message||'ROYAL 777-ის მონაცემები ვერ ჩაიტვირთა.');
    return false;
  }
- balance=Number(data.balance??balance);
- balanceLoaded=true;
+ balance=Number(data.balance??balance);balanceLoaded=true;
  fs=Number(data.freeSpins||0);lastBet=Number(data.lastBet||5);
  const ix=BETS.indexOf(lastBet);if(ix>=0)bi=ix;
  authReady=true;setAuthStatus('AUREON დაკავშირებულია',true);ui();
@@ -185,48 +186,21 @@ async function loadAureonState(sessionOverride=null,fromAuthEvent=false,sequence
 function initAureon(){
  const cfg=window.AUREON_SUPABASE_CONFIG||{};
  if(!window.supabase||!cfg.url||!cfg.anonKey){setAuthStatus('კავშირის კონფიგურაცია ვერ ჩაიტვირთა');return;}
+ // Use the exact same per-tab session namespace as the main account and working games.
  const key='aureon_player_tab_id_v1';let id;
- // The main menu passes its opaque per-tab auth namespace when launching this game.
- // This keeps separate browser tabs isolated while allowing the game to reuse the
- // exact AUREON session that authenticated the player on the main page.
  try{
-   const sharedTabId=new URLSearchParams(location.search).get('aureonTab');
-   id=sharedTabId||sessionStorage.getItem(key);
-   if(!id){id=window.crypto?.randomUUID?.()||('tab-'+Date.now());}
-   sessionStorage.setItem(key,id);
- }catch(e){id='tab-'+Date.now();}
+   id=sessionStorage.getItem(key);
+   if(!id){id=window.crypto?.randomUUID?.()||('tab-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));sessionStorage.setItem(key,id);}
+ }catch(e){id='tab-'+Date.now().toString(36);}
  aureon=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+id,storage:window.localStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
- // Use one ordered session bootstrap. Supabase auth callbacks are synchronous
- // notifications; all database/function work is deferred until its auth lock is released.
- const reportAuthFailure=error=>{
-   currentUser=null;authReady=false;balanceLoaded=false;
-   setAuthStatus('ავტორიზაციის ჩატვირთვა ვერ მოხერხდა');
-   $('spin').disabled=true;ui();
-   msg(error?.message||'AUREON ავტორიზაციის ჩატვირთვა ვერ მოხერხდა.');
- };
- aureon.auth.onAuthStateChange((_event,session)=>{
-   const sequence=++authLoadSequence;
-   setTimeout(()=>{
-     if(sequence!==authLoadSequence)return;
-     void loadAureonState(session,true,sequence).catch(error=>{
-       if(sequence===authLoadSequence)reportAuthFailure(error);
-     });
-   },0);
+ // Match the proven initialization flow used by the other AUREON games.
+ aureon.auth.onAuthStateChange(()=>{
+   setTimeout(()=>{void loadAureonState().catch(error=>{msg(error?.message||'AUREON კავშირი ვერ განახლდა.');});},0);
  });
- // Explicitly restore the persisted session after registering the listener.
- // This covers browsers where the INITIAL_SESSION notification arrives before
- // the page's game state has finished initializing.
- setTimeout(async()=>{
-   const sequence=++authLoadSequence;
-   try{
-     const {data,error}=await aureon.auth.getSession();
-     if(sequence!==authLoadSequence)return;
-     if(error)throw error;
-     await loadAureonState(data?.session||null,true,sequence);
-   }catch(error){
-     if(sequence===authLoadSequence)reportAuthFailure(error);
-   }
- },0);
+ void loadAureonState().catch(error=>{
+   authReady=false;setAuthStatus('ავტორიზაციის ჩატვირთვა ვერ მოხერხდა');
+   $('spin').disabled=true;ui();msg(error?.message||'AUREON ავტორიზაციის ჩატვირთვა ვერ მოხერხდა.');
+ });
 }
 const msg=t=>{$('msg').textContent=t};
 
