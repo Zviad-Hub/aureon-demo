@@ -180,8 +180,11 @@ function initAureon(){
  const key='aureon_player_tab_id_v1';let id;
  try{id=sessionStorage.getItem(key);if(!id){id=crypto.randomUUID();sessionStorage.setItem(key,id);}}catch(e){id='tab-'+Date.now();}
  aureon=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+id,storage:window.localStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
- aureon.auth.onAuthStateChange(()=>{void loadAureonState();});
- void loadAureonState();
+ // Supabase emits INITIAL_SESSION while holding its internal auth lock.
+ // Defer the reload until the callback has returned; calling getSession()
+ // directly from this callback can deadlock the auth lock and leave the
+ // page stuck on "ანგარიშის შემოწმება…".
+ aureon.auth.onAuthStateChange((_event)=>{setTimeout(()=>{void loadAureonState();},0);});
 }
 const msg=t=>{$('msg').textContent=t};
 
