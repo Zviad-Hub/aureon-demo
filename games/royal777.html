@@ -307,7 +307,7 @@ async function spin(){
   if(busy)return;
   if(!authReady||!currentUser){msg('ჯერ შედი AUREON ანგარიშში.');return;}
   const free=fs>0,b=free?lastBet:BETS[bi];
-  clearInterval(timer);clearHit();drawLine();busy=true;$('win').textContent='0';msg('ტრიალებს… სერვერი ამოწმებს შედეგს');ui();snd('spin');startSpinVisual();
+  clearInterval(timer);clearHit();drawLine();busy=true;$('win').textContent='0';msg('🎰 ბორბლები ტრიალებს…');ui();snd('spin');startSpinVisual();
   let result;
   try{
     const {data,error}=await aureon.functions.invoke('hyper-function',{body:{action:'play_royal777_round',stake:b,useFreeSpin:free,roundId:crypto.randomUUID()}});
