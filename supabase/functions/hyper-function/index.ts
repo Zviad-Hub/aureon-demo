@@ -451,6 +451,7 @@ Deno.serve(async (req: Request) => {
     const userId = authData.user.id;
     const body = await req.json();
     const action = body?.action;
+    let royalStatePrefetch: any = null;
 
     // Only check the role required by this action. Player requests no longer
     // perform an unrelated admin-table lookup; admin actions never need a player lookup.
@@ -473,8 +474,23 @@ Deno.serve(async (req: Request) => {
         return json({ error: "ადმინისტრატორის უფლება არ გაქვს." }, 403);
       }
     } else {
-      const { data: playerRow, error: playerLookupError } = await admin
-        .from("player_profiles").select("user_id").eq("user_id", userId).maybeSingle();
+      let playerResult: any;
+      if (action === "play_royal777_round" && body?.useFreeSpin === true) {
+        // A free spin needs the saved bet. Fetch it alongside the player check
+        // instead of adding another serial database round-trip.
+        const [profileResult, stateResult] = await Promise.all([
+          admin.from("player_profiles").select("user_id").eq("user_id", userId).maybeSingle(),
+          admin.from("aureon_royal_state").select("free_spins,last_bet").eq("user_id", userId).maybeSingle(),
+        ]);
+        playerResult = profileResult;
+        royalStatePrefetch = stateResult;
+      } else {
+        // Paid Royal spins do not need a separate state read; settlement handles
+        // balance and free-spin rules atomically in the database.
+        playerResult = await admin.from("player_profiles")
+          .select("user_id").eq("user_id", userId).maybeSingle();
+      }
+      const { data: playerRow, error: playerLookupError } = playerResult;
       if (playerLookupError) {
         console.error("player profile lookup:", playerLookupError);
         return json({ error: "მოთამაშის პროფილის შემოწმება ვერ მოხერხდა." }, 500);
@@ -1045,11 +1061,15 @@ Deno.serve(async (req: Request) => {
         return json({ error: "ROYAL 777-ის ფსონი ან თამაშის იდენტიფიკატორი არასწორია." }, 400);
       }
 
-      const { data: royalState, error: royalStateError } = await admin
-        .from("aureon_royal_state").select("free_spins,last_bet").eq("user_id", userId).maybeSingle();
-      if (royalStateError) {
-        console.error("Royal state read:", royalStateError);
-        return json({ error: "უფასო ტრიალების სტატუსი ვერ შემოწმდა." }, 500);
+      let royalState: any = null;
+      if (useFreeSpin) {
+        const stateResult = royalStatePrefetch || await admin
+          .from("aureon_royal_state").select("free_spins,last_bet").eq("user_id", userId).maybeSingle();
+        royalState = stateResult.data;
+        if (stateResult.error) {
+          console.error("Royal state read:", stateResult.error);
+          return json({ error: "უფასო ტრიალების სტატუსი ვერ შემოწმდა." }, 500);
+        }
       }
       const effectiveStake = useFreeSpin ? (royalState?.last_bet || 5) : requestedStake;
       const grid = royalGrid();
