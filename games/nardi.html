@@ -131,7 +131,7 @@ const client=(window.supabase&&cfg.url&&cfg.anonKey)
 
 let pts=Array(24).fill(0),bar={1:0,'-1':0},off={1:0,'-1':0};
 let turn=P,dice=[],turnRoll=[],lastAiDice=[],playerRollDisplay=[],started=false,over=false,busy=false,rolling=false;
-let sessionId=null,version=0,balance=0,bet=1,stake=0,payout=0;
+let sessionId=null,version=0,balance=0,bet=1,stake=0,payout=0,serverState=null;
 let cubeMultiplier=1,cubeOwner=0,pendingBy=null,pendingMultiplier=null;
 let selected=null,lastPoint=null,lastTap=0;
 
@@ -153,7 +153,13 @@ function showResult(winner){
 }
 async function api(action,payload={}){
  if(!client)throw new Error('AUREON-ის სერვერთან კავშირი ვერ შეიქმნა.');
- const {data,error}=await client.functions.invoke('hyper-function',{body:{action,...payload}});
+ const requestBody={action,...payload};
+ if(action.startsWith('nardi_')&&!['nardi_balance','nardi_start'].includes(action)){
+  if(!serverState||!Number.isInteger(version))throw new Error('ნარდის სერვერული მდგომარეობა ვერ დადასტურდა. განაახლე თამაში.');
+  requestBody.expectedState=serverState;
+  requestBody.expectedVersion=version;
+ }
+ const {data,error}=await client.functions.invoke('hyper-function',{body:requestBody});
  if(error)throw new Error(data?.error||error.message||'სერვერული მოთხოვნა ვერ შესრულდა.');
  if(!data?.ok)throw new Error(data?.error||'სერვერმა მოთხოვნა არ დაადასტურა.');
  return data;
@@ -163,6 +169,7 @@ function applyServer(data){
  if(Number.isInteger(data.version))version=data.version;
  if(data.state){
   const s=data.state;
+  serverState=JSON.parse(JSON.stringify(s));
   pts=s.pts;bar=s.bar;off=s.off;turn=s.turn;dice=s.dice||[];
   turnRoll=Array.isArray(s.turnRoll)?s.turnRoll:[];
   lastAiDice=Array.isArray(s.lastAiDice)?s.lastAiDice:[];
