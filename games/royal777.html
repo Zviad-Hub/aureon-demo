@@ -184,7 +184,14 @@ function initAureon(){
  // Defer the reload until the callback has returned; calling getSession()
  // directly from this callback can deadlock the auth lock and leave the
  // page stuck on "ანგარიშის შემოწმება…".
- aureon.auth.onAuthStateChange((_event)=>{setTimeout(()=>{void loadAureonState();},0);});
+ let authLoadTimer=null;
+ const scheduleAuthLoad=()=>{
+   clearTimeout(authLoadTimer);
+   authLoadTimer=setTimeout(()=>{void loadAureonState();},0);
+ };
+ aureon.auth.onAuthStateChange(()=>{scheduleAuthLoad();});
+ // Explicit initial check, deferred until Supabase releases its auth lock.
+ scheduleAuthLoad();
 }
 const msg=t=>{$('msg').textContent=t};
 
