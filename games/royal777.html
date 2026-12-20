@@ -186,7 +186,15 @@ function initAureon(){
  const cfg=window.AUREON_SUPABASE_CONFIG||{};
  if(!window.supabase||!cfg.url||!cfg.anonKey){setAuthStatus('კავშირის კონფიგურაცია ვერ ჩაიტვირთა');return;}
  const key='aureon_player_tab_id_v1';let id;
- try{id=sessionStorage.getItem(key);if(!id){id=crypto.randomUUID();sessionStorage.setItem(key,id);}}catch(e){id='tab-'+Date.now();}
+ // The main menu passes its opaque per-tab auth namespace when launching this game.
+ // This keeps separate browser tabs isolated while allowing the game to reuse the
+ // exact AUREON session that authenticated the player on the main page.
+ try{
+   const sharedTabId=new URLSearchParams(location.search).get('aureonTab');
+   id=sharedTabId||sessionStorage.getItem(key);
+   if(!id){id=window.crypto?.randomUUID?.()||('tab-'+Date.now());}
+   sessionStorage.setItem(key,id);
+ }catch(e){id='tab-'+Date.now();}
  aureon=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{storageKey:'aureon-player-auth-v1-'+id,storage:window.localStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
  // Use one ordered session bootstrap. Supabase auth callbacks are synchronous
  // notifications; all database/function work is deferred until its auth lock is released.
