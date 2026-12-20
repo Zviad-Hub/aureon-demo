@@ -395,19 +395,10 @@ async function runAI(){
    msg('კომპიუტერი გთავაზობს ფსონის გაზრდას.');
   }else if(over){
    showResult(d.state.winner);
-  }else if(turn===C&&dice.length){
-   // The first server response contains the actual AI dice. Keep them visible
-   // briefly before requesting the already-rolled legal moves.
-   msg('კომპიუტერის კამათელი…');
-   await new Promise(resolve=>setTimeout(resolve,650));
-   d=await api('nardi_ai',{sessionId});
-   applyServer(d);
-   if(over)showResult(d.state.winner);
-   else msg('შენი სვლაა — გააგორე კამათელი.');
   }else if(turn===P){
    msg('შენი სვლაა — გააგორე კამათელი.');
   }else{
-   msg('კომპიუტერის სვლაა…');
+   msg('კომპიუტერის სვლა სრულდება…');
   }
  }catch(e){msg(e.message||'კომპიუტერის სვლა ვერ შესრულდა.');}
  finally{busy=false;render();}
